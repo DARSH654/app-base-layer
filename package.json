@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "npm@11.9.0",
   "scripts": {
-    "dev:web": "npm run dev --prefix apps/web",
+    "dev": "npm run dev --prefix apps/mobile",
     "dev:mobile": "npm run dev --prefix apps/mobile"
   },
   "dependencies": {
