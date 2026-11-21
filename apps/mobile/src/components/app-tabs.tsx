@@ -3,7 +3,7 @@ import { Tabs, useRouter } from 'expo-router';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ScanFace, BookOpenText, MessageSquare } from 'lucide-react-native';
+import { ScanFace, BookOpenText } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { CustomProgressIcon, CustomHomeIcon } from './custom-icons';
@@ -75,7 +75,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const router = useRouter();
 
   const currentRouteName = state.routes[state.index]?.name;
-  if (currentRouteName === 'profile' || currentRouteName === 'chat') {
+  if (currentRouteName === 'profile') {
     return null;
   }
 
@@ -101,7 +101,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
               ? options.title
               : route.name;
 
-          if (!['index', 'progress', 'scan', 'journal', 'chat'].includes(route.name)) return null;
+          if (!['index', 'progress', 'scan', 'journal'].includes(route.name)) return null;
 
           // DETERMINISTIC: Only the single tab that matches the active route name is focused
           const isFocused = route.name === currentRouteName;
@@ -109,11 +109,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
           const onPress = () => {
             if (route.name === 'scan') {
               navigation.navigate('camera');
-              return;
-            }
-
-            if (route.name === 'chat') {
-              router.push('/new-chat');
               return;
             }
 
@@ -133,7 +128,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
           else if (route.name === 'progress') Icon = CustomProgressIcon;
           else if (route.name === 'scan') Icon = ScanFace;
           else if (route.name === 'journal') Icon = BookOpenText;
-          else if (route.name === 'chat') Icon = MessageSquare;
           else Icon = CustomHomeIcon;
 
           return (
@@ -229,7 +223,6 @@ export default function AppTabs() {
       <Tabs.Screen name="progress" options={{ title: 'Insights' }} />
       <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
       <Tabs.Screen name="journal" options={{ title: 'Journal' }} />
-      <Tabs.Screen name="chat" options={{ title: 'Chat' }} />
       <Tabs.Screen name="routine" options={{ href: null, title: 'Routine' }} />
       <Tabs.Screen name="profile" options={{ href: null }} />
     </Tabs>

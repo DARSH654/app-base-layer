@@ -61,7 +61,6 @@ function RootStack({ isDark }: { isDark: boolean }) {
       <Stack.Screen name="badges" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="daily-journal" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="add-journal-question" options={{ headerShown: false, animation: 'slide_from_right' }} />
-      <Stack.Screen name="new-chat" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="chart-landscape" options={{ headerShown: false, animation: 'fade' }} />
     </Stack>
   );
