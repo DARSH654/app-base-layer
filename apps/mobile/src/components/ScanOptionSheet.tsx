@@ -12,12 +12,13 @@ import {
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
-import { Upload, Camera, Sparkles, X, RotateCcw, ChevronDown, Check, Sliders } from 'lucide-react-native';
+import { Upload, Camera, Sparkles, X, RotateCcw, ChevronDown, Check, Sliders, Zap } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Platform, ActivityIndicator, Animated } from 'react-native';
+import { Platform, ActivityIndicator, Animated, Alert } from 'react-native';
+import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 
@@ -48,8 +49,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [aspectRatio, setAspectRatio] = useState<number | null>(null);
     const [lightboxVisible, setLightboxVisible] = useState(false);
 
-    // ── Generation Settings Modal State ──
-    const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+    const { purchase } = useSuperwall();
+    const [isPurchasing, setIsPurchasing] = useState(false);
+    const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
     const [selectedResolution, setSelectedResolution] = useState('1 MB');
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const customPromptRef = useRef('');
@@ -173,11 +175,55 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
       setSettingsModalVisible(true);
     };
 
+    // Resolution credit cost helper:
+    // 500 KB: 1 credit, 1 MB: 2 credits, 2 MB: 3 credits, 4 MB: 4 credits
+    const getRequiredCredits = (res: string) => {
+      switch (res) {
+        case '500 KB':
+          return 1;
+        case '2 MB':
+          return 3;
+        case '4 MB (4K)':
+          return 4;
+        case '1 MB':
+        default:
+          return 2;
+      }
+    };
+
     const handleConfirmGeneration = async () => {
+      const { isPro, userTokens } = useScanStore.getState();
+      const requiredCredits = getRequiredCredits(selectedResolution);
+
+      // Check credit / subscription state
+      if (!isPro && userTokens <= 0) {
+        // Scenario: New / free user with 0 tokens -> take directly to Paywall
+        setSettingsModalVisible(false);
+        sheetRef.current?.hide();
+        setTimeout(() => {
+          router.push('/paywall');
+        }, 150);
+        return;
+      }
+
+      if (!isPro && userTokens < requiredCredits) {
+        // Scenario: User has tokens but not enough for chosen resolution -> Insufficient Credits modal
+        setSettingsModalVisible(false);
+        setTimeout(() => {
+          setInsufficientCreditsModalVisible(true);
+        }, 150);
+        return;
+      }
+
+      // Sufficient credits or Pro user -> Proceed to generate
       setSettingsModalVisible(false);
 
       try {
         await useScanStore.getState().generateMakeupImage();
+        // Deduct tokens if not Pro
+        if (!isPro && userTokens >= requiredCredits) {
+          useScanStore.getState().setUserTokens(userTokens - requiredCredits);
+        }
       } finally {
         // Smooth slide leftwards as next sheet opens
         Animated.timing(slideAnim, {
@@ -189,6 +235,28 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           slideAnim.setValue(0);
           globalCompareSheetRef.current?.present();
         });
+      }
+    };
+
+    const handleBuyNowFromModal = async () => {
+      setIsPurchasing(true);
+      try {
+        // Triggers the Google Play / Superwall subscription bottom sheet directly
+        const result = await purchase('glamly_yearly:yearly-plan:sw-auto');
+        if (result && (result.type === 'purchased' || result.type === 'restored')) {
+          useScanStore.getState().setIsPro(true);
+          setInsufficientCreditsModalVisible(false);
+          // Auto-continue the generation
+          setTimeout(() => {
+            handleConfirmGeneration();
+          }, 200);
+        } else if (result && result.type === 'failed') {
+          Alert.alert('Payment', result.error || 'Payment was not completed.');
+        }
+      } catch (e: any) {
+        Alert.alert('Payment', e.message || 'Payment could not be completed.');
+      } finally {
+        setIsPurchasing(false);
       }
     };
 
@@ -472,6 +540,75 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                   onPress={handleConfirmGeneration}
                 >
                   <Text style={styles.confirmBtnText}>Continue</Text>
+                </Pressable>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
+        {/* ── Insufficient Credits Uplifted Modal ────────────────────── */}
+        <Modal
+          visible={insufficientCreditsModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setInsufficientCreditsModalVisible(false)}
+        >
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setInsufficientCreditsModalVisible(false)}
+          >
+            <Pressable
+              style={[
+                styles.modalCard,
+                isDark ? styles.modalCardDark : styles.modalCardLight,
+              ]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              {/* Uplifted circle with upgrade/thunder icon */}
+              <View
+                style={[
+                  styles.modalIconWrap,
+                  { backgroundColor: isDark ? '#2e1065' : '#f3e8ff' },
+                ]}
+              >
+                <Zap size={26} color={primaryColor} fill={primaryColor} strokeWidth={2} />
+              </View>
+
+              <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
+                Insufficient Credits
+              </Text>
+
+              <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
+                You need more generation credits to render this look at {selectedResolution}. Upgrade now to unlock unlimited access.
+              </Text>
+
+              {/* Actions Row: Cancel & Buy Now */}
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={[
+                    styles.modalActionBtn,
+                    isDark ? styles.cancelBtnDark : styles.cancelBtnLight,
+                  ]}
+                  onPress={() => setInsufficientCreditsModalVisible(false)}
+                >
+                  <Text style={[styles.cancelBtnText, isDark ? styles.textDark : styles.textLight]}>
+                    Cancel
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  disabled={isPurchasing}
+                  style={({ pressed }) => [
+                    styles.modalActionBtn,
+                    { backgroundColor: primaryColor, opacity: pressed || isPurchasing ? 0.85 : 1 },
+                  ]}
+                  onPress={handleBuyNowFromModal}
+                >
+                  {isPurchasing ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <Text style={styles.confirmBtnText}>Buy Now</Text>
+                  )}
                 </Pressable>
               </View>
             </Pressable>
