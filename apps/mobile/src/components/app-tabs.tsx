@@ -13,57 +13,55 @@ import { CompareSheet, CompareSheetRef } from './CompareSheet';
 import { globalScanSheetRef, globalCompareSheetRef } from '@/utils/globalRefs';
 
 function TabItem({ routeName, isFocused, isDark, onPress, label, Icon }: any) {
-  const textColor = isFocused
+  const isActionTab = routeName === 'scan' || routeName === 'progress';
+  // Action buttons (Scan & Compare) trigger sheets and don't hold permanent navigation focus
+  const showActiveState = !isActionTab && isFocused;
+
+  const textColor = showActiveState
     ? (isDark ? '#ffffff' : '#000000') 
     : (isDark ? '#71717a' : '#9ca3af');
 
-  const iconColor = isFocused
+  const iconColor = showActiveState
     ? Colors.light.primary
     : (isDark ? '#71717a' : '#9ca3af');
 
   const pillBgColor = isDark ? '#2d253c' : '#e8e3f1';
 
-  const progress = useSharedValue(isFocused ? 1 : 0);
-
-  useEffect(() => {
-    progress.value = withTiming(isFocused ? 1 : 0, { duration: 160 });
-  }, [isFocused]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 0.6 + progress.value * 0.4 }],
-    opacity: progress.value,
-  }));
-
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={isFocused ? { selected: true } : {}}
+      accessibilityState={showActiveState ? { selected: true } : {}}
       onPress={onPress}
-      style={styles.tabItem}
+      style={({ pressed }) => [
+        styles.tabItem,
+        // Responsive press feedback for action buttons (standard industry pattern)
+        isActionTab && { transform: [{ scale: pressed ? 0.92 : 1 }] },
+      ]}
     >
       <View style={styles.iconContainer}>
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            styles.iconActivePill,
-            { backgroundColor: pillBgColor },
-            animatedStyle,
-          ]}
-        />
+        {showActiveState && (
+          <View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              styles.iconActivePill,
+              { backgroundColor: pillBgColor },
+            ]}
+          />
+        )}
         <View>
           {Icon && (
             <Icon 
               size={26} 
               color={iconColor} 
-              strokeWidth={isFocused ? 2.2 : 1.8} 
+              strokeWidth={showActiveState ? 2.2 : 1.8} 
             />
           )}
         </View>
       </View>
       <Text style={[
         styles.tabLabel,
-        { color: textColor, fontWeight: isFocused ? '700' : '500' }
+        { color: textColor, fontWeight: showActiveState ? '700' : '500' }
       ]}>
         {label}
       </Text>
@@ -80,16 +78,10 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const scanSheetRef = globalScanSheetRef as React.MutableRefObject<ScanOptionSheetRef | null>;
   const compareSheetRef = globalCompareSheetRef as React.MutableRefObject<CompareSheetRef | null>;
 
-  // Active overlay tab override when Scan or Compare sheet is open
-  const [activeSheetTab, setActiveSheetTab] = useState<'scan' | 'progress' | null>(null);
-
   const currentRouteName = state.routes[state.index]?.name;
   if (currentRouteName === 'profile') {
     return null;
   }
-
-  // If a sheet is currently open, highlight that sheet's tab; otherwise follow actual route
-  const displayedActiveTab = activeSheetTab || currentRouteName;
 
   return (
     <>
@@ -117,24 +109,21 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
             if (!['index', 'progress', 'scan', 'photos'].includes(route.name)) return null;
 
-            // Highlights the active sheet tab when a sheet is open, otherwise the active page route
-            const isFocused = route.name === displayedActiveTab;
+            // Pure navigation focus: Home or Photos
+            const isFocused = route.name === currentRouteName;
 
             const onPress = () => {
               if (route.name === 'progress') {
-                setActiveSheetTab('progress');
                 compareSheetRef.current?.present();
                 return;
               }
 
               if (route.name === 'scan') {
-                setActiveSheetTab('scan');
                 scanSheetRef.current?.present();
                 return;
               }
 
-              // Normal tab click closes any open sheet highlight and changes route
-              setActiveSheetTab(null);
+              // Normal tab click navigates between actual screens (Home <-> Photos)
               const event = navigation.emit({
                 type: 'tabPress',
                 target: route.key,
@@ -170,14 +159,10 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
       <ScanOptionSheet
         ref={scanSheetRef}
         isDark={isDark}
-        onOpen={() => setActiveSheetTab('scan')}
-        onClose={() => setActiveSheetTab(null)}
       />
       <CompareSheet
         ref={compareSheetRef}
         isDark={isDark}
-        onOpen={() => setActiveSheetTab('progress')}
-        onClose={() => setActiveSheetTab(null)}
       />
     </>
   );
