@@ -13,8 +13,8 @@
     "@react-native-google-signin/google-signin": "^16.1.5",
     "@revenuecat/purchases-typescript-internal": "^20.12.0",
     "date-fns": "^4.4.0",
-    "expo": "~56.0.12",
-    "expo-auth-session": "~56.0.19",
+    "expo": "~56.0.24",
+    "expo-auth-session": "~56.0.20",
     "expo-blur": "~56.0.3",
     "expo-camera": "^56.0.8",
     "expo-clipboard": "~56.0.4",
@@ -28,10 +28,10 @@
     "expo-image": "~56.0.11",
     "expo-image-picker": "~56.0.18",
     "expo-linear-gradient": "~56.0.4",
-    "expo-linking": "~56.0.14",
-    "expo-router": "~56.2.11",
+    "expo-linking": "~56.0.19",
+    "expo-router": "~56.2.22",
     "expo-speech-recognition": "^56.0.1",
-    "expo-splash-screen": "~56.0.10",
+    "expo-splash-screen": "~56.0.16",
     "expo-status-bar": "~56.0.4",
     "expo-superwall": "^1.9.0",
     "expo-symbols": "~56.0.6",
@@ -72,5 +72,15 @@
     "web": "expo start --web",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "react-native-screens": "~4.26.0"
+  },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": ["react-native-render-html"]
+      }
+    }
+  }
 }
