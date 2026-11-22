@@ -8,10 +8,11 @@ import {
   TouchableWithoutFeedback,
   TouchableOpacity,
   useWindowDimensions,
+  TextInput,
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
-import { Upload, Camera, Sparkles, X, RotateCcw } from 'lucide-react-native';
+import { Upload, Camera, Sparkles, X, RotateCcw, ChevronDown, Check, Sliders } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -46,6 +47,14 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     // aspect ratio: null = unknown/square, >1 = landscape, <1 = portrait
     const [aspectRatio, setAspectRatio] = useState<number | null>(null);
     const [lightboxVisible, setLightboxVisible] = useState(false);
+
+    // ── Generation Settings Modal State ──
+    const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+    const [selectedResolution, setSelectedResolution] = useState('1 MB');
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+    const customPromptRef = useRef('');
+
+    const RESOLUTION_OPTIONS = ['500 KB', '1 MB', '2 MB', '4 MB (4K)'];
 
     // Available width inside sheet content (responsive max on tablets)
     const availableWidth = Math.min(SCREEN_WIDTH, 600);
@@ -158,19 +167,14 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
       useScanStore.getState().setGeneratedPhotoUri(null);
     };
 
-    const handleGenerate = async () => {
+    const handleGenerate = () => {
       if (!selectedUri || isGenerating) return;
+      // Open the uplifted generation settings modal (no hardcoded paywall redirect)
+      setSettingsModalVisible(true);
+    };
 
-      const { isPro, userTokens } = useScanStore.getState();
-
-      // If user has not yet paid credits / has no tokens, redirect to paywall
-      if (!isPro && userTokens <= 0) {
-        sheetRef.current?.hide();
-        setTimeout(() => {
-          router.push('/paywall');
-        }, 150);
-        return;
-      }
+    const handleConfirmGeneration = async () => {
+      setSettingsModalVisible(false);
 
       try {
         await useScanStore.getState().generateMakeupImage();
@@ -330,6 +334,149 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
             )}
           </Animated.View>
         </ActionSheet>
+
+        {/* ── Generation Settings Uplifted Modal ────────────────────── */}
+        <Modal
+          visible={settingsModalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setSettingsModalVisible(false)}
+        >
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => {
+              setIsDropdownOpen(false);
+              setSettingsModalVisible(false);
+            }}
+          >
+            <Pressable
+              style={[
+                styles.modalCard,
+                isDark ? styles.modalCardDark : styles.modalCardLight,
+              ]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              {/* Uplifted icon matching profile modal style */}
+              <View
+                style={[
+                  styles.modalIconWrap,
+                  isDark ? styles.modalIconWrapDark : styles.modalIconWrapLight,
+                ]}
+              >
+                <Sliders size={24} color={isDark ? '#e4e4e7' : '#374151'} strokeWidth={2} />
+              </View>
+
+              <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
+                Generation Settings
+              </Text>
+
+              <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
+                Customize resolution and prompt adjustments for your look.
+              </Text>
+
+              {/* Resolution Label & Dropdown Pill */}
+              <View style={styles.settingFieldWrapper}>
+                <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
+                  Resolution
+                </Text>
+
+                <Pressable
+                  onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+                  style={[
+                    styles.dropdownPill,
+                    isDark ? styles.dropdownPillDark : styles.dropdownPillLight,
+                  ]}
+                >
+                  <Text style={[styles.dropdownPillText, isDark ? styles.textDark : styles.textLight]}>
+                    {selectedResolution}
+                  </Text>
+                  <ChevronDown
+                    size={16}
+                    color={isDark ? '#a1a1aa' : '#6b7280'}
+                    style={{ transform: [{ rotate: isDropdownOpen ? '180deg' : '0deg' }] }}
+                  />
+                </Pressable>
+
+                {/* Dropdown Options List */}
+                {isDropdownOpen && (
+                  <View style={[styles.dropdownMenu, isDark ? styles.dropdownMenuDark : styles.dropdownMenuLight]}>
+                    {RESOLUTION_OPTIONS.map((opt) => (
+                      <Pressable
+                        key={opt}
+                        onPress={() => {
+                          setSelectedResolution(opt);
+                          setIsDropdownOpen(false);
+                        }}
+                        style={[
+                          styles.dropdownOption,
+                          selectedResolution === opt && (isDark ? styles.dropdownOptionActiveDark : styles.dropdownOptionActiveLight),
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dropdownOptionText,
+                            selectedResolution === opt ? { color: primaryColor, fontWeight: '700' } : (isDark ? styles.textDark : styles.textLight),
+                          ]}
+                        >
+                          {opt}
+                        </Text>
+                        {selectedResolution === opt && <Check size={14} color={primaryColor} strokeWidth={2.5} />}
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </View>
+
+              {/* Custom Prompt / Instructions TextArea */}
+              <View style={styles.settingFieldWrapper}>
+                <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
+                  Prompt Adjustments (Optional)
+                </Text>
+                <TextInput
+                  key={`settings-prompt-${settingsModalVisible ? 'open' : 'closed'}`}
+                  style={[
+                    styles.promptTextArea,
+                    isDark ? styles.promptTextAreaDark : styles.promptTextAreaLight,
+                  ]}
+                  placeholder="e.g. softer lips, more glow, natural tone..."
+                  placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
+                  defaultValue={customPromptRef.current}
+                  onChangeText={(val) => {
+                    customPromptRef.current = val;
+                  }}
+                  multiline={true}
+                  numberOfLines={3}
+                  textAlignVertical="top"
+                />
+              </View>
+
+              {/* Actions Row */}
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  style={[
+                    styles.modalActionBtn,
+                    isDark ? styles.cancelBtnDark : styles.cancelBtnLight,
+                  ]}
+                  onPress={() => {
+                    setIsDropdownOpen(false);
+                    setSettingsModalVisible(false);
+                  }}
+                >
+                  <Text style={[styles.cancelBtnText, isDark ? styles.textDark : styles.textLight]}>
+                    Cancel
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.modalActionBtn, { backgroundColor: primaryColor }]}
+                  onPress={handleConfirmGeneration}
+                >
+                  <Text style={styles.confirmBtnText}>Start Look</Text>
+                </Pressable>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         {/* ── Full-screen Lightbox Modal ───────────────────────────────────── */}
         <Modal
@@ -536,5 +683,222 @@ const styles = StyleSheet.create({
   lightboxImage: {
     width: '100%',
     height: '100%',
+  },
+
+  // ── Generation Settings Uplifted Modal Styles ──────────────────────────
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  modalCardLight: {
+    backgroundColor: '#FAF8F6',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  modalCardDark: {
+    backgroundColor: '#121212',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+  },
+  modalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  modalIconWrapLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  modalIconWrapDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 6,
+    letterSpacing: -0.3,
+  },
+  modalDescription: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  modalDescLight: { color: '#6b7280' },
+  modalDescDark: { color: '#a1a1aa' },
+  textLight: { color: '#111827' },
+  textDark: { color: '#ffffff' },
+
+  settingFieldWrapper: {
+    width: '100%',
+    marginBottom: 14,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  fieldLabelLight: { color: '#6b7280' },
+  fieldLabelDark: { color: '#a1a1aa' },
+
+  // Dropdown Pill
+  dropdownPill: {
+    width: '100%',
+    height: 46,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  dropdownPillLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  dropdownPillDark: {
+    backgroundColor: '#1c1c20',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+  },
+  dropdownPillText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  dropdownMenu: {
+    marginTop: 6,
+    width: '100%',
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  dropdownMenuLight: {
+    backgroundColor: '#ffffff',
+    borderColor: '#e5e7eb',
+  },
+  dropdownMenuDark: {
+    backgroundColor: '#1c1c20',
+    borderColor: '#2b2b30',
+  },
+  dropdownOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+  },
+  dropdownOptionActiveLight: {
+    backgroundColor: '#f3e8ff',
+  },
+  dropdownOptionActiveDark: {
+    backgroundColor: '#2e1065',
+  },
+  dropdownOptionText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+
+  promptTextArea: {
+    width: '100%',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 13,
+    minHeight: 64,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  promptTextAreaLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    color: '#111827',
+  },
+  promptTextAreaDark: {
+    backgroundColor: '#1c1c20',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+    color: '#ffffff',
+  },
+
+  modalBtnRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 12,
+    marginTop: 6,
+  },
+  modalActionBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  cancelBtnLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  cancelBtnDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+  },
+  cancelBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  confirmBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
