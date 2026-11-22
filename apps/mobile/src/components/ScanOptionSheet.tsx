@@ -47,8 +47,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [aspectRatio, setAspectRatio] = useState<number | null>(null);
     const [lightboxVisible, setLightboxVisible] = useState(false);
 
-    // Available width inside sheet content
-    const contentWidth = SCREEN_WIDTH - H_PAD * 2;
+    // Available width inside sheet content (responsive max on tablets)
+    const availableWidth = Math.min(SCREEN_WIDTH, 600);
+    const contentWidth = availableWidth - H_PAD * 2;
 
     // Slide animation for smooth transition when generation finishes
     const slideAnim = useRef(new Animated.Value(0)).current;

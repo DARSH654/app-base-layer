@@ -393,6 +393,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
     alignItems: 'center',
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
   },
 
   crownBadgeRow: {

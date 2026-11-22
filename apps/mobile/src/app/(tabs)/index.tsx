@@ -158,7 +158,11 @@ export default function HomeScreen() {
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(null);
 
   const PRIMARY_COLOR = isDark ? Colors.dark.primary : Colors.light.primary;
-  const cardWidth = (SCREEN_WIDTH - 48) / 2; // 2-col grid with 8px gap + 20px side padding each
+  // Responsive columns: 2 on phones, 3 on small tablets/foldables, 4 on wide tablets/desktops
+  const numColumns = SCREEN_WIDTH >= 900 ? 4 : SCREEN_WIDTH >= 600 ? 3 : 2;
+  const contentMaxWidth = Math.min(SCREEN_WIDTH, 960);
+  const totalHorizontalGap = (numColumns - 1) * 8 + 40; // 8px between cards + 20px padding on each side
+  const cardWidth = Math.floor((contentMaxWidth - totalHorizontalGap) / numColumns);
 
   // ── Continue button entrance / exit animation ──────────────────────────
   const btnAnim = useRef(new Animated.Value(0)).current;
@@ -324,6 +328,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     zIndex: 10,
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   logoImage: {
@@ -363,7 +370,13 @@ const styles = StyleSheet.create({
   actionBtnDark: { backgroundColor: '#27272a' },
 
   // ── Scroll & Section ─────────────────────────────────────────────────────
-  scrollContent: { paddingHorizontal: 20, paddingTop: 6 },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingTop: 6,
+    width: '100%',
+    maxWidth: 960,
+    alignSelf: 'center',
+  },
   sectionHeading: {
     fontSize: 22,
     fontWeight: '800',
@@ -414,9 +427,11 @@ const styles = StyleSheet.create({
     left: 18,
     right: 18,
     zIndex: 60,
+    alignItems: 'center',
   },
   continueBtn: {
     width: '100%',
+    maxWidth: 520,
     height: 54,
     borderRadius: 999,
     flexDirection: 'row',

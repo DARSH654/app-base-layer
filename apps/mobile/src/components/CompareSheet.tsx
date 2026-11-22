@@ -43,7 +43,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
 
     const [compareIds, setCompareIds] = useState<string[]>(['1', '2']);
     const [sliderPercentage, setSliderPercentage] = useState(50);
-    const [containerWidth, setContainerWidth] = useState(SCREEN_WIDTH - 60);
+    const [containerWidth, setContainerWidth] = useState(Math.min(SCREEN_WIDTH, 600) - 60);
 
     const [compareCardHeight, setCompareCardHeight] = useState(DEFAULT_CARD_H);
     const compareCardHeightRef = useRef(DEFAULT_CARD_H);

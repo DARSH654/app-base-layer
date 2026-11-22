@@ -194,6 +194,7 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     width: '100%',
+    maxWidth: 520,
     height: 64,
     borderRadius: 36, // Floating Pill shape
     flexDirection: 'row',
