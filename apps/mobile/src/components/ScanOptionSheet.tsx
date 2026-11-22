@@ -51,6 +51,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
 
     const { purchase } = useSuperwall();
     const [isPurchasing, setIsPurchasing] = useState(false);
+    const [settingsModalVisible, setSettingsModalVisible] = useState(false);
     const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
     const [selectedResolution, setSelectedResolution] = useState('1 MB');
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -243,7 +244,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
       try {
         // Triggers the Google Play / Superwall subscription bottom sheet directly
         const result = await purchase('glamly_yearly:yearly-plan:sw-auto');
-        if (result && (result.type === 'purchased' || result.type === 'restored')) {
+        if (result && result.type === 'purchased') {
           useScanStore.getState().setIsPro(true);
           setInsufficientCreditsModalVisible(false);
           // Auto-continue the generation
