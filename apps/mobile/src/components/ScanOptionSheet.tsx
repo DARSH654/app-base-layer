@@ -471,7 +471,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                   style={[styles.modalActionBtn, { backgroundColor: primaryColor }]}
                   onPress={handleConfirmGeneration}
                 >
-                  <Text style={styles.confirmBtnText}>Start Look</Text>
+                  <Text style={styles.confirmBtnText}>Continue</Text>
                 </Pressable>
               </View>
             </Pressable>
