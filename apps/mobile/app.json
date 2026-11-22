@@ -21,7 +21,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.glamly.app",
-      "versionCode": 8,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "com.android.vending.BILLING"
