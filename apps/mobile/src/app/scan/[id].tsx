@@ -16,6 +16,7 @@ import Animated, {
 import { LinearGradient as ExpoLinearGradient } from "expo-linear-gradient";
 import ConnectingDots from "@/components/ConnectingDots";
 import { MOCK_SCANS } from "@/constants/mockScans";
+import { useScanStore } from "@/store/scanStore";
 import LottieView from "lottie-react-native";
 import fireAnimation from "../../../assets/animations/fire.json";
 
@@ -118,7 +119,27 @@ export default function ScanDetailScreen() {
   const isDark  = scheme === "dark";
   const insets  = useSafeAreaInsets();
 
-  const scan        = MOCK_SCANS.find(s => s.id === id) ?? MOCK_SCANS[0];
+  const savedPhotos = useScanStore((s) => s.savedPhotos);
+  const foundUserPhoto = savedPhotos.find(p => p.id === id);
+  const scan = foundUserPhoto
+    ? {
+        id: foundUserPhoto.id,
+        date: foundUserPhoto.date,
+        timestamp: foundUserPhoto.timestamp,
+        score: 85,
+        skinType: 'Normal',
+        image: { uri: foundUserPhoto.uri },
+        status: 'Healthy',
+      }
+    : (MOCK_SCANS.find(s => s.id === id) ?? {
+        id: '1',
+        date: 'Today',
+        timestamp: Date.now(),
+        score: 85,
+        skinType: 'Normal',
+        image: null,
+        status: 'Healthy',
+      });
   const scoreVal    = scan.score;
   const guidance    = getSkinGuidance(scoreVal, scan.status);
   const metricScores = getMetricScores(scoreVal);

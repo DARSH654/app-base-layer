@@ -35,13 +35,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useScanStore } from '@/store/scanStore';
-import { useJournalStore } from '@/store/journalStore';
 import { Colors } from '@/constants/theme';
 
 export default function CameraScreen() {
   const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
   const router = useRouter();
   const params = useLocalSearchParams<{ from?: string; qKey?: string }>();
+  // Opened from home screen: return captured photo directly to home Screen 1
+  const isHomeFlow = params.from === 'home';
   // Opened from the daily-journal "Image" question: capture only and hand the
   // photo back to the journal sheet instead of running the skin analysis.
   const isJournalFlow = params.from === 'journal';
@@ -163,29 +164,9 @@ export default function CameraScreen() {
   const handleContinue = async () => {
     if (!capturedPhotoUri) return;
 
-    // Journal flow: save the photo locally and hand it back to the journal
-    // sheet (no skin analysis, no /scan redirect).
-    if (isJournalFlow) {
-      const qKey = params.qKey || 'journal_image';
-      let localUri = capturedPhotoUri;
-      try {
-        const baseDir = FileSystem.documentDirectory;
-        if (baseDir) {
-          const dir = `${baseDir}journal-images/`;
-          const dirInfo = await FileSystem.getInfoAsync(dir);
-          if (!dirInfo.exists) {
-            await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-          }
-          const ext = (capturedPhotoUri.split('.').pop() || 'jpg').split('?')[0];
-          const dest = `${dir}${qKey}_${Date.now()}.${ext}`;
-          await FileSystem.copyAsync({ from: capturedPhotoUri, to: dest });
-          localUri = dest;
-        }
-      } catch {
-        localUri = capturedPhotoUri;
-      }
-
-      useJournalStore.getState().setPendingImageCapture({ key: qKey, uri: localUri });
+    // Home flow: save photo to scanStore for Screen 1 and go back
+    if (isHomeFlow) {
+      useScanStore.getState().setSelectedPhotoForHome(capturedPhotoUri);
       router.back();
       return;
     }

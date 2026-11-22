@@ -24,8 +24,12 @@ import {
   Calendar,
   X,
   Check,
+  Share2,
+  Images,
 } from 'lucide-react-native';
 import { MOCK_SCANS } from '@/constants/mockScans';
+import { useScanStore } from '@/store/scanStore';
+import { formatSmartDate } from '@/utils/dateUtils';
 
 export default function SelectScansScreen() {
   const scheme = useColorScheme();
@@ -163,8 +167,23 @@ export default function SelectScansScreen() {
     return 'All Time';
   };
 
+  // Read real user photos from store
+  const savedPhotos = useScanStore((s) => s.savedPhotos);
+
+  // Combine real user photos with any mock scans
+  const allScans = [
+    ...savedPhotos.map((p) => ({
+      id: p.id,
+      date: formatSmartDate(p.timestamp),
+      timestamp: p.timestamp,
+      skinType: 'Normal',
+      image: { uri: p.uri },
+    })),
+    ...MOCK_SCANS,
+  ];
+
   // Filter scans by timeline
-  const filteredScans = MOCK_SCANS.filter((scan) => {
+  const filteredScans = allScans.filter((scan) => {
     const now = Date.now();
     if (timelineFilter === '7days') {
       return scan.timestamp >= now - 7 * 24 * 60 * 60 * 1000;
@@ -204,8 +223,8 @@ export default function SelectScansScreen() {
     });
   };
 
-  const beforeScan = selectedIds[0] ? MOCK_SCANS.find((s) => s.id === selectedIds[0]) : null;
-  const afterScan  = selectedIds[1] ? MOCK_SCANS.find((s) => s.id === selectedIds[1]) : null;
+  const beforeScan = selectedIds[0] ? allScans.find((s) => s.id === selectedIds[0]) : null;
+  const afterScan  = selectedIds[1] ? allScans.find((s) => s.id === selectedIds[1]) : null;
 
   // Animated panel height
   const panelContentHeight = panelAnim.interpolate({
@@ -220,7 +239,7 @@ export default function SelectScansScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 80 },
+          { paddingBottom: insets.bottom + 80, flexGrow: 1 },
         ]}
       >
         {/* Inline Header: Title and controls on the same line */}
@@ -296,55 +315,63 @@ export default function SelectScansScreen() {
           </View>
         </View>
 
-        {/* Grid View — 2 columns (Full-card image with date pill inside) */}
-        <View style={styles.grid}>
-          {filteredScans.map((scan) => {
-            const isSelected = selectedIds.includes(scan.id);
-            const selIdx = selectedIds.indexOf(scan.id);
-            return (
-              <Pressable
-                key={scan.id}
-                onPress={() => toggleScan(scan.id)}
-                style={[
-                  styles.gridCard,
-                  {
-                    borderColor: isSelected ? Colors.light.primary : (isDark ? '#27272a' : '#e4e4e7'),
-                    borderWidth: isSelected ? 2.5 : 1.5,
-                  },
-                ]}
-              >
-                <View style={styles.gridImageWrapperFull}>
-                  <Image source={scan.image} style={styles.gridImageFull} resizeMode="cover" />
+        {/* Grid View — 2 columns or Empty State */}
+        {filteredScans.length > 0 ? (
+          <View style={styles.grid}>
+            {filteredScans.map((scan) => {
+              const isSelected = selectedIds.includes(scan.id);
+              const selIdx = selectedIds.indexOf(scan.id);
+              return (
+                <Pressable
+                  key={scan.id}
+                  onPress={() => toggleScan(scan.id)}
+                  style={[
+                    styles.gridCard,
+                    {
+                      borderColor: isSelected ? Colors.light.primary : (isDark ? '#27272a' : '#e4e4e7'),
+                      borderWidth: isSelected ? 2.5 : 1.5,
+                    },
+                  ]}
+                >
+                  <View style={styles.gridImageWrapperFull}>
+                    <Image source={scan.image} style={styles.gridImageFull} resizeMode="cover" />
 
-                  {/* Before / After selection pill at top left */}
-                  {isSelected && (
-                    <View style={styles.selectionPillTopLeft}>
-                      <Text style={styles.selectionPillText}>{selIdx === 0 ? 'Before' : 'After'}</Text>
+                    {/* Checkbox badge top right */}
+                    <View style={styles.gridCheckboxWrapper}>
+                      {isSelected ? (
+                        <View style={styles.checkboxSelected}>
+                          <Check size={13} color="#ffffff" strokeWidth={3.5} />
+                        </View>
+                      ) : (
+                        <View style={styles.checkboxUnselected}>
+                          <View style={styles.unselectedInnerCircle} />
+                        </View>
+                      )}
                     </View>
-                  )}
 
-                  {/* Checkbox badge top right */}
-                  <View style={styles.gridCheckboxWrapper}>
-                    {isSelected ? (
-                      <View style={styles.checkboxSelected}>
-                        <Check size={13} color="#ffffff" strokeWidth={3.5} />
-                      </View>
-                    ) : (
-                      <View style={styles.checkboxUnselected}>
-                        <View style={styles.unselectedInnerCircle} />
-                      </View>
-                    )}
+                    {/* Date Pill at bottom left — dark translucent background (rgba(0,0,0,0.55)) */}
+                    <View style={styles.datePillBottomLeft}>
+                      <Text style={styles.datePillText}>{scan.date}</Text>
+                    </View>
                   </View>
-
-                  {/* Date Pill at bottom left — dark translucent background (rgba(0,0,0,0.55)) */}
-                  <View style={styles.datePillBottomLeft}>
-                    <Text style={styles.datePillText}>{scan.date}</Text>
-                  </View>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Images size={64} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
+            <Text style={[styles.emptyTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
+              No photo found
+            </Text>
+            <Text
+              style={[styles.emptySubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}
+              numberOfLines={0}
+            >
+              No available photos
+            </Text>
+          </View>
+        )}
       </ScrollView>
 
       {/* ── Custom Date Range Selection Modal ── */}
@@ -476,22 +503,16 @@ export default function SelectScansScreen() {
         {selectedIds.length > 0 && (
           <Animated.View style={{ height: panelContentHeight, overflow: 'hidden' }}>
             <View style={styles.timelineRow}>
-              {/* Before slot */}
+              {/* Slot 1 */}
               <View style={styles.timelineSlot}>
                 {beforeScan ? (
                   <View style={styles.slotImageContainer}>
                     <Image source={beforeScan.image} style={styles.timelineThumbBig} resizeMode="cover" />
-                    <View style={[styles.timelineLabelPillInside, { backgroundColor: Colors.light.primary }]}>
-                      <Text style={styles.timelineLabelText}>Before</Text>
-                    </View>
                   </View>
                 ) : (
                   <View style={styles.slotImageContainer}>
                     <View style={[styles.timelineEmptyBig, { borderColor: isDark ? '#3f3f46' : '#d1d5db' }]}>
-                      <Text style={{ color: isDark ? '#52525b' : '#9ca3af', fontSize: 13, fontWeight: '700' }}>Before</Text>
-                    </View>
-                    <View style={[styles.timelineLabelPillInside, { backgroundColor: Colors.light.primary }]}>
-                      <Text style={styles.timelineLabelText}>Before</Text>
+                      <Share2 size={22} color={isDark ? '#52525b' : '#9ca3af'} strokeWidth={1.8} />
                     </View>
                   </View>
                 )}
@@ -503,22 +524,16 @@ export default function SelectScansScreen() {
                 <View style={[styles.timelineArrowHeadThick, { borderLeftColor: isDark ? '#52525b' : '#cbd5e1' }]} />
               </View>
 
-              {/* After slot */}
+              {/* Slot 2 */}
               <View style={styles.timelineSlot}>
                 {afterScan ? (
                   <View style={styles.slotImageContainer}>
                     <Image source={afterScan.image} style={styles.timelineThumbBig} resizeMode="cover" />
-                    <View style={[styles.timelineLabelPillInside, { backgroundColor: Colors.light.primary }]}>
-                      <Text style={styles.timelineLabelText}>After</Text>
-                    </View>
                   </View>
                 ) : (
                   <View style={styles.slotImageContainer}>
                     <View style={[styles.timelineEmptyBig, { borderColor: isDark ? '#3f3f46' : '#d1d5db' }]}>
-                      <Text style={{ color: isDark ? '#52525b' : '#9ca3af', fontSize: 13, fontWeight: '700' }}>After</Text>
-                    </View>
-                    <View style={[styles.timelineLabelPillInside, { backgroundColor: Colors.light.primary }]}>
-                      <Text style={styles.timelineLabelText}>After</Text>
+                      <Share2 size={22} color={isDark ? '#52525b' : '#9ca3af'} strokeWidth={1.8} />
                     </View>
                   </View>
                 )}
@@ -977,5 +992,29 @@ const styles = StyleSheet.create({
     borderLeftWidth: 7,
     borderTopColor: 'transparent',
     borderBottomColor: 'transparent',
+  },
+
+  // Empty state styles
+  emptyContainer: {
+    flex: 1,
+    minHeight: 440,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 14,
+    marginBottom: 4,
+  },
+  emptySubtitle: {
+    fontSize: 16,
+    textAlign: 'center',
+    lineHeight: 22,
+    width: '100%',
   },
 });

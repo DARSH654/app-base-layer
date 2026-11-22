@@ -157,7 +157,7 @@ export default function OnboardingFlow() {
               if (activeIndex < 2) {
                 handleNext();
               } else {
-                navigate('/onboarding/page-4b');
+                navigate('/(tabs)');
               }
             }}
           >

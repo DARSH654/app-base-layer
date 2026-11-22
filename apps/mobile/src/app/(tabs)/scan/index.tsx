@@ -32,9 +32,12 @@ import {
   X,
   Check,
   Filter,
-  Sparkles
+  Sparkles,
+  Images
 } from 'lucide-react-native';
 import { MOCK_SCANS } from '@/constants/mockScans';
+import ZoomableImageModal from '@/components/ui/ZoomableImageModal';
+import { formatSmartDate } from '@/utils/dateUtils';
 
 
 
@@ -64,6 +67,9 @@ export default function ScanLandingScreen() {
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [appliedCustomRange, setAppliedCustomRange] = useState<{ start: string; end: string } | null>(null);
+
+  // Selected photo preview modal
+  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState<number | null>(null);
 
   // Ultra-smart date normalizer: turns "2026-7-1", "2026-07-1", "20260701", etc. into standard "YYYY-MM-DD"
   const normalizeSmartDate = (dateStr: string): string | null => {
@@ -146,8 +152,23 @@ export default function ScanLandingScreen() {
     return 'All Time';
   };
 
+  // Read saved user photos from store
+  const savedPhotos = useScanStore((s) => s.savedPhotos);
+
+  // Combine real user photos with any mock scans
+  const allScans = [
+    ...savedPhotos.map((p) => ({
+      id: p.id,
+      date: formatSmartDate(p.timestamp),
+      timestamp: p.timestamp,
+      skinType: 'Normal',
+      image: { uri: p.uri },
+    })),
+    ...MOCK_SCANS,
+  ];
+
   // Filtered scans dataset based on skin type & timeline
-  const filteredScans = MOCK_SCANS.filter(scan => {
+  const filteredScans = allScans.filter(scan => {
     // 1. Skin type filter
     if (skinTypeFilter !== 'All' && scan.skinType !== skinTypeFilter) {
       return false;
@@ -270,14 +291,18 @@ export default function ScanLandingScreen() {
 
 
   return (
-    <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight]}>
-      <Header title="Scan Skin" />
-      
+    <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight, { paddingTop: insets.top }]}>
       <ScrollView 
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
+        contentContainerStyle={[
+          styles.scrollContent, 
+          { 
+            paddingBottom: Math.max(insets.bottom + 50, 60),
+            flexGrow: 1,
+          }
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.historyContent}>
+        <View style={[styles.historyContent, filteredScans.length === 0 && { flex: 1 }]}>
             {/* Header section with Title "Your Scans" & Action Controls */}
             <View style={styles.historyTopSection}>
               <View style={styles.historyHeaderRow}>
@@ -296,7 +321,7 @@ export default function ScanLandingScreen() {
                           backgroundColor: pressed
                             ? (isDark ? '#27272a' : '#f0f0f2')
                             : (isDark ? '#18181b' : '#ffffff'),
-                          borderColor: isDark ? '#27272a' : '#e4e4e7',
+                          borderColor: isDark ? '#27272a' : '#e5e7eb',
                         },
                       ]}
                     >
@@ -304,9 +329,9 @@ export default function ScanLandingScreen() {
                         {getTimelineLabel()}
                       </Text>
                       {isTimelineDropdownOpen ? (
-                        <ChevronUp size={14} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2.75} />
+                        <ChevronUp size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
                       ) : (
-                        <ChevronDown size={14} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2.75} />
+                        <ChevronDown size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
                       )}
                     </Pressable>
 
@@ -355,21 +380,22 @@ export default function ScanLandingScreen() {
             {/* Scans Render (Always 2-Column Grid Layout) */}
             {filteredScans.length > 0 ? (
               <View style={styles.scansGrid}>
-                {filteredScans.map((scan) => (
+                {filteredScans.map((scan, idx) => (
                   <Pressable
                     key={scan.id}
-                    onPress={() => guardedNavigate(`/scan/${scan.id}`)}
-                    style={[styles.scanBoxGrid, isDark ? styles.cardDark : styles.cardLight]}
+                    onPress={() => setSelectedPhotoIndex(idx)}
+                    style={[
+                      styles.scanBoxGrid,
+                      {
+                        borderColor: isDark ? '#27272a' : '#e4e4e7',
+                        borderWidth: 1.5,
+                      },
+                    ]}
                   >
                     <View style={styles.scanBoxGridImageWrapper}>
                       <Image source={scan.image} style={styles.scanBoxGridImage} resizeMode="cover" />
 
-                      {/* Top-Right Chevron Arrow Button redirecting to Scan Details */}
-                      <View style={styles.scanChevronBadgeTopRight}>
-                        <ChevronRight size={15} color="#ffffff" strokeWidth={2.8} />
-                      </View>
-
-                      {/* Date Pill at bottom left — dark translucent background */}
+                      {/* Date Pill at bottom left — clean pill shape */}
                       <View style={styles.datePillBottomLeft}>
                         <Text style={styles.datePillText}>{scan.date}</Text>
                       </View>
@@ -380,22 +406,16 @@ export default function ScanLandingScreen() {
             ) : (
               /* Empty state if filtering yields no scans */
               <View style={styles.emptyScansContainer}>
-                <Sparkles size={32} color="#a855f7" />
+                <Images size={64} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
                 <Text style={[styles.emptyScansTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
-                  No scans found
+                  No photo found
                 </Text>
-                <Text style={[styles.emptyScansSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-                  No scan records match your selected timeline or skin type filter.
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    setSkinTypeFilter('All');
-                    setTimelineFilter('all');
-                  }}
-                  style={styles.resetFiltersBtn}
+                <Text
+                  style={[styles.emptyScansSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}
+                  numberOfLines={0}
                 >
-                  <Text style={styles.resetFiltersBtnText}>Reset Filters</Text>
-                </Pressable>
+                  No available photos
+                </Text>
               </View>
             )}
           </View>
@@ -527,6 +547,21 @@ export default function ScanLandingScreen() {
           </TouchableWithoutFeedback>
         </TouchableOpacity>
       </Modal>
+
+      {/* Selected Image Full Preview Modal using ZoomableImageModal */}
+      {selectedPhotoIndex !== null && selectedPhotoIndex >= 0 && selectedPhotoIndex < filteredScans.length && (
+        <ZoomableImageModal
+          visible={selectedPhotoIndex !== null}
+          onClose={() => setSelectedPhotoIndex(null)}
+          imageSource={filteredScans[selectedPhotoIndex].image}
+          isDark={isDark}
+          badgeLabel={filteredScans[selectedPhotoIndex].date}
+          hasPrevious={selectedPhotoIndex > 0}
+          hasNext={selectedPhotoIndex < filteredScans.length - 1}
+          onPrevious={() => setSelectedPhotoIndex(selectedPhotoIndex - 1)}
+          onNext={() => setSelectedPhotoIndex(selectedPhotoIndex + 1)}
+        />
+      )}
     </View>
   );
 }
@@ -535,7 +570,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   bgLight: { backgroundColor: '#f5f5f7' },
   bgDark: { backgroundColor: '#121212' },
-  scrollContent: { flexGrow: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12 },
   content: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, minHeight: 400 },
   title: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
   textLight: { color: '#111827' },
@@ -849,12 +884,11 @@ const styles = StyleSheet.create({
 
   // New Scans History UI & Filtering Styles
   historyContent: {
-    padding: 20,
     width: '100%',
   },
   historyTopSection: {
-    marginBottom: 20,
-    gap: 14,
+    marginBottom: 16,
+    zIndex: 100,
   },
   historyHeaderRow: {
     flexDirection: 'row',
@@ -862,7 +896,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   historyTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
@@ -941,7 +975,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 100,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -951,7 +985,7 @@ const styles = StyleSheet.create({
   },
   chipLight: {
     backgroundColor: '#ffffff',
-    borderColor: '#e4e4e7',
+    borderColor: '#e5e7eb',
   },
   chipDark: {
     backgroundColor: '#18181b',
@@ -973,10 +1007,10 @@ const styles = StyleSheet.create({
   },
   dropdownMenu: {
     position: 'absolute',
-    top: 42,
-    minWidth: 120,
-    borderRadius: 14,
-    padding: 3,
+    top: 44,
+    minWidth: 124,
+    borderRadius: 16,
+    padding: 4,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
@@ -1025,7 +1059,6 @@ const styles = StyleSheet.create({
     height: 190,
     borderRadius: 20,
     overflow: 'hidden',
-    borderWidth: 1.5,
   },
   scanBoxGridImageWrapper: {
     width: '100%',
@@ -1051,14 +1084,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 100,
   },
   datePillText: {
     color: '#ffffff',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
   },
 
@@ -1153,20 +1186,26 @@ const styles = StyleSheet.create({
 
   // Empty Scans View
   emptyScansContainer: {
+    flex: 1,
+    minHeight: 440,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
     paddingHorizontal: 20,
-    gap: 10,
+    alignSelf: 'center',
+    width: '100%',
   },
   emptyScansTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 14,
+    marginBottom: 4,
   },
   emptyScansSubtitle: {
-    fontSize: 13,
+    fontSize: 16,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 22,
+    width: '100%',
   },
   resetFiltersBtn: {
     marginTop: 10,

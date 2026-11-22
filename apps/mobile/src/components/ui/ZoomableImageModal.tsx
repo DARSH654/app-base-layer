@@ -18,6 +18,7 @@ import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withTiming,
+  runOnJS,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -54,6 +55,29 @@ export default function ZoomableImageModal({
   const translateY = useSharedValue(0);
   const savedTranslateX = useSharedValue(0);
   const savedTranslateY = useSharedValue(0);
+
+  const hasNextSV = useSharedValue(hasNext);
+  const hasPreviousSV = useSharedValue(hasPrevious);
+
+  useEffect(() => {
+    hasNextSV.value = hasNext;
+  }, [hasNext, hasNextSV]);
+
+  useEffect(() => {
+    hasPreviousSV.value = hasPrevious;
+  }, [hasPrevious, hasPreviousSV]);
+
+  const triggerNext = useCallback(() => {
+    if (hasNext && onNext) {
+      onNext();
+    }
+  }, [hasNext, onNext]);
+
+  const triggerPrevious = useCallback(() => {
+    if (hasPrevious && onPrevious) {
+      onPrevious();
+    }
+  }, [hasPrevious, onPrevious]);
 
   const resetZoom = useCallback(() => {
     'worklet';
@@ -101,13 +125,27 @@ export default function ZoomableImageModal({
       if (scale.value > 1.05) {
         translateX.value = savedTranslateX.value + e.translationX;
         translateY.value = savedTranslateY.value + e.translationY;
+      } else {
+        if ((e.translationX < 0 && !hasNextSV.value) || (e.translationX > 0 && !hasPreviousSV.value)) {
+          translateX.value = e.translationX * 0.25;
+        } else {
+          translateX.value = e.translationX;
+        }
       }
     })
-    .onEnd(() => {
+    .onEnd((e) => {
       'worklet';
       if (scale.value <= 1.05) {
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
+        const swipeDistance = e.translationX;
+        const swipeVelocity = e.velocityX;
+
+        if ((swipeDistance < -50 || swipeVelocity < -400) && hasNextSV.value) {
+          runOnJS(triggerNext)();
+        } else if ((swipeDistance > 50 || swipeVelocity > 400) && hasPreviousSV.value) {
+          runOnJS(triggerPrevious)();
+        }
+        translateX.value = withTiming(0, { duration: 200 });
+        translateY.value = withTiming(0, { duration: 200 });
         savedTranslateX.value = 0;
         savedTranslateY.value = 0;
       } else {

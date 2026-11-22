@@ -1,6 +1,6 @@
 import '@/lib/globalNavigationGuard';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import { View, Platform } from 'react-native';
+import { View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
 import { Stack } from 'expo-router';
@@ -31,10 +31,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import React, { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import AuthModal from '@/components/auth/AuthModal';
-import { preloadSkinConditionCache } from '@/services/stage2AiIngestionWorker';
+import React from 'react';
 
 function RootStack({ isDark }: { isDark: boolean }) {
   const insets = useSafeAreaInsets();
@@ -54,50 +51,14 @@ function RootStack({ isDark }: { isDark: boolean }) {
     >
       <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
       <Stack.Screen name="camera" />
-      <Stack.Screen name="insight" />
       <Stack.Screen name="select-scans" />
-      <Stack.Screen name="scan/[id]" options={{ headerShown: false }} />
-      <Stack.Screen name="streak" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
-      <Stack.Screen name="badges" options={{ headerShown: false, animation: 'slide_from_right' }} />
-      <Stack.Screen name="daily-journal" options={{ headerShown: false, animation: 'slide_from_right' }} />
-      <Stack.Screen name="add-journal-question" options={{ headerShown: false, animation: 'slide_from_right' }} />
-      <Stack.Screen name="chart-landscape" options={{ headerShown: false, animation: 'fade' }} />
+      <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
     </Stack>
   );
 }
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-  const [showAuthModal, setShowAuthModal] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
-
-  // Authentication re-enabled with Supabase
-  useEffect(() => {
-    // Preload AI skin condition classification cache into memory
-    preloadSkinConditionCache();
-
-    // Initial check
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!session) {
-        setShowAuthModal(true);
-      }
-      setAuthChecked(true);
-    }).catch(() => {
-      setAuthChecked(true);
-    });
-
-    // Listen for auth changes (sign in / sign out)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        setShowAuthModal(true);
-      } else {
-        setShowAuthModal(false);
-      }
-      setAuthChecked(true);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
 
   const [fontsLoaded] = useFonts({
     Outfit_400Regular,
@@ -111,7 +72,7 @@ export default function RootLayout() {
     Montserrat_800ExtraBold: require('../../assets/fonts/Montserrat_800ExtraBold.ttf'),
   });
 
-  if (!fontsLoaded || !authChecked) {
+  if (!fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colorScheme === 'dark' ? '#121212' : '#F5F5F7' }} />;
   }
 
@@ -123,11 +84,6 @@ export default function RootLayout() {
         <BottomSheetModalProvider>
           <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
             <RootStack isDark={isDark} />
-            <AuthModal
-              visible={showAuthModal}
-              onClose={() => setShowAuthModal(false)}
-              onSuccess={() => setShowAuthModal(false)}
-            />
           </ThemeProvider>
         </BottomSheetModalProvider>
       </GestureHandlerRootView>

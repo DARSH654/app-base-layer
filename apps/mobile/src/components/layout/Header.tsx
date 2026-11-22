@@ -32,7 +32,7 @@ export default function Header({ title, showBack = false, onBack }: { title: str
         )}
         <View style={styles.logoContainer}>
           <Logo size={22} color={isDark ? '#ffffff' : '#111111'} />
-          <Text style={[styles.logoText, { color: isDark ? '#ffffff' : '#111111' }]}>Skin Story</Text>
+          <Text style={[styles.logoText, { color: isDark ? '#ffffff' : '#111111' }]}>Glamly</Text>
         </View>
       </View>
 

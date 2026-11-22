@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   View,
   StyleSheet,
@@ -571,7 +571,7 @@ export default function ProfileScreen() {
 
           {/* ── App Version Footer ── */}
           <Text style={[styles.versionText, isDark ? styles.versionDark : styles.versionLight]}>
-            Skin Story · Version 2.0.1 (Build 42)
+            Glamly · Version 2.0.1 (Build 42)
           </Text>
 
         </View>
@@ -917,7 +917,7 @@ export default function ProfileScreen() {
                 </Text>
 
                 <Text style={[styles.modalDescTwoLines, { textAlign: 'center', marginBottom: 18 }, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-                  We'd love to know what you think of Skin Story and how we can make your experience even better!
+                  We'd love to know what you think of Glamly and how we can make your experience even better!
                 </Text>
               </View>
 
@@ -960,7 +960,7 @@ export default function ProfileScreen() {
                   onPress={() => {
                     feedbackTextRef.current = '';
                     setShowFeedbackModal(false);
-                    Alert.alert('Feedback Received', 'Thank you for helping us improve Skin Story!');
+                    Alert.alert('Feedback Received', 'Thank you for helping us improve Glamly!');
                   }}
                 />
               </View>

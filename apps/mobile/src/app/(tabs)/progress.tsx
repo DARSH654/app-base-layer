@@ -32,6 +32,7 @@ import {
 } from 'lucide-react-native';
 import ZoomableImageModal from '@/components/ui/ZoomableImageModal';
 import { MOCK_SCANS } from '@/constants/mockScans';
+import { useScanStore } from '@/store/scanStore';
 
 export default function ProgressScreen() {
   const { width: SCREEN_WIDTH } = useWindowDimensions();
@@ -63,9 +64,29 @@ export default function ProgressScreen() {
     }
   }, [params.compareScanIds]);
 
-  // Resolve scan objects from IDs
-  const beforeScan = MOCK_SCANS.find((s) => s.id === compareIds[0]) ?? MOCK_SCANS[0];
-  const afterScan  = MOCK_SCANS.find((s) => s.id === compareIds[1]) ?? MOCK_SCANS[1];
+  const savedPhotos = useScanStore((s) => s.savedPhotos);
+  const allScans = [
+    ...savedPhotos.map((p) => ({
+      id: p.id,
+      date: p.date,
+      timestamp: p.timestamp,
+      score: 85,
+      skinType: 'Normal',
+      image: { uri: p.uri },
+      status: 'Healthy',
+    })),
+    ...MOCK_SCANS,
+  ];
+
+  // Resolve scan objects from IDs safely
+  const beforeScan = allScans.find((s) => s.id === compareIds[0]) ?? allScans[0] ?? {
+    id: 'placeholder_1',
+    date: 'Today',
+    image: null,
+    score: 80,
+    status: 'Healthy',
+  };
+  const afterScan  = allScans.find((s) => s.id === compareIds[1]) ?? allScans[1] ?? beforeScan;
 
   // Fullscreen modal state & which image (0=before, 1=after)
   const [modalVisible, setModalVisible] = useState(false);
