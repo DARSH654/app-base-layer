@@ -36,8 +36,6 @@ import {
   AlertTriangle,
   MessageSquareHeart,
   RotateCcw,
-  Zap,
-  Sparkles,
 } from 'lucide-react-native';
 import { CustomClockIcon } from '@/components/custom-icons';
 import { useRouter } from 'expo-router';
@@ -542,58 +540,6 @@ export default function ProfileScreen() {
               </View>
               <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
             </Pressable>
-          </View>
-
-          {/* ── Top Up / Buy Credits Upgrade Card ── */}
-          <View style={[styles.topUpCard, isDark ? styles.topUpCardDark : styles.topUpCardLight]}>
-            <View style={styles.topUpHeader}>
-              <View style={[styles.topUpIconWrap, { backgroundColor: primary }]}>
-                <Sparkles size={18} color="#ffffff" strokeWidth={2.5} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.topUpTitle, isDark ? styles.textDark : styles.textLight]}>
-                  Top Up Generation Credits
-                </Text>
-                <Text style={[styles.topUpSubtitle, isDark ? styles.textMutedDark : styles.textMutedLight]}>
-                  Boost your account to unlock additional styles & high-res generations.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.topUpPlansRow}>
-              {/* Option 1: 10 Credits */}
-              <View style={[styles.creditOptionBox, isDark ? styles.creditOptionBoxDark : styles.creditOptionBoxLight]}>
-                <Text style={styles.creditOptionQty}>10 Credits</Text>
-                <Text style={[styles.creditOptionPrice, isDark ? styles.textDark : styles.textLight]}>₹499</Text>
-                <Pressable
-                  onPress={() => router.push('/paywall')}
-                  style={({ pressed }) => [
-                    styles.topUpBuyBtn,
-                    { backgroundColor: primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text style={styles.topUpBuyBtnText}>Top Up</Text>
-                </Pressable>
-              </View>
-
-              {/* Option 2: 30 Credits */}
-              <View style={[styles.creditOptionBox, isDark ? styles.creditOptionBoxDark : styles.creditOptionBoxLight]}>
-                <View style={[styles.popularBadge, { backgroundColor: primary }]}>
-                  <Text style={styles.popularBadgeText}>POPULAR</Text>
-                </View>
-                <Text style={styles.creditOptionQty}>30 Credits</Text>
-                <Text style={[styles.creditOptionPrice, isDark ? styles.textDark : styles.textLight]}>$20</Text>
-                <Pressable
-                  onPress={() => router.push('/paywall')}
-                  style={({ pressed }) => [
-                    styles.topUpBuyBtn,
-                    { backgroundColor: primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text style={styles.topUpBuyBtnText}>Top Up</Text>
-                </Pressable>
-              </View>
-            </View>
           </View>
 
           {/* ── Bottom Account Action Buttons (Log Out & Delete Account) ── */}
@@ -1268,125 +1214,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#ffffff',
-  },
-
-  /* Top Up Card & Credits */
-  topUpCard: {
-    width: '100%',
-    borderRadius: 20,
-    padding: 18,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
-  },
-  topUpCardLight: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  topUpCardDark: {
-    backgroundColor: '#18181b',
-    borderWidth: 1,
-    borderColor: '#27272a',
-  },
-  topUpHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 16,
-  },
-  topUpIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topUpTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  topUpSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  textMutedLight: { color: '#6b7280' },
-  textMutedDark: { color: '#a1a1aa' },
-  topUpPlansRow: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-  },
-  creditOptionBox: {
-    flex: 1,
-    borderRadius: 16,
-    padding: 14,
-    alignItems: 'center',
-    position: 'relative',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  creditOptionBoxLight: {
-    backgroundColor: '#f8fafc',
-    borderWidth: 1.5,
-    borderColor: '#e2e8f0',
-  },
-  creditOptionBoxDark: {
-    backgroundColor: '#27272a',
-    borderWidth: 1.5,
-    borderColor: '#3f3f46',
-  },
-  popularBadge: {
-    position: 'absolute',
-    top: -9,
-    right: 10,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  popularBadgeText: {
-    color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  creditOptionQty: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#937abd',
-    marginBottom: 4,
-  },
-  creditOptionPrice: {
-    fontSize: 20,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    marginBottom: 10,
-  },
-  topUpBuyBtn: {
-    width: '100%',
-    paddingVertical: 9,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#937abd',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  topUpBuyBtnText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.2,
   },
 
   /* App Version Footer */
