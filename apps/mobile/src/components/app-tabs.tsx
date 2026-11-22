@@ -3,7 +3,7 @@ import { Tabs, useRouter } from 'expo-router';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ScanFace, Images, GitCompare } from 'lucide-react-native';
+import { ScanFace, Images, GitCompare, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { CustomProgressIcon, CustomHomeIcon } from './custom-icons';
@@ -115,7 +115,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 ? options.title
                 : route.name;
 
-            if (!['index', 'progress', 'scan', 'photos'].includes(route.name)) return null;
+            if (!['index', 'progress', 'scan', 'photos', 'profile'].includes(route.name)) return null;
 
             // Highlights the active sheet tab when a sheet is open, otherwise the active page route
             const isFocused = route.name === displayedActiveTab;
@@ -151,6 +151,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
           else if (route.name === 'progress') Icon = GitCompare;
           else if (route.name === 'scan') Icon = ScanFace;
           else if (route.name === 'photos') Icon = Images;
+          else if (route.name === 'profile') Icon = User;
           else Icon = CustomHomeIcon;
 
             return (
@@ -268,7 +269,7 @@ export default function AppTabs() {
       <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
       <Tabs.Screen name="progress" options={{ title: 'Compare' }} />
       <Tabs.Screen name="photos" options={{ title: 'Photos' }} />
-      <Tabs.Screen name="profile" options={{ href: null }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }
