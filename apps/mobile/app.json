@@ -8,21 +8,16 @@
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
-      "infoPlist": {
-        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition.",
-        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone."
-      }
+      "icon": "./assets/expo.icon"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#9A7ABD",
         "foregroundImage": "./assets/images/glamup-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.skinstory.app",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "com.android.vending.BILLING"
       ]
     },
@@ -42,9 +37,7 @@
           }
         }
       ],
-      "expo-font",
-      "expo-speech-recognition",
-      "@react-native-google-signin/google-signin"
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,

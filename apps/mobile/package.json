@@ -5,50 +5,32 @@
   "dependencies": {
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo-google-fonts/outfit": "^0.4.3",
-    "@expo/ui": "~56.0.18",
     "@gorhom/bottom-sheet": "^5.2.14",
-    "@mediapipe/tasks-vision": "^1.0.1",
-    "@quidone/react-native-wheel-picker": "^1.7.1",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@react-native-google-signin/google-signin": "^16.1.5",
-    "@revenuecat/purchases-typescript-internal": "^20.12.0",
-    "date-fns": "^4.4.0",
     "expo": "~56.0.24",
-    "expo-auth-session": "~56.0.20",
     "expo-blur": "~56.0.3",
     "expo-camera": "^56.0.8",
-    "expo-clipboard": "~56.0.4",
     "expo-constants": "~56.0.18",
-    "expo-dev-client": "~56.0.28",
-    "expo-device": "~56.0.4",
     "expo-file-system": "~56.0.8",
     "expo-font": "~56.0.6",
-    "expo-glass-effect": "~56.0.4",
     "expo-haptics": "~56.0.3",
     "expo-image": "~56.0.11",
     "expo-image-picker": "~56.0.18",
     "expo-linear-gradient": "~56.0.4",
-    "expo-linking": "~56.0.19",
     "expo-router": "~56.2.22",
-    "expo-speech-recognition": "^56.0.1",
     "expo-splash-screen": "~56.0.16",
     "expo-status-bar": "~56.0.4",
     "expo-superwall": "^1.9.0",
-    "expo-symbols": "~56.0.6",
-    "expo-system-ui": "~56.0.5",
     "expo-web-browser": "~56.0.5",
     "lottie-react-native": "~7.3.4",
     "lucide-react-native": "^1.18.0",
-    "marked": "^18.1.2",
     "nativewind": "^4.2.5",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.85.3",
     "react-native-actions-sheet": "^11.0.0",
-    "react-native-enriched-markdown": "^1.1.1",
     "react-native-gesture-handler": "~2.31.1",
     "react-native-reanimated": "4.3.1",
-    "react-native-render-html": "^6.3.4",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-size-matters": "^0.4.2",
@@ -79,7 +61,9 @@
   "expo": {
     "doctor": {
       "reactNativeDirectoryCheck": {
-        "exclude": ["react-native-render-html"]
+        "exclude": [
+          "react-native-render-html"
+        ]
       }
     }
   }

@@ -169,10 +169,12 @@ export const useScanStore = create<ScanState>()(
           set({ selectedPhotoForHome: null });
           return;
         }
-        // Copy to permanent storage first, persist the durable URI
+        // Copy to permanent storage so it survives cache cleanup while editing/generating
         const permanentUri = await copyToDocumentStorage(uri, 'uploaded');
         set({ selectedPhotoForHome: permanentUri });
-        await get().addSavedPhoto(permanentUri, 'uploaded');
+        // NOTE: We deliberately do NOT call addSavedPhoto here.
+        // User uploads/captures are inputs for generation, not permanent gallery items.
+        // Only final AI-generated photos are saved to savedPhotos.
       },
 
       setGeneratedPhotoUri: async (uri) => {

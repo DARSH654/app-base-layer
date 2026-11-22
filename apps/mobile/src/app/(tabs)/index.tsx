@@ -191,6 +191,11 @@ export default function HomeScreen() {
   const handleCardPress = (id: string) => {
     setSelectedStyleId(prev => {
       const next = prev === id ? null : id;
+      // If the style changed or was unselected, clear any previously chosen photo
+      if (prev !== next) {
+        useScanStore.getState().setSelectedPhotoForHome(null);
+        useScanStore.getState().setGeneratedPhotoUri(null);
+      }
       const styleObj = MAKEUP_STYLES.find(s => s.id === next);
       useScanStore.getState().setSelectedStyle(styleObj ? styleObj.name : null, styleObj ? styleObj.image : null);
       return next;

@@ -106,7 +106,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     // Camera sets selectedPhotoForHome in the store after capturing.
     // We read it here, populate our state, and re-show the sheet.
     // We do NOT clear from the store — it stays as the persistent cache
-    // until the user explicitly taps Retake.
+    // until the user explicitly taps Retake or changes the style.
     const selectedPhotoForHome = useScanStore(s => s.selectedPhotoForHome);
     useEffect(() => {
       if (selectedPhotoForHome) {
@@ -118,6 +118,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
         setSelectedUri(selectedPhotoForHome);
         // Re-open sheet in selected-photo state
         sheetRef.current?.show();
+      } else {
+        setSelectedUri(null);
+        setAspectRatio(null);
       }
     }, [selectedPhotoForHome]);
 
