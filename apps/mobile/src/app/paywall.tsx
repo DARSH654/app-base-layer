@@ -31,43 +31,22 @@ import {
   Ban,
   Crown,
 } from 'lucide-react-native';
-import Purchases, { PurchasesPackage } from 'react-native-purchases';
+import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
-
-// Set your RevenueCat public API key (Google Play API Key from RevenueCat dashboard)
-const REVENUECAT_GOOGLE_API_KEY = 'goog_YOUR_REVENUECAT_KEY_HERE';
 
 export default function PreRollPaywallScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const router = useRouter();
+  const { purchase } = useSuperwall();
 
   // Selected plan: 'yearly' (default recommended) or 'weekly'
   const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'weekly'>('yearly');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [packages, setPackages] = useState<PurchasesPackage[]>([]);
 
   const setIsPro = useScanStore((s) => s.setIsPro);
-
-  useEffect(() => {
-    // Configure RevenueCat if key is set
-    async function initPurchases() {
-      try {
-        if (Platform.OS === 'android' && REVENUECAT_GOOGLE_API_KEY && !REVENUECAT_GOOGLE_API_KEY.includes('YOUR_')) {
-          Purchases.configure({ apiKey: REVENUECAT_GOOGLE_API_KEY });
-          const offerings = await Purchases.getOfferings();
-          if (offerings.current && offerings.current.availablePackages.length !== 0) {
-            setPackages(offerings.current.availablePackages);
-          }
-        }
-      } catch (err) {
-        console.warn('[Purchases] init error:', err);
-      }
-    }
-    initPurchases();
-  }, []);
 
   // ── Living ambient pulse animation ──
   const pulseScale = useSharedValue(1);
@@ -118,41 +97,24 @@ export default function PreRollPaywallScreen() {
   const handleSubscribe = async () => {
     setIsProcessing(true);
     try {
-      // Find matching package if configured
-      const targetIdentifier = selectedPlan === 'yearly' ? '$rc_annual' : '$rc_weekly';
-      const targetPackage = packages.find(
-        (p) => p.packageType === targetIdentifier || p.identifier.toLowerCase().includes(selectedPlan)
-      ) || packages[0];
+      const productId =
+        selectedPlan === 'yearly'
+          ? 'glamly_yearly:yearly-plan:sw-auto'
+          : 'glamly_weekly:weekly-plan:sw-auto';
+      const result = await purchase(productId);
 
-      if (targetPackage) {
-        const purchaseResult = await Purchases.purchasePackage(targetPackage);
-        if (
-          purchaseResult.customerInfo.entitlements.active['pro'] ||
-          purchaseResult.customerInfo.activeSubscriptions.length > 0
-        ) {
-          setIsPro(true);
-          router.back();
-          setTimeout(() => {
-            globalCompareSheetRef.current?.present();
-          }, 300);
-          return;
-        }
-      } else {
-        // Fallback for development/testing when packages are not loaded yet from Play Console
+      if (result && (result.type === 'purchased' || result.type === 'restored')) {
+        setIsPro(true);
+        router.back();
         setTimeout(() => {
-          setIsPro(true);
-          setIsProcessing(false);
-          router.back();
-          setTimeout(() => {
-            globalCompareSheetRef.current?.present();
-          }, 300);
-        }, 800);
+          globalCompareSheetRef.current?.present();
+        }, 300);
         return;
+      } else if (result && result.type === 'failed') {
+        Alert.alert('Payment', result.error || 'Payment could not be completed.');
       }
     } catch (e: any) {
-      if (!e.userCancelled) {
-        Alert.alert('Payment', e.message || 'Payment could not be completed.');
-      }
+      Alert.alert('Payment', e.message || 'Payment could not be completed.');
     } finally {
       setIsProcessing(false);
     }

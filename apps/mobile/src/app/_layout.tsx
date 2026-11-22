@@ -28,10 +28,28 @@ const CustomDarkTheme = {
 };
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SuperwallProvider, useSuperwall } from 'expo-superwall';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScanStore } from '@/store/scanStore';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+
+function SubscriptionSync() {
+  const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
+  const setIsPro = useScanStore((s) => s.setIsPro);
+
+  useEffect(() => {
+    if (subscriptionStatus.status === 'ACTIVE') {
+      const hasPro = subscriptionStatus.entitlements.some((e) => e.id === 'pro');
+      setIsPro(hasPro);
+    } else if (subscriptionStatus.status === 'INACTIVE') {
+      setIsPro(false);
+    }
+  }, [subscriptionStatus, setIsPro]);
+
+  return null;
+}
 
 function RootStack({ isDark }: { isDark: boolean }) {
   const insets = useSafeAreaInsets();
@@ -79,14 +97,21 @@ export default function RootLayout() {
   const isDark = colorScheme === 'dark';
 
   return (
-    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <BottomSheetModalProvider>
-          <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
-            <RootStack isDark={isDark} />
-          </ThemeProvider>
-        </BottomSheetModalProvider>
-      </GestureHandlerRootView>
-    </SafeAreaProvider>
+    <SuperwallProvider
+      apiKeys={{
+        android: process.env.EXPO_PUBLIC_SUPERWALL_API_KEY || 'pk_F0SMlJOPcPVvqPpImL_md',
+      }}
+    >
+      <SubscriptionSync />
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <BottomSheetModalProvider>
+            <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
+              <RootStack isDark={isDark} />
+            </ThemeProvider>
+          </BottomSheetModalProvider>
+        </GestureHandlerRootView>
+      </SafeAreaProvider>
+    </SuperwallProvider>
   );
 }
