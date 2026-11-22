@@ -30,6 +30,7 @@ import {
   Download,
   Ban,
   Crown,
+  Check,
 } from 'lucide-react-native';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
@@ -122,24 +123,20 @@ export default function PreRollPaywallScreen() {
 
   const features = [
     {
-      icon: <Sparkles size={20} color="#937abd" />,
-      title: 'Unlock All Makeup Styles',
-      desc: 'All 24 trending European and US glam styles.',
+      title: 'Unlock all premium makeup styles',
+      desc: 'Instant access to all trending European and US glam styles.',
     },
     {
-      icon: <Zap size={20} color="#937abd" />,
-      title: 'Ultra HD Realistic Output',
-      desc: 'Full-resolution rendering with natural skin texture.',
+      title: 'Ultra HD export up to 4K',
+      desc: 'Crystal-clear resolution preserving natural skin texture.',
     },
     {
-      icon: <Download size={20} color="#937abd" />,
-      title: 'Save & Export in Full Resolution',
-      desc: 'Download your look directly to photos without compression.',
+      title: 'Zero watermarks & instant download',
+      desc: 'Studio-grade portraits ready to share and export anywhere.',
     },
     {
-      icon: <Ban size={20} color="#937abd" />,
-      title: 'No Watermarks & Ad-Free',
-      desc: 'Clean, professional portraits ready for social media.',
+      title: 'Generous generation credits',
+      desc: 'Regularly replenished credits to create and refine your looks.',
     },
   ];
 
@@ -213,8 +210,8 @@ export default function PreRollPaywallScreen() {
         >
           {features.map((item, idx) => (
             <View key={idx} style={[styles.featureRow, idx > 0 && styles.featureRowBorder]}>
-              <View style={[styles.featureIconBox, { backgroundColor: isDark ? '#27272a' : '#f3e8ff' }]}>
-                {item.icon}
+              <View style={styles.featureIconBox}>
+                <Check size={14} color="#ffffff" strokeWidth={3} />
               </View>
               <View style={styles.featureTextCol}>
                 <Text style={[styles.featureTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
@@ -455,9 +452,10 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(150, 150, 150, 0.12)',
   },
   featureIconBox: {
-    width: 40,
-    height: 40,
+    width: 24,
+    height: 24,
     borderRadius: 12,
+    backgroundColor: '#937abd',
     alignItems: 'center',
     justifyContent: 'center',
   },
