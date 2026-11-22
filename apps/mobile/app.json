@@ -20,7 +20,7 @@
         "foregroundImage": "./assets/images/glamup-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.glamly.app",
+      "package": "com.skinstory.app",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "com.android.vending.BILLING"
