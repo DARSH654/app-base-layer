@@ -8,7 +8,6 @@ import {
   TouchableWithoutFeedback,
   TouchableOpacity,
   useWindowDimensions,
-  TextInput,
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
@@ -55,7 +54,8 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
     const [selectedResolution, setSelectedResolution] = useState('1 MB');
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const customPromptRef = useRef('');
+    const [selectedIntensity, setSelectedIntensity] = useState<'Light' | 'Medium' | 'Full'>('Medium');
+    const [skinTonePreserved, setSkinTonePreserved] = useState(true);
 
     const RESOLUTION_OPTIONS = ['500 KB', '1 MB', '2 MB', '4 MB (4K)'];
 
@@ -428,30 +428,12 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
               ]}
               onPress={(e) => e.stopPropagation()}
             >
-              {/* Uplifted icon matching profile modal style */}
-              <View
-                style={[
-                  styles.modalIconWrap,
-                  isDark ? styles.modalIconWrapDark : styles.modalIconWrapLight,
-                ]}
-              >
-                <Sliders size={24} color={isDark ? '#e4e4e7' : '#374151'} strokeWidth={2} />
-              </View>
-
-              <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
-                Generation Settings
+              <Text style={[styles.modalTitleBig, { color: isDark ? '#111827' : '#ffffff' }]}>
+                Select your resolution
               </Text>
 
-              <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-                Customize resolution and prompt adjustments for your look.
-              </Text>
-
-              {/* Resolution Label & Dropdown Pill */}
+              {/* Resolution Dropdown Pill */}
               <View style={styles.settingFieldWrapper}>
-                <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
-                  Resolution
-                </Text>
-
                 <Pressable
                   onPress={() => setIsDropdownOpen(!isDropdownOpen)}
                   style={[
@@ -459,12 +441,12 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                     isDark ? styles.dropdownPillDark : styles.dropdownPillLight,
                   ]}
                 >
-                  <Text style={[styles.dropdownPillText, isDark ? styles.textDark : styles.textLight]}>
+                  <Text style={[styles.dropdownPillText, { color: isDark ? '#111827' : '#ffffff' }]}>
                     {selectedResolution}
                   </Text>
                   <ChevronDown
                     size={16}
-                    color={isDark ? '#a1a1aa' : '#6b7280'}
+                    color={isDark ? '#374151' : '#a1a1aa'}
                     style={{ transform: [{ rotate: isDropdownOpen ? '180deg' : '0deg' }] }}
                   />
                 </Pressable>
@@ -487,7 +469,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                         <Text
                           style={[
                             styles.dropdownOptionText,
-                            selectedResolution === opt ? { color: primaryColor, fontWeight: '700' } : (isDark ? styles.textDark : styles.textLight),
+                            selectedResolution === opt ? { color: primaryColor, fontWeight: '700' } : { color: isDark ? '#111827' : '#ffffff' },
                           ]}
                         >
                           {opt}
@@ -499,28 +481,80 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                 )}
               </View>
 
-              {/* Custom Prompt / Instructions TextArea */}
+              {/* Intensity Selector */}
               <View style={styles.settingFieldWrapper}>
-                <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
-                  Prompt Adjustments (Optional)
+                <Text style={[styles.settingRowLabel, { color: isDark ? '#6b7280' : '#a1a1aa' }]}>
+                  Intensity
                 </Text>
-                <TextInput
-                  key={`settings-prompt-${settingsModalVisible ? 'open' : 'closed'}`}
-                  style={[
-                    styles.promptTextArea,
-                    isDark ? styles.promptTextAreaDark : styles.promptTextAreaLight,
-                  ]}
-                  placeholder="e.g. softer lips, more glow, natural tone..."
-                  placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
-                  defaultValue={customPromptRef.current}
-                  onChangeText={(val) => {
-                    customPromptRef.current = val;
-                  }}
-                  multiline={true}
-                  numberOfLines={3}
-                  textAlignVertical="top"
-                />
+                <View style={styles.intensityRow}>
+                  {(['Light', 'Medium', 'Full'] as const).map((level) => {
+                    const active = selectedIntensity === level;
+                    return (
+                      <Pressable
+                        key={level}
+                        onPress={() => setSelectedIntensity(level)}
+                        style={[
+                          styles.intensityPill,
+                          active
+                            ? { backgroundColor: primaryColor }
+                            : {
+                                backgroundColor: isDark ? '#18181b' : '#ffffff',
+                                shadowColor: '#000',
+                                shadowOffset: { width: 0, height: 3 },
+                                shadowOpacity: 0.14,
+                                shadowRadius: 6,
+                                elevation: 4,
+                              },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: '700',
+                            color: active ? '#ffffff' : isDark ? '#ffffff' : '#111827',
+                          }}
+                        >
+                          {level}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
+
+              {/* Skin Tone Toggle */}
+              <Pressable
+                onPress={() => setSkinTonePreserved((v) => !v)}
+                style={[
+                  styles.skinToneRow,
+                  {
+                    backgroundColor: isDark ? '#18181b' : '#ffffff',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 3 },
+                    shadowOpacity: 0.14,
+                    shadowRadius: 6,
+                    elevation: 4,
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: 13, fontWeight: '600', color: isDark ? '#ffffff' : '#111827', flex: 1 }}>
+                  Keep my skin tone
+                </Text>
+                {/* Toggle pill */}
+                <View
+                  style={[
+                    styles.toggleTrack,
+                    { backgroundColor: skinTonePreserved ? primaryColor : isDark ? '#3f3f46' : '#d1d5db' },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.toggleThumb,
+                      { transform: [{ translateX: skinTonePreserved ? 18 : 2 }] },
+                    ]}
+                  />
+                </View>
+              </Pressable>
 
               {/* Actions Row */}
               <View style={styles.modalBtnRow}>
@@ -534,7 +568,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                     setSettingsModalVisible(false);
                   }}
                 >
-                  <Text style={[styles.cancelBtnText, isDark ? styles.textDark : styles.textLight]}>
+                  <Text style={[styles.cancelBtnText, { color: isDark ? '#111827' : '#ffffff' }]}>
                     Cancel
                   </Text>
                 </Pressable>
@@ -847,53 +881,22 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   modalCardLight: {
-    backgroundColor: '#FAF8F6',
+    backgroundColor: '#000000',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: '#27272a',
   },
   modalCardDark: {
-    backgroundColor: '#121212',
-    borderWidth: 1,
-    borderColor: '#2b2b30',
-  },
-  modalIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  modalIconWrapLight: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
     borderColor: '#e5e7eb',
   },
-  modalIconWrapDark: {
-    backgroundColor: '#18181b',
-    borderWidth: 1,
-    borderColor: '#27272a',
-  },
-  modalTitle: {
-    fontSize: 18,
+  modalTitleBig: {
+    fontSize: 20,
     fontWeight: '800',
     textAlign: 'center',
-    marginBottom: 6,
-    letterSpacing: -0.3,
+    marginBottom: 20,
+    letterSpacing: -0.4,
   },
-  modalDescription: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: 16,
-  },
-  modalDescLight: { color: '#6b7280' },
-  modalDescDark: { color: '#a1a1aa' },
   textLight: { color: '#111827' },
   textDark: { color: '#ffffff' },
 
@@ -927,14 +930,14 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   dropdownPillLight: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#18181b',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: '#27272a',
   },
   dropdownPillDark: {
-    backgroundColor: '#1c1c20',
+    backgroundColor: '#f4f4f5',
     borderWidth: 1,
-    borderColor: '#2b2b30',
+    borderColor: '#e4e4e7',
   },
   dropdownPillText: {
     fontSize: 14,
@@ -954,12 +957,12 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   dropdownMenuLight: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e5e7eb',
+    backgroundColor: '#18181b',
+    borderColor: '#27272a',
   },
   dropdownMenuDark: {
-    backgroundColor: '#1c1c20',
-    borderColor: '#2b2b30',
+    backgroundColor: '#ffffff',
+    borderColor: '#e4e4e7',
   },
   dropdownOption: {
     flexDirection: 'row',
@@ -969,40 +972,59 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   dropdownOptionActiveLight: {
-    backgroundColor: '#f3e8ff',
+    backgroundColor: '#2e1065',
   },
   dropdownOptionActiveDark: {
-    backgroundColor: '#2e1065',
+    backgroundColor: '#f3e8ff',
   },
   dropdownOptionText: {
     fontSize: 13,
     fontWeight: '600',
   },
 
-  promptTextArea: {
-    width: '100%',
-    borderRadius: 16,
-    paddingHorizontal: 14,
+  settingRowLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+  },
+  intensityRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  intensityPill: {
+    flex: 1,
     paddingVertical: 10,
-    fontSize: 13,
-    minHeight: 64,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 2,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  promptTextAreaLight: {
+  skinToneRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderRadius: 999,
+    marginBottom: 2,
+  },
+  toggleTrack: {
+    width: 42,
+    height: 24,
+    borderRadius: 999,
+    justifyContent: 'center',
+  },
+  toggleThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 999,
     backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    color: '#111827',
-  },
-  promptTextAreaDark: {
-    backgroundColor: '#1c1c20',
-    borderWidth: 1,
-    borderColor: '#2b2b30',
-    color: '#ffffff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
   },
 
   modalBtnRow: {
@@ -1024,19 +1046,21 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cancelBtnLight: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#27272a',
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: '#3f3f46',
   },
   cancelBtnDark: {
-    backgroundColor: '#18181b',
+    backgroundColor: '#f4f4f5',
     borderWidth: 1,
-    borderColor: '#27272a',
+    borderColor: '#e4e4e7',
   },
   cancelBtnText: {
     fontSize: 14,
     fontWeight: '700',
   },
+  cancelBtnTextLight: { color: '#ffffff' },
+  cancelBtnTextDark: { color: '#111827' },
   confirmBtnText: {
     color: '#ffffff',
     fontSize: 14,
