@@ -765,7 +765,7 @@ export default function ProfileScreen() {
             </Text>
 
             <Text style={[styles.deleteInstruction, isDark ? styles.deleteInstructionDark : styles.deleteInstructionLight]}>
-              Type <Text style={{ fontWeight: '700', color: '#ef4444' }}>delete</Text> below to confirm:
+              Type <Text style={{ fontWeight: '800', color: '#ef4444' }}>delete</Text> below to confirm:
             </Text>
 
             <TextInput
@@ -1391,9 +1391,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#ef4444',
   },
   deleteBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
     color: '#ffffff',
+    letterSpacing: -0.2,
   },
 
   /* App Version Footer */
@@ -1454,12 +1455,13 @@ const styles = StyleSheet.create({
   },
   confirmBtnText: {
     color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   deleteInstruction: {
     fontSize: 15,
-    fontWeight: '500',
+    fontWeight: '600',
     marginBottom: 12,
     textAlign: 'center',
   },
