@@ -124,19 +124,19 @@ export default function PreRollPaywallScreen() {
   const features = [
     {
       title: 'Unlock all premium makeup styles',
-      desc: 'Instant access to all trending European and US glam styles.',
+      desc: 'All trending European and US glam styles',
     },
     {
       title: 'Ultra HD export up to 4K',
-      desc: 'Crystal-clear resolution preserving natural skin texture.',
+      desc: 'Crystal-clear resolution with natural skin texture',
     },
     {
       title: 'Zero watermarks & instant download',
-      desc: 'Studio-grade portraits ready to share and export anywhere.',
+      desc: 'Studio-grade portraits ready to share anywhere',
     },
     {
       title: 'Generous generation credits',
-      desc: 'Regularly replenished credits to create and refine your looks.',
+      desc: 'Regularly replenished credits to refine your looks',
     },
   ];
 
@@ -198,7 +198,7 @@ export default function PreRollPaywallScreen() {
           Upgrade to unlock all makeup styles, high resolution generation with no watermarks and comparison.
         </Text>
 
-        {/* Feature List (Compact 1-Page Layout) */}
+        {/* Feature List (Compact 1-Page Layout, no separator lines) */}
         <View
           style={[
             styles.featuresCard,
@@ -209,11 +209,13 @@ export default function PreRollPaywallScreen() {
           ]}
         >
           {features.map((item, idx) => (
-            <View key={idx} style={[styles.featureRow, idx > 0 && styles.featureRowBorder]}>
+            <View key={idx} style={styles.featureRow}>
+              {/* Check circle centrally aligned to title + subtitle */}
               <View style={styles.featureIconBox}>
                 <Check size={14} color="#ffffff" strokeWidth={3} />
               </View>
-              <View style={styles.featureTextCol}>
+              {/* Text container with title and subtitle tightly grouped */}
+              <View style={styles.featureTextContainer}>
                 <Text style={[styles.featureTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
                   {item.title}
                 </Text>
@@ -227,60 +229,7 @@ export default function PreRollPaywallScreen() {
 
         {/* ── Plans Selection ── */}
         <View style={styles.plansContainer}>
-          {/* Yearly Plan ($29.99 / 52 weeks = $0.57/week) */}
-          <Pressable
-            onPress={() => setSelectedPlan('yearly')}
-            style={[
-              styles.planCard,
-              {
-                backgroundColor: isDark ? '#18181b' : '#ffffff',
-                borderColor: selectedPlan === 'yearly' ? '#937abd' : isDark ? '#27272a' : '#e5e7eb',
-                borderWidth: selectedPlan === 'yearly' ? 2.5 : 1.5,
-              },
-            ]}
-          >
-            {/* Best Value Ribbon */}
-            <View style={styles.ribbonBadge}>
-              <Text style={styles.ribbonBadgeText}>SAVE 90% • BEST VALUE</Text>
-            </View>
-
-            <View style={styles.planCardTopRow}>
-              <View style={styles.planRadioRow}>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    selectedPlan === 'yearly' && styles.radioCircleActive,
-                  ]}
-                >
-                  {selectedPlan === 'yearly' && <View style={styles.radioDot} />}
-                </View>
-                <View>
-                  <Text style={[styles.planName, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    Yearly Access
-                  </Text>
-                  <Text style={[styles.planBilledNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                    Full year of pro access
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.priceContainerRight}>
-                <View style={styles.perWeekRow}>
-                  <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    $0.57
-                  </Text>
-                  <Text style={[styles.perWeekLabel, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-                    / week
-                  </Text>
-                </View>
-                <Text style={[styles.billedFullAmount, { color: isDark ? '#71717a' : '#9ca3af' }]}>
-                  Billed at just $29.99/yr
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-
-          {/* Weekly Plan ($6.99/week) */}
+          {/* 1 Week Plan */}
           <Pressable
             onPress={() => setSelectedPlan('weekly')}
             style={[
@@ -302,12 +251,15 @@ export default function PreRollPaywallScreen() {
                 >
                   {selectedPlan === 'weekly' && <View style={styles.radioDot} />}
                 </View>
-                <View>
+                <View style={styles.planInfoColumn}>
                   <Text style={[styles.planName, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    Weekly Access
+                    1 Week
                   </Text>
-                  <Text style={[styles.planBilledNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                    Flexible week-to-week
+                  <Text
+                    style={[styles.planBilledNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}
+                    numberOfLines={1}
+                  >
+                    Billed weekly
                   </Text>
                 </View>
               </View>
@@ -318,12 +270,64 @@ export default function PreRollPaywallScreen() {
                     $6.99
                   </Text>
                   <Text style={[styles.perWeekLabel, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-                    / week
+                    / wk
                   </Text>
                 </View>
-                <Text style={[styles.billedFullAmount, { color: isDark ? '#71717a' : '#9ca3af' }]}>
-                  Billed weekly
-                </Text>
+              </View>
+            </View>
+          </Pressable>
+
+          {/* 12 Months Plan (With inline POPULAR badge next to 12 Months) */}
+          <Pressable
+            onPress={() => setSelectedPlan('yearly')}
+            style={[
+              styles.planCard,
+              {
+                backgroundColor: isDark ? '#18181b' : '#ffffff',
+                borderColor: selectedPlan === 'yearly' ? '#937abd' : isDark ? '#27272a' : '#e5e7eb',
+                borderWidth: selectedPlan === 'yearly' ? 2.5 : 1.5,
+              },
+            ]}
+          >
+            <View style={styles.planCardTopRow}>
+              <View style={styles.planRadioRow}>
+                <View
+                  style={[
+                    styles.radioCircle,
+                    selectedPlan === 'yearly' && styles.radioCircleActive,
+                  ]}
+                >
+                  {selectedPlan === 'yearly' && <View style={styles.radioDot} />}
+                </View>
+                <View style={styles.planInfoColumn}>
+                  <View style={styles.planTitleBadgeRow}>
+                    <Text style={[styles.planName, { color: isDark ? '#ffffff' : '#111827' }]}>
+                      12 Months
+                    </Text>
+                    <View style={styles.inlineBadge}>
+                      <Text style={styles.inlineBadgeText}>POPULAR!</Text>
+                    </View>
+                  </View>
+                  <View style={styles.strikePriceRow}>
+                    <Text style={[styles.strikeThroughPrice, { color: isDark ? '#71717a' : '#9ca3af' }]}>
+                      $363.48
+                    </Text>
+                    <Text style={[styles.originalPriceText, { color: isDark ? '#e4e4e7' : '#18181b' }]}>
+                      $29.99 / yr
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.priceContainerRight}>
+                <View style={styles.perWeekRow}>
+                  <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
+                    $0.57
+                  </Text>
+                  <Text style={[styles.perWeekLabel, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
+                    / wk
+                  </Text>
+                </View>
               </View>
             </View>
           </Pressable>
@@ -444,12 +448,8 @@ const styles = StyleSheet.create({
   featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingVertical: 9,
-  },
-  featureRowBorder: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(150, 150, 150, 0.12)',
+    paddingVertical: 7,
+    gap: 12,
   },
   featureIconBox: {
     width: 24,
@@ -458,49 +458,54 @@ const styles = StyleSheet.create({
     backgroundColor: '#937abd',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  featureTextCol: {
+  featureTextContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   featureTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    marginBottom: 2,
+    lineHeight: 20,
   },
   featureDesc: {
     fontSize: 13,
-    lineHeight: 17,
+    lineHeight: 16,
+    marginTop: 1,
   },
 
   plansContainer: {
     width: '100%',
-    gap: 12,
+    gap: 14,
+  },
+  planTitleBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  inlineBadge: {
+    backgroundColor: '#937abd',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  inlineBadgeText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   planCard: {
     borderRadius: 20,
-    padding: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     position: 'relative',
-    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
     elevation: 2,
-  },
-  ribbonBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    backgroundColor: '#937abd',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderBottomLeftRadius: 12,
-  },
-  ribbonBadgeText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.4,
   },
   planCardTopRow: {
     flexDirection: 'row',
@@ -512,11 +517,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
+    paddingRight: 8,
+  },
+  planInfoColumn: {
+    flex: 1,
+    justifyContent: 'center',
   },
   radioCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     borderWidth: 2,
     borderColor: '#9ca3af',
     alignItems: 'center',
@@ -526,21 +536,38 @@ const styles = StyleSheet.create({
     borderColor: '#937abd',
   },
   radioDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     backgroundColor: '#937abd',
   },
   planName: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '800',
   },
   planBilledNotice: {
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 13.5,
+    fontWeight: '500',
+    marginTop: 3,
+  },
+  strikePriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  strikeThroughPrice: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    textDecorationLine: 'line-through',
+  },
+  originalPriceText: {
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   priceContainerRight: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   perWeekRow: {
     flexDirection: 'row',
@@ -548,12 +575,12 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   priceBig: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   perWeekLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   billedFullAmount: {

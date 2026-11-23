@@ -1,0 +1,483 @@
+import React, { useState } from 'react';
+import {
+  View,
+  StyleSheet,
+  Pressable,
+  TouchableOpacity,
+  Modal,
+} from 'react-native';
+import { Text } from '@/components/AppText';
+import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
+
+export interface GenerationSettingsModalProps {
+  visible: boolean;
+  isDark: boolean;
+  primaryColor: string;
+  selectedResolution: string;
+  onSelectResolution: (res: string) => void;
+  selectedIntensity: 'Low' | 'Normal' | 'High';
+  onSelectIntensity: (level: 'Low' | 'Normal' | 'High') => void;
+  skinTonePreserved: boolean;
+  onToggleSkinTone: () => void;
+  onClose: () => void;
+  onConfirm: () => void;
+  onTestInsufficientCredits?: () => void;
+}
+
+const RESOLUTION_OPTIONS = ['Standard Quality', 'High Quality', 'Full HD Quality', 'Cinema 4K Ultra'];
+
+export function GenerationSettingsModal({
+  visible,
+  isDark,
+  primaryColor,
+  selectedResolution,
+  onSelectResolution,
+  selectedIntensity,
+  onSelectIntensity,
+  skinTonePreserved,
+  onToggleSkinTone,
+  onClose,
+  onConfirm,
+  onTestInsufficientCredits,
+}: GenerationSettingsModalProps) {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+
+  return (
+    <Modal
+      visible={visible}
+      transparent={true}
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <Pressable
+        style={styles.modalBackdrop}
+        onPress={() => {
+          setIsDropdownOpen(false);
+          onClose();
+        }}
+      >
+        <Pressable
+          style={[
+            styles.modalCard,
+            isDark ? styles.modalCardDark : styles.modalCardLight,
+          ]}
+          onPress={(e) => e.stopPropagation()}
+        >
+          {/* Resolution Label & Dropdown Pill */}
+          <View style={[styles.settingFieldWrapper, { zIndex: 20 }]}>
+            <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
+              Select your resolution
+            </Text>
+
+            <Pressable
+              onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+              style={[
+                styles.dropdownPill,
+                isDark ? styles.dropdownPillDark : styles.dropdownPillLight,
+              ]}
+            >
+              <Text style={[styles.dropdownPillText, isDark ? styles.textDark : styles.textLight]}>
+                {selectedResolution}
+              </Text>
+              <ChevronDown
+                size={20}
+                strokeWidth={2.8}
+                color={'#111827'}
+                style={{ transform: [{ rotate: isDropdownOpen ? '180deg' : '0deg' }] }}
+              />
+            </Pressable>
+
+            {/* Dropdown Options List - opens above, absolute */}
+            {isDropdownOpen && (
+              <View style={[styles.dropdownMenu, isDark ? styles.dropdownMenuDark : styles.dropdownMenuLight]}>
+                {RESOLUTION_OPTIONS.map((opt) => (
+                  <Pressable
+                    key={opt}
+                    onPress={() => {
+                      onSelectResolution(opt);
+                      setIsDropdownOpen(false);
+                    }}
+                    style={styles.dropdownOption}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownOptionText,
+                        isDark ? styles.textDark : styles.textLight,
+                        selectedResolution === opt && styles.dropdownOptionTextSelected,
+                      ]}
+                    >
+                      {opt}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Intensity Selector */}
+          <View style={styles.settingFieldWrapper}>
+            <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
+              Select your intensity
+            </Text>
+            <View style={styles.intensityRow}>
+              {(['Low', 'Normal', 'High'] as const).map((level) => {
+                const active = selectedIntensity === level;
+                return (
+                  <TouchableOpacity
+                    key={level}
+                    onPress={() => onSelectIntensity(level)}
+                    activeOpacity={0.7}
+                    style={[
+                      styles.intensityPill,
+                      {
+                        backgroundColor: active ? primaryColor : (isDark ? '#18181b' : '#ffffff'),
+                        borderColor: active ? primaryColor : (isDark ? '#27272a' : '#e4e4e7'),
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.intensityPillText, { color: active ? '#ffffff' : (isDark ? '#ffffff' : '#111827') }]}>
+                      {level}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Preserve Skin Tone */}
+          <View style={styles.settingFieldWrapper}>
+            <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
+              Preserve skin tone
+            </Text>
+            <Pressable
+              onPress={onToggleSkinTone}
+              style={[
+                styles.skinToneRow,
+                isDark ? styles.skinToneRowDark : styles.skinToneRowLight,
+              ]}
+            >
+              <Text style={[styles.skinToneText, isDark ? styles.textDark : styles.textLight]}>
+                Keep my skin tone the same
+              </Text>
+              {/* Toggle switch */}
+              <View
+                style={[
+                  styles.toggleTrack,
+                  { backgroundColor: skinTonePreserved ? primaryColor : isDark ? '#3f3f46' : '#d1d5db' },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.toggleThumb,
+                    { transform: [{ translateX: skinTonePreserved ? 20 : 2 }] },
+                  ]}
+                />
+              </View>
+            </Pressable>
+          </View>
+
+          {/* Actions Row */}
+          <View style={styles.modalBtnRow}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[styles.modalActionBtn, { backgroundColor: primaryColor }]}
+              onPress={onConfirm}
+            >
+              <Text style={styles.confirmBtnText}>Continue to Create Now</Text>
+              <ArrowUpRight size={18} color="#ffffff" strokeWidth={2.5} style={{ marginLeft: 6 }} />
+            </TouchableOpacity>
+            {onTestInsufficientCredits && (
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={onTestInsufficientCredits}
+                style={styles.debugBtn}
+              >
+                <Text style={styles.debugBtnText}>⚡ Insufficient Credits</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  modalCardLight: {
+    backgroundColor: '#FAF8F6',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  modalCardDark: {
+    backgroundColor: '#121212',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+  },
+  modalIconWrap: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  modalIconWrapLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  modalIconWrapDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginBottom: 6,
+    letterSpacing: -0.3,
+  },
+  modalDescription: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  modalDescLight: { color: '#6b7280' },
+  modalDescDark: { color: '#a1a1aa' },
+  textLight: { color: '#111827' },
+  textDark: { color: '#ffffff' },
+
+  settingFieldWrapper: {
+    width: '100%',
+    marginBottom: 14,
+    zIndex: 10,
+    position: 'relative',
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    textAlign: 'center',
+  },
+  fieldLabelLight: { color: '#6b7280' },
+  fieldLabelDark: { color: '#a1a1aa' },
+
+  // Dropdown Pill
+  dropdownPill: {
+    width: '100%',
+    height: 46,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  dropdownPillLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  dropdownPillDark: {
+    backgroundColor: '#1c1c20',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+  },
+  dropdownPillText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+
+  dropdownMenu: {
+    position: 'absolute',
+    bottom: 52,
+    left: 0,
+    right: 0,
+    zIndex: 100,
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  dropdownMenuLight: {
+    backgroundColor: '#ffffff',
+    borderColor: '#e5e7eb',
+  },
+  dropdownMenuDark: {
+    backgroundColor: '#1c1c20',
+    borderColor: '#2b2b30',
+  },
+  dropdownOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  dropdownOptionText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  dropdownOptionTextSelected: {
+    fontWeight: '700',
+  },
+  dropdownOptionActiveLight: {},
+  dropdownOptionActiveDark: {},
+
+  intensityRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'center',
+  },
+  intensityPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 100,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  intensityPillLight: {},
+  intensityPillDark: {},
+  intensityPillText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+
+  skinToneRow: {
+    width: '100%',
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  skinToneRowLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  skinToneRowDark: {
+    backgroundColor: '#1c1c20',
+    borderWidth: 1,
+    borderColor: '#2b2b30',
+  },
+  skinToneText: {
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
+  },
+  toggleTrack: {
+    width: 42,
+    height: 24,
+    borderRadius: 999,
+    justifyContent: 'center',
+  },
+  toggleThumb: {
+    width: 20,
+    height: 20,
+    borderRadius: 999,
+    backgroundColor: '#ffffff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+
+  modalBtnRow: {
+    width: '100%',
+    marginTop: 6,
+  },
+  modalActionBtn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  cancelBtnLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  cancelBtnDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+  },
+  cancelBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  confirmBtnText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  debugBtn: {
+    marginTop: 10,
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#f9fafb',
+  },
+  debugBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6b7280',
+  },
+});

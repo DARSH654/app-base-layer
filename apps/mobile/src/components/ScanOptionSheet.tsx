@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
-import { Upload, Camera, Sparkles, X, RotateCcw, ChevronDown, Check, Sliders, Zap } from 'lucide-react-native';
+import { Upload, Camera, Sparkles, X, RotateCcw } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -20,6 +20,8 @@ import { Platform, ActivityIndicator, Animated, Alert } from 'react-native';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
+import { GenerationSettingsModal } from './GenerationSettingsModal';
+import { InsufficientCreditsModal } from './InsufficientCreditsModal';
 
 export interface ScanOptionSheetRef {
   present: () => void;
@@ -52,9 +54,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [isPurchasing, setIsPurchasing] = useState(false);
     const [settingsModalVisible, setSettingsModalVisible] = useState(false);
     const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
-    const [selectedResolution, setSelectedResolution] = useState('1 MB');
+    const [selectedResolution, setSelectedResolution] = useState('High Quality');
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [selectedIntensity, setSelectedIntensity] = useState<'Light' | 'Medium' | 'Full'>('Medium');
+    const [selectedIntensity, setSelectedIntensity] = useState<'Low' | 'Normal' | 'High'>('Normal');
     const [skinTonePreserved, setSkinTonePreserved] = useState(true);
 
     const RESOLUTION_OPTIONS = ['500 KB', '1 MB', '2 MB', '4 MB (4K)'];
@@ -407,251 +409,34 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           </Animated.View>
         </ActionSheet>
 
-        {/* ── Generation Settings Uplifted Modal ────────────────────── */}
-        <Modal
+        {/* ── Generation Settings Uplifted Modal (Isolated Component) ── */}
+        <GenerationSettingsModal
           visible={settingsModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setSettingsModalVisible(false)}
-        >
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => {
-              setIsDropdownOpen(false);
-              setSettingsModalVisible(false);
-            }}
-          >
-            <Pressable
-              style={[
-                styles.modalCard,
-                isDark ? styles.modalCardDark : styles.modalCardLight,
-              ]}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <Text style={[styles.modalTitleBig, { color: isDark ? '#111827' : '#ffffff' }]}>
-                Select your resolution
-              </Text>
+          isDark={isDark}
+          primaryColor={primaryColor}
+          selectedResolution={selectedResolution}
+          onSelectResolution={setSelectedResolution}
+          selectedIntensity={selectedIntensity}
+          onSelectIntensity={setSelectedIntensity}
+          skinTonePreserved={skinTonePreserved}
+          onToggleSkinTone={() => setSkinTonePreserved((v) => !v)}
+          onClose={() => setSettingsModalVisible(false)}
+          onConfirm={handleConfirmGeneration}
+          onTestInsufficientCredits={() => {
+            setSettingsModalVisible(false);
+            setTimeout(() => setInsufficientCreditsModalVisible(true), 150);
+          }}
+        />
 
-              {/* Resolution Dropdown Pill */}
-              <View style={styles.settingFieldWrapper}>
-                <Pressable
-                  onPress={() => setIsDropdownOpen(!isDropdownOpen)}
-                  style={[
-                    styles.dropdownPill,
-                    isDark ? styles.dropdownPillDark : styles.dropdownPillLight,
-                  ]}
-                >
-                  <Text style={[styles.dropdownPillText, { color: isDark ? '#111827' : '#ffffff' }]}>
-                    {selectedResolution}
-                  </Text>
-                  <ChevronDown
-                    size={16}
-                    color={isDark ? '#374151' : '#a1a1aa'}
-                    style={{ transform: [{ rotate: isDropdownOpen ? '180deg' : '0deg' }] }}
-                  />
-                </Pressable>
-
-                {/* Dropdown Options List */}
-                {isDropdownOpen && (
-                  <View style={[styles.dropdownMenu, isDark ? styles.dropdownMenuDark : styles.dropdownMenuLight]}>
-                    {RESOLUTION_OPTIONS.map((opt) => (
-                      <Pressable
-                        key={opt}
-                        onPress={() => {
-                          setSelectedResolution(opt);
-                          setIsDropdownOpen(false);
-                        }}
-                        style={[
-                          styles.dropdownOption,
-                          selectedResolution === opt && (isDark ? styles.dropdownOptionActiveDark : styles.dropdownOptionActiveLight),
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.dropdownOptionText,
-                            selectedResolution === opt ? { color: primaryColor, fontWeight: '700' } : { color: isDark ? '#111827' : '#ffffff' },
-                          ]}
-                        >
-                          {opt}
-                        </Text>
-                        {selectedResolution === opt && <Check size={14} color={primaryColor} strokeWidth={2.5} />}
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
-              </View>
-
-              {/* Intensity Selector */}
-              <View style={styles.settingFieldWrapper}>
-                <Text style={[styles.settingRowLabel, { color: isDark ? '#6b7280' : '#a1a1aa' }]}>
-                  Intensity
-                </Text>
-                <View style={styles.intensityRow}>
-                  {(['Light', 'Medium', 'Full'] as const).map((level) => {
-                    const active = selectedIntensity === level;
-                    return (
-                      <Pressable
-                        key={level}
-                        onPress={() => setSelectedIntensity(level)}
-                        style={[
-                          styles.intensityPill,
-                          active
-                            ? { backgroundColor: primaryColor }
-                            : {
-                                backgroundColor: isDark ? '#18181b' : '#ffffff',
-                                shadowColor: '#000',
-                                shadowOffset: { width: 0, height: 3 },
-                                shadowOpacity: 0.14,
-                                shadowRadius: 6,
-                                elevation: 4,
-                              },
-                        ]}
-                      >
-                        <Text
-                          style={{
-                            fontSize: 13,
-                            fontWeight: '700',
-                            color: active ? '#ffffff' : isDark ? '#ffffff' : '#111827',
-                          }}
-                        >
-                          {level}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Skin Tone Toggle */}
-              <Pressable
-                onPress={() => setSkinTonePreserved((v) => !v)}
-                style={[
-                  styles.skinToneRow,
-                  {
-                    backgroundColor: isDark ? '#18181b' : '#ffffff',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 3 },
-                    shadowOpacity: 0.14,
-                    shadowRadius: 6,
-                    elevation: 4,
-                  },
-                ]}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '600', color: isDark ? '#ffffff' : '#111827', flex: 1 }}>
-                  Keep my skin tone
-                </Text>
-                {/* Toggle pill */}
-                <View
-                  style={[
-                    styles.toggleTrack,
-                    { backgroundColor: skinTonePreserved ? primaryColor : isDark ? '#3f3f46' : '#d1d5db' },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.toggleThumb,
-                      { transform: [{ translateX: skinTonePreserved ? 18 : 2 }] },
-                    ]}
-                  />
-                </View>
-              </Pressable>
-
-              {/* Actions Row */}
-              <View style={styles.modalBtnRow}>
-                <Pressable
-                  style={[
-                    styles.modalActionBtn,
-                    isDark ? styles.cancelBtnDark : styles.cancelBtnLight,
-                  ]}
-                  onPress={() => {
-                    setIsDropdownOpen(false);
-                    setSettingsModalVisible(false);
-                  }}
-                >
-                  <Text style={[styles.cancelBtnText, { color: isDark ? '#111827' : '#ffffff' }]}>
-                    Cancel
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.modalActionBtn, { backgroundColor: primaryColor }]}
-                  onPress={handleConfirmGeneration}
-                >
-                  <Text style={styles.confirmBtnText}>Continue</Text>
-                </Pressable>
-              </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
-
-        {/* ── Insufficient Credits Uplifted Modal ────────────────────── */}
-        <Modal
+        {/* ── Insufficient Credits Uplifted Modal (Isolated Component) ── */}
+        <InsufficientCreditsModal
           visible={insufficientCreditsModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setInsufficientCreditsModalVisible(false)}
-        >
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setInsufficientCreditsModalVisible(false)}
-          >
-            <Pressable
-              style={[
-                styles.modalCard,
-                isDark ? styles.modalCardDark : styles.modalCardLight,
-              ]}
-              onPress={(e) => e.stopPropagation()}
-            >
-              {/* Uplifted circle with upgrade/thunder icon */}
-              <View
-                style={[
-                  styles.modalIconWrap,
-                  { backgroundColor: isDark ? '#2e1065' : '#f3e8ff' },
-                ]}
-              >
-                <Zap size={26} color={primaryColor} fill={primaryColor} strokeWidth={2} />
-              </View>
-
-              <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
-                Insufficient Credits
-              </Text>
-
-              <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-                You need more generation credits to render this look at {selectedResolution}. Upgrade now to unlock unlimited access.
-              </Text>
-
-              {/* Actions Row: Cancel & Buy Now */}
-              <View style={styles.modalBtnRow}>
-                <Pressable
-                  style={[
-                    styles.modalActionBtn,
-                    isDark ? styles.cancelBtnDark : styles.cancelBtnLight,
-                  ]}
-                  onPress={() => setInsufficientCreditsModalVisible(false)}
-                >
-                  <Text style={[styles.cancelBtnText, isDark ? styles.textDark : styles.textLight]}>
-                    Cancel
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  disabled={isPurchasing}
-                  style={({ pressed }) => [
-                    styles.modalActionBtn,
-                    { backgroundColor: primaryColor, opacity: pressed || isPurchasing ? 0.85 : 1 },
-                  ]}
-                  onPress={handleBuyNowFromModal}
-                >
-                  {isPurchasing ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
-                  ) : (
-                    <Text style={styles.confirmBtnText}>Buy Now</Text>
-                  )}
-                </Pressable>
-              </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
+          isDark={isDark}
+          primaryColor={primaryColor}
+          selectedResolution={selectedResolution}
+          isPurchasing={isPurchasing}
+          onClose={() => setInsufficientCreditsModalVisible(false)}
+        />
 
         {/* ── Full-screen Lightbox Modal ───────────────────────────────────── */}
         <Modal
@@ -858,212 +643,5 @@ const styles = StyleSheet.create({
   lightboxImage: {
     width: '100%',
     height: '100%',
-  },
-
-  // ── Generation Settings Uplifted Modal Styles ──────────────────────────
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 28,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 340,
-    borderRadius: 24,
-    padding: 24,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  modalCardLight: {
-    backgroundColor: '#000000',
-    borderWidth: 1,
-    borderColor: '#27272a',
-  },
-  modalCardDark: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  modalTitleBig: {
-    fontSize: 20,
-    fontWeight: '800',
-    textAlign: 'center',
-    marginBottom: 20,
-    letterSpacing: -0.4,
-  },
-  textLight: { color: '#111827' },
-  textDark: { color: '#ffffff' },
-
-  settingFieldWrapper: {
-    width: '100%',
-    marginBottom: 14,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    marginBottom: 6,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  fieldLabelLight: { color: '#6b7280' },
-  fieldLabelDark: { color: '#a1a1aa' },
-
-  // Dropdown Pill
-  dropdownPill: {
-    width: '100%',
-    height: 46,
-    borderRadius: 999,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  dropdownPillLight: {
-    backgroundColor: '#18181b',
-    borderWidth: 1,
-    borderColor: '#27272a',
-  },
-  dropdownPillDark: {
-    backgroundColor: '#f4f4f5',
-    borderWidth: 1,
-    borderColor: '#e4e4e7',
-  },
-  dropdownPillText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-
-  dropdownMenu: {
-    marginTop: 6,
-    width: '100%',
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  dropdownMenuLight: {
-    backgroundColor: '#18181b',
-    borderColor: '#27272a',
-  },
-  dropdownMenuDark: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e4e4e7',
-  },
-  dropdownOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-  },
-  dropdownOptionActiveLight: {
-    backgroundColor: '#2e1065',
-  },
-  dropdownOptionActiveDark: {
-    backgroundColor: '#f3e8ff',
-  },
-  dropdownOptionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-
-  settingRowLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginBottom: 8,
-  },
-  intensityRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  intensityPill: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skinToneRow: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    borderRadius: 999,
-    marginBottom: 2,
-  },
-  toggleTrack: {
-    width: 42,
-    height: 24,
-    borderRadius: 999,
-    justifyContent: 'center',
-  },
-  toggleThumb: {
-    width: 20,
-    height: 20,
-    borderRadius: 999,
-    backgroundColor: '#ffffff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-
-  modalBtnRow: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: 12,
-    marginTop: 6,
-  },
-  modalActionBtn: {
-    flex: 1,
-    paddingVertical: 13,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  cancelBtnLight: {
-    backgroundColor: '#27272a',
-    borderWidth: 1,
-    borderColor: '#3f3f46',
-  },
-  cancelBtnDark: {
-    backgroundColor: '#f4f4f5',
-    borderWidth: 1,
-    borderColor: '#e4e4e7',
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  cancelBtnTextLight: { color: '#ffffff' },
-  cancelBtnTextDark: { color: '#111827' },
-  confirmBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

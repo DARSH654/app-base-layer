@@ -110,6 +110,7 @@ interface ScanState {
   userTokens: number;
   setIsPro: (val: boolean) => void;
   setUserTokens: (val: number) => void;
+  addTokens: (amount: number) => void;
   /** Copies uri to permanent local storage, then prepends to savedPhotos list. */
   addSavedPhoto: (uri: string, type?: 'uploaded' | 'captured' | 'generated') => Promise<void>;
   setSelectedPhotoForHome: (uri: string | null) => Promise<void>;
@@ -139,6 +140,7 @@ export const useScanStore = create<ScanState>()(
 
       setIsPro: (val) => set({ isPro: val, userTokens: val ? 999 : 0 }),
       setUserTokens: (val) => set({ userTokens: val }),
+      addTokens: (amount) => set((state) => ({ userTokens: state.userTokens + amount })),
 
       // ── Permanently save a photo ───────────────────────────────────────
       // 1. Copies the temp URI into documentDirectory (survives OS cache clears)
@@ -356,8 +358,6 @@ export const useScanStore = create<ScanState>()(
       // Only persist what must survive app restarts — omit ephemeral UI/loading state
       partialize: (state) => ({
         savedPhotos: state.savedPhotos,
-        selectedPhotoForHome: state.selectedPhotoForHome,
-        generatedPhotoUri: state.generatedPhotoUri,
         isPro: state.isPro,
         userTokens: state.userTokens,
       }),
