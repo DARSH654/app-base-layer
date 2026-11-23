@@ -1,59 +1,179 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   StyleSheet,
   Pressable,
   TouchableOpacity,
   Modal,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
+import { useScanStore } from '@/store/scanStore';
+import { InsufficientCreditsModal } from './InsufficientCreditsModal';
+
+export const RESOLUTION_COSTS: Record<string, number> = {
+  'High Quality': 2,
+  'Full HD Quality': 3,
+  'Cinema 4K Ultra': 4,
+};
+
+const RESOLUTION_OPTIONS = Object.keys(RESOLUTION_COSTS);
 
 export interface GenerationSettingsModalProps {
   visible: boolean;
   isDark: boolean;
   primaryColor: string;
-  selectedResolution: string;
-  onSelectResolution: (res: string) => void;
-  selectedIntensity: 'Low' | 'Normal' | 'High';
-  onSelectIntensity: (level: 'Low' | 'Normal' | 'High') => void;
-  skinTonePreserved: boolean;
-  onToggleSkinTone: () => void;
   onClose: () => void;
-  onConfirm: () => void;
+  onSuccess?: () => void;
+  onRequirePaywall?: () => void;
+  selectedResolution?: string;
+  onSelectResolution?: (res: string) => void;
+  selectedIntensity?: 'Low' | 'Normal' | 'High';
+  onSelectIntensity?: (level: 'Low' | 'Normal' | 'High') => void;
+  skinTonePreserved?: boolean;
+  onToggleSkinTone?: () => void;
+  onConfirm?: () => void;
   onTestInsufficientCredits?: () => void;
 }
-
-const RESOLUTION_OPTIONS = ['Standard Quality', 'High Quality', 'Full HD Quality', 'Cinema 4K Ultra'];
 
 export function GenerationSettingsModal({
   visible,
   isDark,
   primaryColor,
+  onClose,
+  onSuccess,
+  onRequirePaywall,
   selectedResolution,
   onSelectResolution,
   selectedIntensity,
   onSelectIntensity,
   skinTonePreserved,
   onToggleSkinTone,
-  onClose,
   onConfirm,
   onTestInsufficientCredits,
 }: GenerationSettingsModalProps) {
+  const router = useRouter();
+  const [internalResolution, setInternalResolution] = useState('High Quality');
+  const [internalIntensity, setInternalIntensity] = useState<'Low' | 'Normal' | 'High'>('Normal');
+  const [internalSkinTone, setInternalSkinTone] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const resolution = (selectedResolution && RESOLUTION_COSTS[selectedResolution] ? selectedResolution : null) ?? internalResolution;
+  const setResolution = onSelectResolution ?? setInternalResolution;
+  const intensity = selectedIntensity ?? internalIntensity;
+  const setIntensity = onSelectIntensity ?? setInternalIntensity;
+  const isSkinTonePreserved = skinTonePreserved ?? internalSkinTone;
+  const toggleSkinTone = onToggleSkinTone ?? (() => setInternalSkinTone((prev) => !prev));
+
+  const isSubmittingRef = useRef(false);
+
+  const handleContinue = async () => {
+    // ── PERMANENT ANTI-EXPLOIT 3: Synchronous double-tap thread lock ──
+    // Immediately blocks any subsequent tap before async microtask queue can process
+    if (isSubmittingRef.current || isGenerating) {
+      return;
+    }
+    isSubmittingRef.current = true;
+
+    try {
+      if (onConfirm) {
+        onConfirm();
+        return;
+      }
+
+      const {
+        isPro,
+        userTokens,
+        generateMakeupImage,
+        reserveTokens,
+        refundTokens,
+      } = useScanStore.getState();
+      // ── ANTI-EXPLOIT 9: Strict Resolution Whitelist Gate ──
+      // Strictly enforces known resolution tiers and prevents tampering or cheap fallback undercharging
+      if (!(resolution in RESOLUTION_COSTS)) {
+        Alert.alert('Invalid Selection', 'Please select a valid generation resolution.');
+        return;
+      }
+      const requiredCredits = RESOLUTION_COSTS[resolution];
+
+      // 1. If user does NOT have enough credits for this resolution:
+      // - If they have no subscription AND 0 credits -> redirect to Paywall
+      // - If they have credits (e.g. 1 or 2) or a subscription but need more for this resolution -> Insufficient Credits modal
+      if (userTokens < requiredCredits) {
+        if (!isPro && userTokens === 0) {
+          onClose();
+          if (onRequirePaywall) {
+            onRequirePaywall();
+          } else {
+            router.push('/paywall');
+          }
+        } else {
+          setInsufficientCreditsModalVisible(true);
+        }
+        return;
+      }
+
+      // ── PERMANENT ANTI-EXPLOIT 4: Atomic Upfront Reservation & Auto-Refund Engine ──
+      // Tokens are reserved and deducted upfront. If the user kills the app or drops offline mid-flight,
+      // they cannot steal free generations without paying!
+      const reserved = reserveTokens(requiredCredits);
+      if (!reserved) {
+        setInsufficientCreditsModalVisible(true);
+        return;
+      }
+
+      setIsGenerating(true);
+      try {
+        const success = await generateMakeupImage();
+        if (!success) {
+          // If generation failed to produce output, automatically refund tokens to wallet!
+          refundTokens(requiredCredits);
+          Alert.alert(
+            'Generation Interrupted',
+            'Could not complete generation. Your credits have been returned to your wallet.',
+          );
+          return;
+        }
+
+        // Succeeded: deduction is committed!
+        onClose();
+        onSuccess?.();
+      } catch {
+        // Interrupted by network crash or app error: auto refund immediately
+        refundTokens(requiredCredits);
+        Alert.alert(
+          'Connection Error',
+          'Generation was interrupted. Your credits have been returned to your wallet.',
+        );
+      } finally {
+        setIsGenerating(false);
+      }
+    } finally {
+      isSubmittingRef.current = false;
+    }
+  };
 
   return (
     <Modal
       visible={visible}
       transparent={true}
       animationType="fade"
-      onRequestClose={onClose}
+      onRequestClose={() => {
+        if (!isGenerating) onClose();
+      }}
     >
       <Pressable
         style={styles.modalBackdrop}
         onPress={() => {
-          setIsDropdownOpen(false);
-          onClose();
+          if (!isGenerating) {
+            setIsDropdownOpen(false);
+            onClose();
+          }
         }}
       >
         <Pressable
@@ -77,7 +197,7 @@ export function GenerationSettingsModal({
               ]}
             >
               <Text style={[styles.dropdownPillText, isDark ? styles.textDark : styles.textLight]}>
-                {selectedResolution}
+                {resolution}
               </Text>
               <ChevronDown
                 size={20}
@@ -94,7 +214,7 @@ export function GenerationSettingsModal({
                   <Pressable
                     key={opt}
                     onPress={() => {
-                      onSelectResolution(opt);
+                      setResolution(opt);
                       setIsDropdownOpen(false);
                     }}
                     style={styles.dropdownOption}
@@ -103,7 +223,7 @@ export function GenerationSettingsModal({
                       style={[
                         styles.dropdownOptionText,
                         isDark ? styles.textDark : styles.textLight,
-                        selectedResolution === opt && styles.dropdownOptionTextSelected,
+                        resolution === opt && styles.dropdownOptionTextSelected,
                       ]}
                     >
                       {opt}
@@ -121,11 +241,11 @@ export function GenerationSettingsModal({
             </Text>
             <View style={styles.intensityRow}>
               {(['Low', 'Normal', 'High'] as const).map((level) => {
-                const active = selectedIntensity === level;
+                const active = intensity === level;
                 return (
                   <TouchableOpacity
                     key={level}
-                    onPress={() => onSelectIntensity(level)}
+                    onPress={() => setIntensity(level)}
                     activeOpacity={0.7}
                     style={[
                       styles.intensityPill,
@@ -150,7 +270,7 @@ export function GenerationSettingsModal({
               Preserve skin tone
             </Text>
             <Pressable
-              onPress={onToggleSkinTone}
+              onPress={toggleSkinTone}
               style={[
                 styles.skinToneRow,
                 isDark ? styles.skinToneRowDark : styles.skinToneRowLight,
@@ -163,13 +283,13 @@ export function GenerationSettingsModal({
               <View
                 style={[
                   styles.toggleTrack,
-                  { backgroundColor: skinTonePreserved ? primaryColor : isDark ? '#3f3f46' : '#d1d5db' },
+                  { backgroundColor: isSkinTonePreserved ? primaryColor : isDark ? '#3f3f46' : '#d1d5db' },
                 ]}
               >
                 <View
                   style={[
                     styles.toggleThumb,
-                    { transform: [{ translateX: skinTonePreserved ? 20 : 2 }] },
+                    { transform: [{ translateX: isSkinTonePreserved ? 20 : 2 }] },
                   ]}
                 />
               </View>
@@ -180,11 +300,15 @@ export function GenerationSettingsModal({
           <View style={styles.modalBtnRow}>
             <TouchableOpacity
               activeOpacity={0.8}
-              style={[styles.modalActionBtn, { backgroundColor: primaryColor }]}
-              onPress={onConfirm}
+              disabled={isGenerating}
+              style={[styles.modalActionBtn, { backgroundColor: primaryColor, opacity: isGenerating ? 0.75 : 1 }]}
+              onPress={handleContinue}
             >
-              <Text style={styles.confirmBtnText}>Continue to Create Now</Text>
-              <ArrowUpRight size={18} color="#ffffff" strokeWidth={2.5} style={{ marginLeft: 6 }} />
+              {isGenerating ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={styles.confirmBtnText}>Continue to Generate</Text>
+              )}
             </TouchableOpacity>
             {onTestInsufficientCredits && (
               <TouchableOpacity
@@ -198,6 +322,15 @@ export function GenerationSettingsModal({
           </View>
         </Pressable>
       </Pressable>
+
+      {/* Insufficient Credits Modal (self-contained) */}
+      <InsufficientCreditsModal
+        visible={insufficientCreditsModalVisible}
+        isDark={isDark}
+        primaryColor={primaryColor}
+        selectedResolution={resolution}
+        onClose={() => setInsufficientCreditsModalVisible(false)}
+      />
     </Modal>
   );
 }

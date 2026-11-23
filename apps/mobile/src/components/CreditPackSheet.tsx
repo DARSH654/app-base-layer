@@ -44,17 +44,21 @@ export function CreditPackSheet({
     }
   }, [visible]);
 
+  const isPurchasingRef = useRef(false);
+
   const handleContinue = async () => {
-    if (isPurchasing) return;
+    // ── ANTI-EXPLOIT 6: Thread-level synchronous lock on Buy Credits button ──
+    if (isPurchasingRef.current || isPurchasing) return;
+    isPurchasingRef.current = true;
     setIsPurchasing(true);
 
     try {
       // Superwall store product ID as imported from Google Play Console:
-      // glamly_credits_150:sw-auto:sw-auto or fallback to glamly_credits_150
+      // glamly_credits_90:sw-auto:sw-auto or fallback to glamly_credits_90
       const productId =
         selectedPack === 'pack_pro'
-          ? 'glamly_credits_150:sw-auto:sw-auto'
-          : 'glamly_credits_50:sw-auto:sw-auto';
+          ? 'glamly_credits_90:sw-auto:sw-auto'
+          : 'glamly_credits_30:sw-auto:sw-auto';
 
       let result: any = null;
       try {
@@ -62,12 +66,14 @@ export function CreditPackSheet({
       } catch (innerErr: any) {
         // Fallback without sw-auto suffix if needed
         const fallbackId =
-          selectedPack === 'pack_pro' ? 'glamly_credits_150' : 'glamly_credits_50';
+          selectedPack === 'pack_pro' ? 'glamly_credits_90' : 'glamly_credits_30';
         result = await purchase(fallbackId);
       }
 
-      if (result && (result.type === 'purchased' || result.type === 'restored')) {
-        const addedCredits = selectedPack === 'pack_pro' ? 150 : 50;
+      // ── ANTI-EXPLOIT 5: Strict Consumable Purchase Verification ──
+      // Consumables must strictly be 'purchased'. Never allow 'restored' for consumable packs!
+      if (result && result.type === 'purchased') {
+        const addedCredits = selectedPack === 'pack_pro' ? 90 : 30;
         addTokens(addedCredits);
         Alert.alert(
           'Credits Added!',
@@ -81,6 +87,7 @@ export function CreditPackSheet({
     } catch (e: any) {
       Alert.alert('Purchase', e.message || 'Payment could not be completed.');
     } finally {
+      isPurchasingRef.current = false;
       setIsPurchasing(false);
     }
   };
@@ -145,7 +152,7 @@ export function CreditPackSheet({
                     Starter Pack
                   </Text>
                   <Text style={[styles.planBilledNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                    50 Credits • Never expires
+                    30 Credits • Never expires
                   </Text>
                 </View>
               </View>
@@ -157,13 +164,13 @@ export function CreditPackSheet({
                   </Text>
                 </View>
                 <Text style={[styles.billedFullAmount, { color: isDark ? '#71717a' : '#9ca3af' }]}>
-                  $0.10 / credit
+                  $0.16 / credit
                 </Text>
               </View>
             </View>
           </Pressable>
 
-          {/* Pro Pack: 150 Credits ($9.99 - POPULAR!) */}
+          {/* Pro Pack: 90 Credits ($9.99 - 3X VALUE!) */}
           <Pressable
             onPress={() => setSelectedPack('pack_pro')}
             style={[
@@ -175,9 +182,9 @@ export function CreditPackSheet({
               },
             ]}
           >
-            {/* POPULAR! Ribbon */}
+            {/* 3X VALUE! Ribbon */}
             <View style={[styles.ribbonBadge, { backgroundColor: primaryColor }]}>
-              <Text style={styles.ribbonBadgeText}>POPULAR!</Text>
+              <Text style={styles.ribbonBadgeText}>3X VALUE!</Text>
             </View>
 
             <View style={styles.planCardTopRow}>
@@ -201,7 +208,7 @@ export function CreditPackSheet({
                       $14.99
                     </Text>
                     <Text style={[styles.originalPriceText, { color: isDark ? '#e4e4e7' : '#18181b' }]}>
-                      150 Credits
+                      90 Credits
                     </Text>
                   </View>
                 </View>
@@ -214,7 +221,7 @@ export function CreditPackSheet({
                   </Text>
                 </View>
                 <Text style={[styles.billedFullAmount, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-                  $0.066 / credit
+                  $0.11 / credit
                 </Text>
               </View>
             </View>

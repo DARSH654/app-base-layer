@@ -28,7 +28,7 @@ const CustomDarkTheme = {
 };
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SuperwallProvider, useSuperwall } from 'expo-superwall';
+import { SuperwallProvider, useSuperwall, useUser } from 'expo-superwall';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScanStore } from '@/store/scanStore';
@@ -37,16 +37,36 @@ import React, { useEffect } from 'react';
 
 function SubscriptionSync() {
   const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
+  const { user, update } = useUser();
   const setIsPro = useScanStore((s) => s.setIsPro);
+  const checkAndRefillWeeklyPool = useScanStore((s) => s.checkAndRefillWeeklyPool);
+
+  useEffect(() => {
+    // Automatically check for 7-day weekly allowance refill on app startup
+    checkAndRefillWeeklyPool();
+  }, [checkAndRefillWeeklyPool]);
 
   useEffect(() => {
     if (subscriptionStatus.status === 'ACTIVE') {
       const hasPro = subscriptionStatus.entitlements.some((e) => e.id === 'pro');
-      setIsPro(hasPro);
+      // ── ANTI-EXPLOIT 7: Reinstall & Cache Clear Cloud Timestamp Sync ──
+      // Reads cloud timestamp if local storage was wiped on reinstall
+      const cloudTimestamp = user?.attributes?.last_refill_timestamp
+        ? Number(user.attributes.last_refill_timestamp)
+        : undefined;
+
+      setIsPro(hasPro, undefined, cloudTimestamp);
+      checkAndRefillWeeklyPool();
+
+      // Ensure cloud attributes stay synced with the current refill timestamp
+      const currentTs = useScanStore.getState().lastRefillTimestamp;
+      if (currentTs && user?.attributes?.last_refill_timestamp !== currentTs) {
+        update({ last_refill_timestamp: currentTs });
+      }
     } else if (subscriptionStatus.status === 'INACTIVE') {
       setIsPro(false);
     }
-  }, [subscriptionStatus, setIsPro]);
+  }, [subscriptionStatus, user, update, setIsPro, checkAndRefillWeeklyPool]);
 
   return null;
 }
@@ -68,8 +88,10 @@ function RootStack({ isDark }: { isDark: boolean }) {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
+      <Stack.Screen name="profile" />
       <Stack.Screen name="camera" />
       <Stack.Screen name="select-scans" />
+      <Stack.Screen name="credits" />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
     </Stack>
   );

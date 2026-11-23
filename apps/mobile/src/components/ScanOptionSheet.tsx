@@ -16,12 +16,10 @@ import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Platform, ActivityIndicator, Animated, Alert } from 'react-native';
-import { useSuperwall } from 'expo-superwall';
+import { Platform, ActivityIndicator, Animated } from 'react-native';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { GenerationSettingsModal } from './GenerationSettingsModal';
-import { InsufficientCreditsModal } from './InsufficientCreditsModal';
 
 export interface ScanOptionSheetRef {
   present: () => void;
@@ -50,16 +48,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [aspectRatio, setAspectRatio] = useState<number | null>(null);
     const [lightboxVisible, setLightboxVisible] = useState(false);
 
-    const { purchase } = useSuperwall();
-    const [isPurchasing, setIsPurchasing] = useState(false);
     const [settingsModalVisible, setSettingsModalVisible] = useState(false);
-    const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
-    const [selectedResolution, setSelectedResolution] = useState('High Quality');
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [selectedIntensity, setSelectedIntensity] = useState<'Low' | 'Normal' | 'High'>('Normal');
-    const [skinTonePreserved, setSkinTonePreserved] = useState(true);
-
-    const RESOLUTION_OPTIONS = ['500 KB', '1 MB', '2 MB', '4 MB (4K)'];
 
     // Available width inside sheet content (responsive max on tablets)
     const availableWidth = Math.min(SCREEN_WIDTH, 600);
@@ -101,7 +90,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
         // If selectedUri is already set locally, just re-open as-is
         sheetRef.current?.show();
       },
-      dismiss: () => sheetRef.current?.hide(),
+      dismiss: () => {
+        sheetRef.current?.hide();
+      },
     }));
 
     // ── Watch for a photo coming back from the camera screen ─────────────────
@@ -110,6 +101,8 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     // We do NOT clear from the store — it stays as the persistent cache
     // until the user explicitly taps Retake or changes the style.
     const selectedPhotoForHome = useScanStore(s => s.selectedPhotoForHome);
+    const prevPhotoRef = useRef<string | null>(selectedPhotoForHome);
+
     useEffect(() => {
       if (selectedPhotoForHome) {
         Image.getSize(
@@ -118,12 +111,17 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           () => setAspectRatio(null),
         );
         setSelectedUri(selectedPhotoForHome);
-        // Re-open sheet in selected-photo state
-        sheetRef.current?.show();
+
+        // Only auto-open if a genuinely NEW photo arrived (e.g. freshly captured from camera).
+        // Never auto-open on initial mount or tab re-mount when returning from profile!
+        if (prevPhotoRef.current !== selectedPhotoForHome) {
+          sheetRef.current?.show();
+        }
       } else {
         setSelectedUri(null);
         setAspectRatio(null);
       }
+      prevPhotoRef.current = selectedPhotoForHome;
     }, [selectedPhotoForHome]);
 
     const resolveAspectRatio = useCallback((uri: string) => {
@@ -181,89 +179,24 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
       setSettingsModalVisible(true);
     };
 
-    // Resolution credit cost helper:
-    // 500 KB: 1 credit, 1 MB: 2 credits, 2 MB: 3 credits, 4 MB: 4 credits
-    const getRequiredCredits = (res: string) => {
-      switch (res) {
-        case '500 KB':
-          return 1;
-        case '2 MB':
-          return 3;
-        case '4 MB (4K)':
-          return 4;
-        case '1 MB':
-        default:
-          return 2;
-      }
-    };
-
-    const handleConfirmGeneration = async () => {
-      const { isPro, userTokens } = useScanStore.getState();
-      const requiredCredits = getRequiredCredits(selectedResolution);
-
-      // Check credit / subscription state
-      if (!isPro && userTokens <= 0) {
-        // Scenario: New / free user with 0 tokens -> take directly to Paywall
-        setSettingsModalVisible(false);
+    const handleGenerationSuccess = () => {
+      // Smooth slide leftwards as compare sheet opens
+      Animated.timing(slideAnim, {
+        toValue: -SCREEN_WIDTH,
+        duration: 220,
+        useNativeDriver: true,
+      }).start(() => {
         sheetRef.current?.hide();
-        setTimeout(() => {
-          router.push('/paywall');
-        }, 150);
-        return;
-      }
-
-      if (!isPro && userTokens < requiredCredits) {
-        // Scenario: User has tokens but not enough for chosen resolution -> Insufficient Credits modal
-        setSettingsModalVisible(false);
-        setTimeout(() => {
-          setInsufficientCreditsModalVisible(true);
-        }, 150);
-        return;
-      }
-
-      // Sufficient credits or Pro user -> Proceed to generate
-      setSettingsModalVisible(false);
-
-      try {
-        await useScanStore.getState().generateMakeupImage();
-        // Deduct tokens if not Pro
-        if (!isPro && userTokens >= requiredCredits) {
-          useScanStore.getState().setUserTokens(userTokens - requiredCredits);
-        }
-      } finally {
-        // Smooth slide leftwards as next sheet opens
-        Animated.timing(slideAnim, {
-          toValue: -SCREEN_WIDTH,
-          duration: 220,
-          useNativeDriver: true,
-        }).start(() => {
-          sheetRef.current?.hide();
-          slideAnim.setValue(0);
-          globalCompareSheetRef.current?.present();
-        });
-      }
+        slideAnim.setValue(0);
+        globalCompareSheetRef.current?.present();
+      });
     };
 
-    const handleBuyNowFromModal = async () => {
-      setIsPurchasing(true);
-      try {
-        // Triggers the Google Play / Superwall subscription bottom sheet directly
-        const result = await purchase('glamly_yearly:yearly-plan:sw-auto');
-        if (result && result.type === 'purchased') {
-          useScanStore.getState().setIsPro(true);
-          setInsufficientCreditsModalVisible(false);
-          // Auto-continue the generation
-          setTimeout(() => {
-            handleConfirmGeneration();
-          }, 200);
-        } else if (result && result.type === 'failed') {
-          Alert.alert('Payment', result.error || 'Payment was not completed.');
-        }
-      } catch (e: any) {
-        Alert.alert('Payment', e.message || 'Payment could not be completed.');
-      } finally {
-        setIsPurchasing(false);
-      }
+    const handleRequirePaywall = () => {
+      sheetRef.current?.hide();
+      setTimeout(() => {
+        router.push('/paywall');
+      }, 150);
     };
 
     // ── Render ────────────────────────────────────────────────────────────────
@@ -414,28 +347,9 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           visible={settingsModalVisible}
           isDark={isDark}
           primaryColor={primaryColor}
-          selectedResolution={selectedResolution}
-          onSelectResolution={setSelectedResolution}
-          selectedIntensity={selectedIntensity}
-          onSelectIntensity={setSelectedIntensity}
-          skinTonePreserved={skinTonePreserved}
-          onToggleSkinTone={() => setSkinTonePreserved((v) => !v)}
           onClose={() => setSettingsModalVisible(false)}
-          onConfirm={handleConfirmGeneration}
-          onTestInsufficientCredits={() => {
-            setSettingsModalVisible(false);
-            setTimeout(() => setInsufficientCreditsModalVisible(true), 150);
-          }}
-        />
-
-        {/* ── Insufficient Credits Uplifted Modal (Isolated Component) ── */}
-        <InsufficientCreditsModal
-          visible={insufficientCreditsModalVisible}
-          isDark={isDark}
-          primaryColor={primaryColor}
-          selectedResolution={selectedResolution}
-          isPurchasing={isPurchasing}
-          onClose={() => setInsufficientCreditsModalVisible(false)}
+          onSuccess={handleGenerationSuccess}
+          onRequirePaywall={handleRequirePaywall}
         />
 
         {/* ── Full-screen Lightbox Modal ───────────────────────────────────── */}

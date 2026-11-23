@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -12,18 +12,19 @@ import {
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Check, Sparkles, Sun, Moon, ArrowRight, Zap } from 'lucide-react-native';
+import { Check, Sparkles, User, ArrowRight, Zap } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import { useThemeStore } from '@/store/themeStore';
 import { useScanStore } from '@/store/scanStore';
 import { globalScanSheetRef } from '@/utils/globalRefs';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ── 24 European & US makeup / fashion styles ────────────────────────────────
+// ── 24 makeup / fashion styles ────────────────────────────────────────────────
 const MAKEUP_STYLES = [
   {
     id: 'clean-girl',
-    name: 'Clean Girl',
+    name: 'Fresh & Bare',
     image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -33,17 +34,17 @@ const MAKEUP_STYLES = [
   },
   {
     id: 'old-money',
-    name: 'Old Money',
+    name: 'Quiet Luxury',
     image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'mob-wife',
-    name: 'Mob Wife',
+    name: 'Bold & Fierce',
     image: 'https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'coquette',
-    name: 'Coquette',
+    name: 'Romantic Rose',
     image: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -53,12 +54,12 @@ const MAKEUP_STYLES = [
   },
   {
     id: 'french-girl',
-    name: 'French Girl',
+    name: 'Parisian Chic',
     image: 'https://images.unsplash.com/photo-1491349174775-aaaefdd81942?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'glazed-donut',
-    name: 'Glazed Donut',
+    name: 'Glass Glow',
     image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -83,32 +84,32 @@ const MAKEUP_STYLES = [
   },
   {
     id: 'vintage-hollywood',
-    name: 'Vintage Hollywood',
+    name: 'Golden Era',
     image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'y2k',
-    name: 'Y2K',
+    name: 'Y2K Revival',
     image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'italian-riviera',
-    name: 'Italian Riviera',
+    name: 'Sun-Kissed',
     image: 'https://images.unsplash.com/photo-1468971050039-be99497410af?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'nyc-street',
-    name: 'NYC Street',
+    name: 'Urban Edge',
     image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'la-soft-wave',
-    name: 'LA Soft Wave',
+    name: 'West Coast Glow',
     image: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&w=600&q=80',
   },
   {
     id: 'swedish-minimal',
-    name: 'Swedish Minimal',
+    name: 'Nordic Minimal',
     image: 'https://images.unsplash.com/photo-1573461160327-9f4a5ba57a24?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -133,7 +134,7 @@ const MAKEUP_STYLES = [
   },
   {
     id: 'power-corporate',
-    name: 'Power Corporate',
+    name: 'Power Look',
     image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=600&q=80',
   },
   {
@@ -150,19 +151,42 @@ export default function HomeScreen() {
   const isDark = scheme === 'dark';
   const { width: SCREEN_WIDTH } = useWindowDimensions();
 
-  const toggleTheme = () => {
-    useThemeStore.getState().setColorScheme(isDark ? 'light' : 'dark');
-  };
+  // Load saved local profile photo for top-right button
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      AsyncStorage.getItem('user_profile').then((stored) => {
+        if (stored) {
+          try {
+            const parsed = JSON.parse(stored);
+            if (parsed.avatarUri) setAvatarUri(parsed.avatarUri);
+            else setAvatarUri(null);
+          } catch {
+            setAvatarUri(null);
+          }
+        }
+      });
+    }, [])
+  );
 
   // null = nothing selected by default; clicking a selected card unselects it
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(null);
 
   const PRIMARY_COLOR = isDark ? Colors.dark.primary : Colors.light.primary;
-  // Responsive columns: 2 on phones, 3 on small tablets/foldables, 4 on wide tablets/desktops
-  const numColumns = SCREEN_WIDTH >= 900 ? 4 : SCREEN_WIDTH >= 600 ? 3 : 2;
   const contentMaxWidth = Math.min(SCREEN_WIDTH, 960);
-  const totalHorizontalGap = (numColumns - 1) * 8 + 40; // 8px between cards + 20px padding on each side
-  const cardWidth = Math.floor((contentMaxWidth - totalHorizontalGap) / numColumns);
+  const colGap = 8;
+  const sidePad = 20;
+  const cardWidth = Math.floor((contentMaxWidth - sidePad * 2 - colGap) / 2);
+
+  // Pre-compute portrait heights so each card feels naturally different (masonry)
+  // Heights cycle through a set of portrait ratios: tall, medium-tall, medium
+  const PORTRAIT_HEIGHTS = [220, 170, 200, 240, 180, 210, 190, 230, 165, 215, 185, 205, 175, 225, 195, 235, 168, 212];
+  const getCardHeight = (index: number) => PORTRAIT_HEIGHTS[index % PORTRAIT_HEIGHTS.length];
+
+  // Split styles into two columns for masonry
+  const leftCol = MAKEUP_STYLES.filter((_, i) => i % 2 === 0);
+  const rightCol = MAKEUP_STYLES.filter((_, i) => i % 2 === 1);
 
   // ── Continue button entrance / exit animation ──────────────────────────
   const btnAnim = useRef(new Animated.Value(0)).current;
@@ -202,6 +226,9 @@ export default function HomeScreen() {
     });
   };
 
+  const isPro = useScanStore((s) => s.isPro);
+  const userTokens = useScanStore((s) => s.userTokens);
+
   return (
     <View style={[styles.root, { backgroundColor: isDark ? '#121212' : '#f8fafc', paddingTop: insets.top }]}>
       {/* ── Top Nav Bar ── */}
@@ -218,25 +245,59 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.rightNavActions}>
+          {/* Quick preview button to visit the credit page anytime */}
           <Pressable
-            onPress={() => router.push('/paywall')}
+            onPress={() => router.push('/credits')}
             style={({ pressed }) => [
-              styles.upgradeBtn,
-              { backgroundColor: PRIMARY_COLOR, opacity: pressed ? 0.85 : 1 },
+              styles.creditPagePreviewBtn,
+              isDark ? styles.actionBtnDark : styles.actionBtnLight,
+              { opacity: pressed ? 0.75 : 1 },
             ]}
           >
-            <Zap size={14} color="#ffffff" fill="#ffffff" />
-            <Text style={styles.upgradeBtnText}>Upgrade</Text>
+            <Zap size={16} color={PRIMARY_COLOR} fill={PRIMARY_COLOR} />
           </Pressable>
 
+          {/* Upgrade / Credits Pill */}
+          {isPro || userTokens > 0 ? (
+            <Pressable
+              onPress={() => router.push('/credits')}
+              style={({ pressed }) => [
+                styles.upgradeBtn,
+                { backgroundColor: PRIMARY_COLOR, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Zap size={14} color="#ffffff" fill="#ffffff" />
+              <Text style={styles.upgradeBtnText}>{userTokens} Credits</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => router.push('/paywall')}
+              style={({ pressed }) => [
+                styles.upgradeBtn,
+                { backgroundColor: PRIMARY_COLOR, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Zap size={14} color="#ffffff" fill="#ffffff" />
+              <Text style={styles.upgradeBtnText}>Upgrade</Text>
+            </Pressable>
+          )}
+
+          {/* Profile Circle Button -> Redirects to Profile Screen */}
           <Pressable
-            onPress={toggleTheme}
-            style={[styles.themeBtn, isDark ? styles.actionBtnDark : styles.actionBtnLight]}
+            onPress={() => router.push('/profile')}
+            style={({ pressed }) => [
+              styles.themeBtn,
+              isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight,
+              { opacity: pressed ? 0.75 : 1 },
+            ]}
           >
-            {isDark ? (
-              <Sun size={18} color="#a1a1aa" />
+            {avatarUri ? (
+              <Image
+                source={{ uri: avatarUri }}
+                style={styles.navAvatarImg}
+              />
             ) : (
-              <Moon size={18} color="#4b5563" />
+              <User size={18} color={isDark ? '#e4e4e7' : '#374151'} strokeWidth={2.2} />
             )}
           </Pressable>
         </View>
@@ -259,40 +320,75 @@ export default function HomeScreen() {
           Pick Your Makeup Style
         </Text>
 
-        {/* ── 2-column grid ── */}
-        <View style={styles.gridContainer}>
-          {MAKEUP_STYLES.map((style) => {
-            const isSelected = selectedStyleId === style.id;
-            return (
-              <Pressable
-                key={style.id}
-                onPress={() => handleCardPress(style.id)}
-                style={[
-                  styles.styleCard,
-                  {
-                    width: cardWidth,
-                    height: cardWidth,
-                    borderColor: isSelected ? PRIMARY_COLOR : (isDark ? '#27272a' : '#e4e4e7'),
-                    borderWidth: isSelected ? 2.5 : 1,
-                  },
-                ]}
-              >
-                <Image source={{ uri: style.image }} style={styles.cardImage} resizeMode="cover" />
-
-                {/* Tick badge — only when selected */}
-                {isSelected && (
-                  <View style={[styles.tickCircle, { backgroundColor: PRIMARY_COLOR }]}>
-                    <Check size={13} color="#ffffff" strokeWidth={3} />
+        {/* ── Masonry 2-column layout ── */}
+        <View style={styles.masonryRow}>
+          {/* Left column */}
+          <View style={[styles.masonryCol, { width: cardWidth }]}>
+            {leftCol.map((style, colIdx) => {
+              const globalIdx = colIdx * 2;
+              const isSelected = selectedStyleId === style.id;
+              const h = getCardHeight(globalIdx);
+              return (
+                <Pressable
+                  key={style.id}
+                  onPress={() => handleCardPress(style.id)}
+                  style={[
+                    styles.styleCard,
+                    {
+                      width: cardWidth,
+                      height: h,
+                      borderColor: isSelected ? PRIMARY_COLOR : (isDark ? '#27272a' : '#e4e4e7'),
+                      borderWidth: isSelected ? 2.5 : 1,
+                    },
+                  ]}
+                >
+                  <Image source={{ uri: style.image }} style={styles.cardImage} resizeMode="cover" />
+                  {isSelected && (
+                    <View style={[styles.tickCircle, { backgroundColor: PRIMARY_COLOR }]}>
+                      <Check size={13} color="#ffffff" strokeWidth={3} />
+                    </View>
+                  )}
+                  <View style={styles.styleNamePill}>
+                    <Text style={styles.styleNameText}>{style.name}</Text>
                   </View>
-                )}
+                </Pressable>
+              );
+            })}
+          </View>
 
-                {/* Style name pill */}
-                <View style={styles.styleNamePill}>
-                  <Text style={styles.styleNameText}>{style.name}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
+          {/* Right column */}
+          <View style={[styles.masonryCol, { width: cardWidth }]}>
+            {rightCol.map((style, colIdx) => {
+              const globalIdx = colIdx * 2 + 1;
+              const isSelected = selectedStyleId === style.id;
+              const h = getCardHeight(globalIdx);
+              return (
+                <Pressable
+                  key={style.id}
+                  onPress={() => handleCardPress(style.id)}
+                  style={[
+                    styles.styleCard,
+                    {
+                      width: cardWidth,
+                      height: h,
+                      borderColor: isSelected ? PRIMARY_COLOR : (isDark ? '#27272a' : '#e4e4e7'),
+                      borderWidth: isSelected ? 2.5 : 1,
+                    },
+                  ]}
+                >
+                  <Image source={{ uri: style.image }} style={styles.cardImage} resizeMode="cover" />
+                  {isSelected && (
+                    <View style={[styles.tickCircle, { backgroundColor: PRIMARY_COLOR }]}>
+                      <Check size={13} color="#ffffff" strokeWidth={3} />
+                    </View>
+                  )}
+                  <View style={styles.styleNamePill}>
+                    <Text style={styles.styleNameText}>{style.name}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </ScrollView>
 
@@ -349,6 +445,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  creditPagePreviewBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   upgradeBtn: {
     paddingHorizontal: 12,
     height: 36,
@@ -365,11 +468,36 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   themeBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navAvatarImg: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+  navCircleBtnLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  navCircleBtnDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   actionBtnLight: { backgroundColor: '#f3f4f6' },
   actionBtnDark: { backgroundColor: '#27272a' },
@@ -390,12 +518,15 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 
-  // ── Style Grid ───────────────────────────────────────────────────────────
-  gridContainer: {
+  // ── Masonry Layout ───────────────────────────────────────────────────────
+  masonryRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  masonryCol: {
+    flexDirection: 'column',
+    gap: 8,
   },
   styleCard: {
     borderRadius: 18,

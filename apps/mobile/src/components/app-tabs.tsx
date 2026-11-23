@@ -77,11 +77,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   // Use global refs so any screen can open sheets directly
   const scanSheetRef = globalScanSheetRef as React.MutableRefObject<ScanOptionSheetRef | null>;
   const compareSheetRef = globalCompareSheetRef as React.MutableRefObject<CompareSheetRef | null>;
-
   const currentRouteName = state.routes[state.index]?.name;
-  if (currentRouteName === 'profile') {
-    return null;
-  }
 
   return (
     <>
@@ -253,7 +249,7 @@ export default function AppTabs() {
       <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
       <Tabs.Screen name="progress" options={{ title: 'Compare' }} />
       <Tabs.Screen name="photos" options={{ title: 'Photos' }} />
-      <Tabs.Screen name="profile" options={{ href: null }} />
+
     </Tabs>
   );
 }

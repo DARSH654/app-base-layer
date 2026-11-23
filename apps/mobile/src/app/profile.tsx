@@ -1,8 +1,9 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   View,
   StyleSheet,
   Pressable,
+  TouchableOpacity,
   Image,
   ScrollView,
   Alert,
@@ -12,6 +13,7 @@ import {
   Animated,
   Modal,
   Linking,
+  PermissionsAndroid,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -23,26 +25,27 @@ import {
   Monitor,
   Pencil,
   Bell,
-  Info,
   FileText,
   ShieldCheck,
   ChevronRight,
   ChevronLeft,
+  ChevronDown,
+  ChevronUp,
   HelpCircle,
-  MessageSquare,
   Headphones,
-  LogOut,
   Trash2,
   AlertTriangle,
   MessageSquareHeart,
   RotateCcw,
+  RefreshCw,
 } from 'lucide-react-native';
-import { CustomClockIcon } from '@/components/custom-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import { useSuperwall } from 'expo-superwall';
+import { useScanStore } from '@/store/scanStore';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 const AVATAR_SIZE = 148;
 const EDIT_SIZE = 36;
@@ -178,20 +181,43 @@ export default function ProfileScreen() {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const insets = useSafeAreaInsets();
+  const { restorePurchases } = useSuperwall();
+  const setIsPro = useScanStore((s) => s.setIsPro);
+  const isRestoringRef = React.useRef(false);
+  const [isRestoring, setIsRestoring] = React.useState(false);
 
   const selectedTheme = useThemeStore((state) => state.selectedOption);
   const [avatarUri, setAvatarUri] = React.useState<string | null>(null);
   const [name, setName] = React.useState('');
-  const [email, setEmail] = React.useState('');
   const nameRef = React.useRef('');
-  const emailRef = React.useRef('');
   const [isPublic, setIsPublic] = React.useState(false);
-  const [notificationsOn, setNotificationsOn] = React.useState(true);
-  const [showPublicModal, setShowPublicModal] = React.useState(false);
-  const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+  const [notificationsOn, setNotificationsOn] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);
   const [canDelete, setCanDelete] = React.useState(false);
   const deleteInputRef = React.useRef('');
+
+  // FAQ expanded state
+  const [expandedFaqIndex, setExpandedFaqIndex] = React.useState<number | null>(null);
+  const toggleFaq = (i: number) => setExpandedFaqIndex(prev => prev === i ? null : i);
+
+  const profileFaqs = [
+    {
+      q: 'Do top-up credits ever expire?',
+      a: 'No. Extra purchased credits never expire and roll over permanently, even if your weekly subscription resets.',
+    },
+    {
+      q: 'When does my weekly credit pool refresh?',
+      a: 'Your weekly allowance replenishes automatically every 7 days from the start of your subscription, giving you a fresh batch of generation credits each week.',
+    },
+    {
+      q: 'Which credits are deducted first?',
+      a: 'Your weekly pool credits are always consumed first. Your purchased top-up credits remain safely banked and are only used once your weekly allowance is exhausted.',
+    },
+    {
+      q: 'What happens if a generation fails?',
+      a: 'If a generation is cancelled, interrupted, or fails due to network issues, no credits are deducted from your balance.',
+    },
+  ];
 
   // Support Form Modal State
   const [showSupportModal, setShowSupportModal] = React.useState(false);
@@ -207,36 +233,109 @@ export default function ProfileScreen() {
 
   const primary = Colors.light.primary;
 
-  // Load profile data on mount
+  // Load profile data on mount from local storage
   React.useEffect(() => {
     const loadProfile = async () => {
       try {
         const stored = await AsyncStorage.getItem('user_profile');
         if (stored) {
           const parsed = JSON.parse(stored);
-          if (parsed.name) {
+          if (parsed.name && parsed.name.trim()) {
             setName(parsed.name);
             nameRef.current = parsed.name;
-          }
-          if (parsed.email) {
-            setEmail(parsed.email);
-            emailRef.current = parsed.email;
+          } else {
+            setName('');
+            nameRef.current = '';
           }
           if (parsed.avatarUri) setAvatarUri(parsed.avatarUri);
+        } else {
+          setName('');
+          nameRef.current = '';
+        }
+
+        // Check saved notification state & system permissions
+        const storedNotif = await AsyncStorage.getItem('notifications_enabled');
+        if (storedNotif === 'true') {
+          if (Platform.OS === 'android' && Platform.Version >= 33) {
+            const hasPerm = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+            setNotificationsOn(hasPerm);
+          } else {
+            setNotificationsOn(true);
+          }
+        } else {
+          setNotificationsOn(false);
         }
       } catch (e) {
         console.error('Failed to load profile data', e);
+        setName('');
+        nameRef.current = '';
+        setNotificationsOn(false);
       }
     };
     loadProfile();
   }, []);
 
-  // Save profile data on change
-  const saveProfileData = async (updatedName: string, updatedEmail: string, updatedAvatar: string | null) => {
+  // Handle native notification permission request
+  const handleToggleNotifications = async (val: boolean) => {
+    if (val) {
+      if (Platform.OS === 'android' && Platform.Version >= 33) {
+        try {
+          const isGranted = await PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+          );
+          if (!isGranted) {
+            // Android OS has not granted it yet — triggers Android's native system prompt dialog
+            const result = await PermissionsAndroid.request(
+              PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+            );
+            if (result === PermissionsAndroid.RESULTS.GRANTED) {
+              setNotificationsOn(true);
+              await AsyncStorage.setItem('notifications_enabled', 'true');
+            } else {
+              setNotificationsOn(false);
+              await AsyncStorage.setItem('notifications_enabled', 'false');
+            }
+            return;
+          }
+        } catch (e) {
+          console.warn('Failed to check notification permission', e);
+        }
+      }
+
+      // If already granted at the Android OS level (where Android suppresses duplicate dialogs),
+      // prompt the user with the permission confirmation dialog every single time:
+      Alert.alert(
+        'Allow Notifications',
+        'Allow Glamly to send you notifications?',
+        [
+          {
+            text: "Don't allow",
+            style: 'cancel',
+            onPress: () => {
+              setNotificationsOn(false);
+              AsyncStorage.setItem('notifications_enabled', 'false');
+            },
+          },
+          {
+            text: 'Allow',
+            onPress: async () => {
+              setNotificationsOn(true);
+              await AsyncStorage.setItem('notifications_enabled', 'true');
+            },
+          },
+        ]
+      );
+    } else {
+      setNotificationsOn(false);
+      await AsyncStorage.setItem('notifications_enabled', 'false');
+    }
+  };
+
+  // Save profile data on change strictly to local AsyncStorage
+  const saveProfileData = async (updatedName: string, updatedAvatar: string | null) => {
     try {
       await AsyncStorage.setItem('user_profile', JSON.stringify({
-        name: updatedName,
-        email: updatedEmail,
+        name: updatedName || '',
         avatarUri: updatedAvatar
       }));
     } catch (e) {
@@ -245,27 +344,44 @@ export default function ProfileScreen() {
   };
 
   const handleNameChange = (text: string) => {
-    const limited = text.slice(0, 20);
+    const limited = text.slice(0, 24);
     nameRef.current = limited;
-    saveProfileData(limited, emailRef.current, avatarUri);
-  };
-
-  const handleEmailChange = (text: string) => {
-    emailRef.current = text;
-    saveProfileData(nameRef.current, text, avatarUri);
+    // Save immediately on each keystroke — simple and reliable
+    saveProfileData(limited, avatarUri);
   };
 
   const handleAvatarChange = (uri: string | null) => {
     setAvatarUri(uri);
-    saveProfileData(nameRef.current, emailRef.current, uri);
+    saveProfileData(nameRef.current, uri);
   };
 
   const setScheme = (newScheme: 'light' | 'dark' | 'system') => {
     useThemeStore.getState().setColorScheme(newScheme);
   };
 
+  const handleRestorePurchases = async () => {
+    if (isRestoringRef.current || isRestoring) return;
+    isRestoringRef.current = true;
+    setIsRestoring(true);
+
+    try {
+      const response = await restorePurchases();
+      if (response && response.result === 'restored') {
+        setIsPro(true, 'yearly');
+        Alert.alert('Purchases Restored', 'Your subscription has been successfully restored.');
+      } else {
+        Alert.alert('No Purchases Found', 'We could not find any active subscriptions for your Google Play / App Store account.');
+      }
+    } catch (e: any) {
+      Alert.alert('Restore Failed', e?.message || 'Could not restore purchases. Please check your internet connection and try again.');
+    } finally {
+      isRestoringRef.current = false;
+      setIsRestoring(false);
+    }
+  };
+
   const handlePickImage = async () => {
-    Alert.alert('Profile Photo', 'Choose a photo source', [
+    const options: any[] = [
       {
         text: 'Camera',
         onPress: async () => {
@@ -288,8 +404,19 @@ export default function ProfileScreen() {
           }
         },
       },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    ];
+
+    if (avatarUri) {
+      options.push({
+        text: 'Remove Photo',
+        style: 'destructive',
+        onPress: () => handleAvatarChange(null),
+      });
+    }
+
+    options.push({ text: 'Cancel', style: 'cancel' });
+
+    Alert.alert('Profile Photo', 'Choose a photo source', options);
   };
 
   return (
@@ -297,29 +424,22 @@ export default function ProfileScreen() {
       style={[styles.root, isDark ? styles.bgDark : styles.bgLight]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {/* ── Top Nav Bar ── */}
+      <View style={[styles.navBar, { paddingTop: insets.top + 10 }]}>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={() => router.back()}
+          style={[styles.backBtn, isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight]}
+        >
+          <ChevronLeft size={22} color={isDark ? '#ffffff' : '#09090b'} strokeWidth={2.5} />
+        </TouchableOpacity>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}
       >
-        {/* ── Non-sticky Top Back Chevron ── */}
-        <View style={styles.topHeader}>
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => [
-              styles.topBackBtn,
-              {
-                backgroundColor: pressed
-                  ? (isDark ? '#27272a' : '#f0f0f2')
-                  : (isDark ? '#18181b' : '#ffffff'),
-                borderColor: isDark ? '#27272a' : '#e5e7eb',
-              },
-            ]}
-            hitSlop={10}
-          >
-            <ChevronLeft size={20} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
-          </Pressable>
-        </View>
 
         {/* ── Avatar ── */}
         <View style={styles.avatarSection}>
@@ -340,220 +460,260 @@ export default function ProfileScreen() {
         <View style={styles.content}>
 
           {/* Name */}
-          <Text style={[styles.inputSectionHeading, isDark ? styles.textDark : styles.textLight]}>Name</Text>
-          <View style={[styles.card, styles.inputCard, isDark ? styles.cardDark : styles.cardLight]}>
-            <TextInput
-              key={`profile-name-input-${name ? 'loaded' : 'empty'}`}
-              style={[styles.fieldInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
-              placeholder="Enter your name"
-              placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
-              defaultValue={name}
-              onChangeText={handleNameChange}
-              maxLength={20}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              multiline={false}
-              scrollEnabled={false}
-              returnKeyType="done"
-              blurOnSubmit={true}
-            />
-          </View>
-
-          {/* Email */}
-          <Text style={[styles.inputSectionHeading, isDark ? styles.textDark : styles.textLight, { marginTop: 18 }]}>Email</Text>
-          <View style={[styles.card, styles.inputCard, isDark ? styles.cardDark : styles.cardLight]}>
-            <TextInput
-              key={`profile-email-input-${email ? 'loaded' : 'empty'}`}
-              style={[styles.fieldInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
-              placeholder="Enter your email"
-              placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
-              defaultValue={email}
-              onChangeText={handleEmailChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              multiline={false}
-              scrollEnabled={false}
-              returnKeyType="done"
-              blurOnSubmit={true}
-            />
-          </View>
-
-          {/* ── Permissions ── */}
-          <Text style={[styles.sectionTitle, isDark ? styles.textDark : styles.textLight, { marginTop: 28 }]}>
-            Permissions
-          </Text>
-          <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
-            {/* Allow Notifications — plain bell, muted color, no circle */}
-            <View style={styles.row}>
-              <Bell size={18} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-              <Text style={[styles.rowText, { flex: 1 }, isDark ? styles.textDark : styles.textLight]}>
-                Allow Notifications
-              </Text>
-              <ToggleSwitch
-                value={notificationsOn}
-                onValueChange={setNotificationsOn}
-                activeColor={primary}
-                isDark={isDark}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Name
+            </Text>
+            <View style={[styles.inputContainer, isDark ? styles.cardDark : styles.cardLight]}>
+              <TextInput
+                key={`profile-name-input-${name ? 'loaded' : 'empty'}`}
+                style={[styles.inputBox, isDark ? styles.inputTextDark : styles.inputTextLight]}
+                placeholder="Enter your name"
+                placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
+                defaultValue={name}
+                onChangeText={handleNameChange}
+                maxLength={24}
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                multiline={false}
+                scrollEnabled={false}
+                returnKeyType="done"
+                blurOnSubmit={true}
               />
             </View>
           </View>
 
+          {/* ── Permissions ── */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Permissions
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              {/* Allow Notifications — plain bell, muted color, no circle */}
+              <View style={styles.row}>
+                <Bell size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                <Text style={[styles.rowText, { flex: 1 }, isDark ? styles.textDark : styles.textLight]}>
+                  Allow Notifications
+                </Text>
+                <ToggleSwitch
+                  value={notificationsOn}
+                  onValueChange={handleToggleNotifications}
+                  activeColor={primary}
+                  isDark={isDark}
+                />
+              </View>
+            </View>
+          </View>
+
           {/* ── Appearance ── */}
-          <Text style={[styles.sectionTitle, isDark ? styles.textDark : styles.textLight, { marginTop: 28 }]}>
-            Appearance
-          </Text>
-          <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
-            <Pressable style={styles.option} onPress={() => setScheme('light')}>
-              <View style={styles.optionLeft}>
-                <Sun size={20} color={isDark ? '#a1a1aa' : '#4b5563'} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>Light Mode</Text>
-              </View>
-              <View style={[styles.radio, selectedTheme === 'light' && styles.radioActive]} />
-            </Pressable>
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
-            <Pressable style={styles.option} onPress={() => setScheme('dark')}>
-              <View style={styles.optionLeft}>
-                <Moon size={20} color={isDark ? '#a1a1aa' : '#4b5563'} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>Dark Mode</Text>
-              </View>
-              <View style={[styles.radio, selectedTheme === 'dark' && styles.radioActive]} />
-            </Pressable>
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
-            <Pressable style={styles.option} onPress={() => setScheme('system')}>
-              <View style={styles.optionLeft}>
-                <Monitor size={20} color={isDark ? '#a1a1aa' : '#4b5563'} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>System Default</Text>
-              </View>
-              <View style={[styles.radio, selectedTheme === 'system' && styles.radioActive]} />
-            </Pressable>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Appearance
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              <Pressable style={styles.option} onPress={() => setScheme('light')}>
+                <View style={styles.optionLeft}>
+                  <Sun size={22} color={isDark ? '#a1a1aa' : '#4b5563'} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>Light Mode</Text>
+                </View>
+                <View style={[styles.radio, selectedTheme === 'light' && styles.radioActive]} />
+              </Pressable>
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+              <Pressable style={styles.option} onPress={() => setScheme('dark')}>
+                <View style={styles.optionLeft}>
+                  <Moon size={22} color={isDark ? '#a1a1aa' : '#4b5563'} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>Dark Mode</Text>
+                </View>
+                <View style={[styles.radio, selectedTheme === 'dark' && styles.radioActive]} />
+              </Pressable>
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+              <Pressable style={styles.option} onPress={() => setScheme('system')}>
+                <View style={styles.optionLeft}>
+                  <Monitor size={22} color={isDark ? '#a1a1aa' : '#4b5563'} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>System Default</Text>
+                </View>
+                <View style={[styles.radio, selectedTheme === 'system' && styles.radioActive]} />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* ── Frequently Asked Questions ── */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Frequently Asked Questions
+            </Text>
+            <View style={styles.faqList}>
+              {profileFaqs.map((faq, idx) => {
+                const isExpanded = expandedFaqIndex === idx;
+                return (
+                  <Pressable
+                    key={idx}
+                    onPress={() => toggleFaq(idx)}
+                    style={[
+                      styles.faqCard,
+                      isDark ? styles.faqCardDark : styles.faqCardLight,
+                    ]}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                      <Text style={[styles.faqQuestionText, isDark ? styles.textDark : styles.textLight]}>
+                        {faq.q}
+                      </Text>
+                      <View style={[styles.faqChevronCircle, isDark ? styles.chevronCircleDark : styles.chevronCircleLight]}>
+                        {isExpanded
+                          ? <ChevronUp size={16} color={isDark ? '#ffffff' : '#09090b'} strokeWidth={2.8} />
+                          : <ChevronDown size={16} color={isDark ? '#ffffff' : '#09090b'} strokeWidth={2.8} />
+                        }
+                      </View>
+                    </View>
+                    {isExpanded && (
+                      <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(150,150,150,0.12)' }}>
+                        <Text style={{ fontSize: 13, lineHeight: 20, color: isDark ? '#a1a1aa' : '#4b5563' }}>
+                          {faq.a}
+                        </Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           {/* ── Support & Feedback ── */}
-          <Text style={[styles.sectionTitle, isDark ? styles.textDark : styles.textLight, { marginTop: 28 }]}>
-            Support & Feedback
-          </Text>
-          <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
-            {/* FAQ - Redirects to Website */}
-            <Pressable
-              style={styles.option}
-              onPress={() => Linking.openURL('https://www.getskinstory.com/faq')}
-            >
-              <View style={styles.optionLeft}>
-                <HelpCircle size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  FAQ
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Support &amp; Feedback
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              {/* Support - Opens Modal Form */}
+              <Pressable
+                style={styles.option}
+                onPress={() => {
+                  supportNameRef.current = nameRef.current || name;
+                  supportEmailRef.current = '';
+                  supportIssueRef.current = '';
+                  setShowSupportModal(true);
+                }}
+              >
+                <View style={styles.optionLeft}>
+                  <Headphones size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Support
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
 
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
 
-            {/* Support - Opens Modal Form */}
-            <Pressable
-              style={styles.option}
-              onPress={() => {
-                supportNameRef.current = nameRef.current || name;
-                supportEmailRef.current = emailRef.current || email;
-                supportIssueRef.current = '';
-                setShowSupportModal(true);
-              }}
-            >
-              <View style={styles.optionLeft}>
-                <Headphones size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  Support
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
-
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
-
-            {/* Feedback - Opens Feedback Modal */}
-            <Pressable
-              style={styles.option}
-              onPress={() => {
-                feedbackTextRef.current = '';
-                setShowFeedbackModal(true);
-              }}
-            >
-              <View style={styles.optionLeft}>
-                <MessageSquareHeart size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  Feedback
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
+              {/* Feedback - Opens Feedback Modal */}
+              <Pressable
+                style={styles.option}
+                onPress={() => {
+                  feedbackTextRef.current = '';
+                  setShowFeedbackModal(true);
+                }}
+              >
+                <View style={styles.optionLeft}>
+                  <MessageSquareHeart size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Feedback
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+            </View>
           </View>
 
           {/* ── About & Legal ── */}
-          <Text style={[styles.sectionTitle, isDark ? styles.textDark : styles.textLight, { marginTop: 28 }]}>
-            About & Legal
-          </Text>
-          <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
-            {/* Privacy Policy */}
-            <Pressable
-              style={styles.option}
-              onPress={() => Linking.openURL('https://www.getskinstory.com/privacy-policy')}
-            >
-              <View style={styles.optionLeft}>
-                <ShieldCheck size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  Privacy Policy
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
+          <View style={[styles.section, { marginBottom: 12 }]}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              About &amp; Legal
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              {/* Privacy Policy */}
+              <Pressable
+                style={styles.option}
+                onPress={() => router.push('/privacy-policy')}
+              >
+                <View style={styles.optionLeft}>
+                  <ShieldCheck size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Privacy Policy
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
 
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
 
-            {/* Terms of Service */}
-            <Pressable
-              style={styles.option}
-              onPress={() => Linking.openURL('https://www.getskinstory.com/terms-of-service')}
-            >
-              <View style={styles.optionLeft}>
-                <FileText size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  Terms of Service
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
+              {/* Terms of Service */}
+              <Pressable
+                style={styles.option}
+                onPress={() => router.push('/terms-of-service')}
+              >
+                <View style={styles.optionLeft}>
+                  <FileText size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Terms of Service
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
 
-            <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
 
-            {/* Refund & Cancellation */}
-            <Pressable
-              style={styles.option}
-              onPress={() => Linking.openURL('https://www.getskinstory.com/refund-cancellation')}
-            >
-              <View style={styles.optionLeft}>
-                <RotateCcw size={20} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                  Refund &amp; Cancellation
-                </Text>
-              </View>
-              <ChevronRight size={18} color={isDark ? '#71717a' : '#9ca3af'} />
-            </Pressable>
+              {/* Refund & Cancellation */}
+              <Pressable
+                style={styles.option}
+                onPress={() => router.push('/refund-cancellation')}
+              >
+                <View style={styles.optionLeft}>
+                  <RotateCcw size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Refund &amp; Cancellation
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+
+              {/* Data Deletion Policy */}
+              <Pressable
+                style={styles.option}
+                onPress={() => router.push('/data-deletion')}
+              >
+                <View style={styles.optionLeft}>
+                  <Trash2 size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Data Deletion Policy
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+
+              {/* Restore Purchases */}
+              <Pressable
+                style={styles.option}
+                disabled={isRestoring}
+                onPress={handleRestorePurchases}
+              >
+                <View style={styles.optionLeft}>
+                  <RefreshCw size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    {isRestoring ? 'Restoring Purchases...' : 'Restore Purchases'}
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+            </View>
           </View>
 
-          {/* ── Bottom Account Action Buttons (Log Out & Delete Account) ── */}
+          {/* ── Bottom Account Action Buttons (Delete Account only) ── */}
           <View style={styles.accountActionRow}>
-            <Pressable
-              style={[styles.accountBtn, isDark ? styles.logoutBtnDark : styles.logoutBtnLight]}
-              onPress={() => setShowLogoutModal(true)}
-            >
-              <LogOut size={17} color={isDark ? '#e4e4e7' : '#374151'} strokeWidth={2} />
-              <Text style={[styles.logoutBtnText, isDark ? styles.textDark : styles.textLight]}>
-                Log Out
-              </Text>
-            </Pressable>
-
             <Pressable
               style={[styles.accountBtn, styles.deleteBtn]}
               onPress={() => {
@@ -576,95 +736,6 @@ export default function ProfileScreen() {
 
         </View>
       </ScrollView>
-
-      {/* ── Public Routine Info Modal ── */}
-      <Modal
-        visible={showPublicModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPublicModal(false)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setShowPublicModal(false)}
-        >
-          <Pressable
-            style={[styles.modalCard, isDark ? styles.modalCardDark : styles.modalCardLight]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <View style={[styles.modalIconWrap, isDark ? styles.modalIconWrapDark : styles.modalIconWrapLight]}>
-              <CustomClockIcon size={28} color={isDark ? '#a1a1aa' : '#6b7280'} />
-            </View>
-
-            <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
-              Public Routines
-            </Text>
-
-            <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-              When enabled, custom routines are shared with the community so others with the same skin concern can discover your routine and follow them.
-            </Text>
-
-            <Pressable
-              style={[styles.modalCloseBtn, { backgroundColor: primary }]}
-              onPress={() => setShowPublicModal(false)}
-            >
-              <Text style={styles.modalCloseBtnText}>Yes, I understood</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* ── Log Out Confirmation Modal ── */}
-      <Modal
-        visible={showLogoutModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowLogoutModal(false)}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setShowLogoutModal(false)}
-        >
-          <Pressable
-            style={[styles.modalCard, isDark ? styles.modalCardDark : styles.modalCardLight]}
-            onPress={(e) => e.stopPropagation()}
-          >
-            {/* Neutral muted icon matching Appearance / Support */}
-            <View style={[styles.modalIconWrap, isDark ? styles.modalIconWrapDark : styles.modalIconWrapLight]}>
-              <LogOut size={26} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-            </View>
-
-            <Text style={[styles.modalTitle, isDark ? styles.textDark : styles.textLight]}>
-              Log Out
-            </Text>
-
-            <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-              Do you really want to log out of your account?
-            </Text>
-
-            <View style={styles.modalBtnRow}>
-              <Pressable
-                style={[styles.modalActionBtn, isDark ? styles.cancelBtnDark : styles.cancelBtnLight]}
-                onPress={() => setShowLogoutModal(false)}
-              >
-                <Text style={[styles.cancelBtnText, isDark ? styles.textDark : styles.textLight]}>
-                  Cancel
-                </Text>
-              </Pressable>
-
-              <Pressable
-                style={[styles.modalActionBtn, { backgroundColor: primary }]}
-                onPress={() => {
-                  setShowLogoutModal(false);
-                  Alert.alert('Logged Out', 'You have been successfully logged out.');
-                }}
-              >
-                <Text style={styles.confirmBtnText}>Log Out</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       {/* ── Delete Account Modal (with Warning & 'delete' input) ── */}
       <Modal
@@ -795,15 +866,16 @@ export default function ProfileScreen() {
               </View>
 
               {/* Name */}
-              <Text style={[styles.formFieldLabel, isDark ? styles.textDark : styles.textLight]}>Name</Text>
-              <View style={[styles.formFieldCard, styles.inputCard, isDark ? styles.cardDark : styles.cardLight]}>
+              <Text style={[styles.formLabel, isDark ? styles.textDark : styles.textLight]}>Name</Text>
+              <View style={[styles.inputContainer, isDark ? styles.cardDark : styles.cardLight]}>
                 <TextInput
                   key={`support-name-${showSupportModal ? 'open' : 'closed'}`}
-                  style={[styles.fieldInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
+                  style={[styles.inputBox, isDark ? styles.inputTextDark : styles.inputTextLight]}
                   placeholder="Enter your name"
                   placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
                   defaultValue={supportNameRef.current}
                   onChangeText={(val) => { supportNameRef.current = val; }}
+                  maxLength={24}
                   autoCapitalize="none"
                   autoCorrect={false}
                   spellCheck={false}
@@ -815,11 +887,11 @@ export default function ProfileScreen() {
               </View>
 
               {/* Email */}
-              <Text style={[styles.formFieldLabel, isDark ? styles.textDark : styles.textLight, { marginTop: 14 }]}>Email</Text>
-              <View style={[styles.formFieldCard, styles.inputCard, isDark ? styles.cardDark : styles.cardLight]}>
+              <Text style={[styles.formLabel, isDark ? styles.textDark : styles.textLight, { marginTop: 14 }]}>Email</Text>
+              <View style={[styles.inputContainer, isDark ? styles.cardDark : styles.cardLight]}>
                 <TextInput
                   key={`support-email-${showSupportModal ? 'open' : 'closed'}`}
-                  style={[styles.fieldInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
+                  style={[styles.inputBox, isDark ? styles.inputTextDark : styles.inputTextLight]}
                   placeholder="Enter your email"
                   placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
                   defaultValue={supportEmailRef.current}
@@ -835,11 +907,11 @@ export default function ProfileScreen() {
               </View>
 
               {/* Message (Text Area) */}
-              <Text style={[styles.formFieldLabel, isDark ? styles.textDark : styles.textLight, { marginTop: 14 }]}>Your message</Text>
-              <View style={[styles.formFieldCardArea, isDark ? styles.cardDark : styles.cardLight]}>
+              <Text style={[styles.formLabel, isDark ? styles.textDark : styles.textLight, { marginTop: 14 }]}>Your message</Text>
+              <View style={[styles.textAreaContainer, isDark ? styles.cardDark : styles.cardLight]}>
                 <TextInput
                   key={`support-issue-${showSupportModal ? 'open' : 'closed'}`}
-                  style={[styles.formTextAreaInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
+                  style={[styles.inputBox, styles.textAreaBox, isDark ? styles.inputTextDark : styles.inputTextLight]}
                   placeholder="Describe your issue..."
                   placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
                   defaultValue={supportIssueRef.current}
@@ -877,7 +949,7 @@ export default function ProfileScreen() {
                     supportEmailRef.current = '';
                     supportIssueRef.current = '';
                     setShowSupportModal(false);
-                    Alert.alert('Request Sent', 'Thank you! Our support team has received your request and will contact you shortly.');
+                    Alert.alert('Request Sent', "We've received your message. Our team will get back to you soon!");
                   }}
                 />
               </View>
@@ -922,10 +994,10 @@ export default function ProfileScreen() {
               </View>
 
               {/* Feedback Description Area (Text Area) */}
-              <View style={[styles.formFieldCardArea, isDark ? styles.cardDark : styles.cardLight]}>
+              <View style={[styles.textAreaContainer, isDark ? styles.cardDark : styles.cardLight]}>
                 <TextInput
                   key={`feedback-text-${showFeedbackModal ? 'open' : 'closed'}`}
-                  style={[styles.formTextAreaInput, isDark ? styles.inputTextDark : styles.inputTextLight]}
+                  style={[styles.inputBox, styles.textAreaBox, isDark ? styles.inputTextDark : styles.inputTextLight]}
                   placeholder="Write your feedback..."
                   placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
                   defaultValue={feedbackTextRef.current}
@@ -1012,33 +1084,27 @@ const styles = StyleSheet.create({
   /* Content */
   content: { paddingTop: 16 },
 
-  /* Section title — sentence case (first letter capital), aligned with cards */
+  /* Section container — matches credits page layout logic */
+  section: {
+    marginBottom: 20,
+  },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    marginBottom: 8,
-    paddingLeft: 4,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
-  inputSectionHeading: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    marginBottom: 4,
-    paddingLeft: 4,
-  },
-  textLight: { color: '#111827' },
+  textLight: { color: '#09090b' },
   textDark: { color: '#ffffff' },
 
-  /* Card — uplifted like progress report cards */
+  /* Card — uplifted like credits page calcCard */
   card: {
     borderRadius: 20,
     overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
-    elevation: 2,
+    elevation: 3,
   },
   cardLight: { backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e5e7eb' },
   cardDark: { backgroundColor: '#18181b', borderWidth: 1, borderColor: '#27272a' },
@@ -1053,14 +1119,74 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  /* Text input inside card — matches AddJournalQuestionDetailsSheet titleInput styling */
-  fieldInput: {
-    fontSize: 14,
+  /* FAQ List and Cards — exactly matches credits page faqCard */
+  faqList: {
+    gap: 12,
+  },
+  faqCard: {
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+  },
+  faqCardLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  faqCardDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+  },
+  faqQuestionText: {
+    fontSize: 15,
+    fontWeight: '700',
+    flex: 1,
+    letterSpacing: -0.2,
+  },
+
+  /* Text input container & box — clean native typography matching profile */
+  inputContainer: {
+    borderRadius: 999,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  textAreaContainer: {
+    borderRadius: 18,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  inputBox: {
+    fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 10,
     height: 48,
+    includeFontPadding: false,
   },
-  inputTextLight: { color: '#111827' },
+  textAreaBox: {
+    height: 80,
+    maxHeight: 80,
+    paddingTop: 12,
+    paddingBottom: 12,
+    textAlignVertical: 'top',
+  },
+  inputTextLight: { color: '#09090b' },
   inputTextDark: { color: '#ffffff' },
 
   /* Row (toggle rows) */
@@ -1080,7 +1206,7 @@ const styles = StyleSheet.create({
   infoBtn: {
     padding: 2,
   },
-  rowText: { fontSize: 14, fontWeight: '700' },
+  rowText: { fontSize: 16, fontWeight: '700' },
 
   /* Divider — inset on both sides so it doesn't touch card edges */
   divider: { height: 1, marginHorizontal: 16 },
@@ -1090,9 +1216,39 @@ const styles = StyleSheet.create({
   /* Appearance option rows */
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14 },
   optionLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  optionText: { fontSize: 14, fontWeight: '700' },
+  optionText: { fontSize: 16, fontWeight: '700' },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#d1d5db' },
   radioActive: { borderColor: Colors.light.primary, borderWidth: 6 },
+
+  /* FAQ chevron circle */
+  faqChevronCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  chevronCircleLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  chevronCircleDark: {
+    backgroundColor: '#27272a',
+    borderWidth: 1,
+    borderColor: '#3f3f46',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
 
   /* Modal */
   modalBackdrop: {
@@ -1177,7 +1333,7 @@ const styles = StyleSheet.create({
   accountActionRow: {
     flexDirection: 'row',
     gap: 12,
-    marginTop: 28,
+    marginTop: 0,
   },
   accountBtn: {
     flex: 1,
@@ -1221,7 +1377,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '500',
-    marginTop: 24,
+    marginTop: 12,
     marginBottom: 8,
   },
   versionLight: { color: '#9ca3af' },
@@ -1317,22 +1473,40 @@ const styles = StyleSheet.create({
   },
 
   /* Top Back Button Header */
-  topHeader: {
-    paddingHorizontal: 0,
-    marginBottom: 8,
+  navBar: {
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 10,
   },
-  topBackBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  navCircleBtnLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
+    shadowOpacity: 0.08,
     shadowRadius: 4,
-    elevation: 2,
+    elevation: 3,
+  },
+  navCircleBtnDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
 
   /* Support & Feedback Form Modal Inputs (legacy — kept for feedback modal) */
@@ -1408,36 +1582,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  /* Profile-style form field labels and cards inside Support & Feedback modals */
-  formFieldLabel: {
-    fontSize: 14,
+  /* Modal form field labels */
+  formLabel: {
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
-    marginBottom: 4,
-    paddingLeft: 4,
-  },
-  formFieldCard: {
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  formFieldCardArea: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 2,
-  },
-  formTextAreaInput: {
-    fontSize: 14,
-    lineHeight: 20,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    height: 80,
-    maxHeight: 80,
-    textAlignVertical: 'top',
+    marginBottom: 6,
+    paddingLeft: 2,
   },
 });

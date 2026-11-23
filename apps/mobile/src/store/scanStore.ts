@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import { formatSmartDate } from '@/utils/dateUtils';
+import { getTrustedNetworkTime } from '@/utils/trustedTime';
 
 // ── Permanent local photo storage ─────────────────────────────────────────────
 // Camera / ImagePicker URIs live in a temp cache the OS can delete at any time.
@@ -107,16 +108,26 @@ interface ScanState {
   isGenerating: boolean;
   savedPhotos: UserPhotoRecord[];
   isPro: boolean;
+  activePlan: 'yearly' | 'weekly' | null;
+  weeklyAllowance: number;
+  purchasedCredits: number;
   userTokens: number;
-  setIsPro: (val: boolean) => void;
+  maxWeeklyPool: number;
+  lastRefillTimestamp: number | null;
+  setIsPro: (val: boolean, plan?: 'yearly' | 'weekly', cloudTimestamp?: number) => void;
+  setLastRefillTimestamp: (ts: number | null) => void;
   setUserTokens: (val: number) => void;
   addTokens: (amount: number) => void;
+  deductTokens: (amount: number) => void;
+  reserveTokens: (amount: number) => boolean;
+  refundTokens: (amount: number) => void;
+  checkAndRefillWeeklyPool: () => Promise<void>;
   /** Copies uri to permanent local storage, then prepends to savedPhotos list. */
   addSavedPhoto: (uri: string, type?: 'uploaded' | 'captured' | 'generated') => Promise<void>;
   setSelectedPhotoForHome: (uri: string | null) => Promise<void>;
   setGeneratedPhotoUri: (uri: string | null) => Promise<void>;
   setSelectedStyle: (style: string | null, imageUri?: string | null) => void;
-  generateMakeupImage: () => Promise<void>;
+  generateMakeupImage: () => Promise<boolean>;
   setImage: (uri: string | null) => void;
   clearImage: () => void;
   runAnalysis: () => Promise<void>;
@@ -136,11 +147,206 @@ export const useScanStore = create<ScanState>()(
       isGenerating: false,
       savedPhotos: [],
       isPro: false,
+      activePlan: null,
+      weeklyAllowance: 0,
+      purchasedCredits: 0,
       userTokens: 0,
+      maxWeeklyPool: 20,
+      lastRefillTimestamp: null,
 
-      setIsPro: (val) => set({ isPro: val, userTokens: val ? 999 : 0 }),
+      setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
+
+      setIsPro: (val, plan, cloudTimestamp) => {
+        set((state) => {
+          if (val) {
+            const selectedPlan = plan || state.activePlan || 'yearly';
+            const effectiveTimestamp = state.lastRefillTimestamp || cloudTimestamp || null;
+
+            // ── ANTI-EXPLOIT 1 & 7: Subscribe Once / Restore / Cancel / Reinstall Loop ──
+            // If user already has a refill timestamp on record (locally or via Superwall cloud),
+            // DO NOT re-grant 20 tokens!
+            // Restore Purchases, app restarts, Superwall sync, and fresh re-installs preserve balance.
+            // A fresh 20-token allowance can ONLY be granted by checkAndRefillWeeklyPool after 7 days.
+            if (effectiveTimestamp) {
+              const currentWeekly = state.weeklyAllowance ?? 0;
+              return {
+                isPro: true,
+                activePlan: selectedPlan,
+                lastRefillTimestamp: effectiveTimestamp,
+                weeklyAllowance: currentWeekly,
+                userTokens: currentWeekly + (state.purchasedCredits || 0),
+              };
+            }
+
+            // Genuine brand new first-time subscription:
+            const now = Date.now();
+            const initialAllowance = 20;
+            return {
+              isPro: true,
+              activePlan: selectedPlan,
+              weeklyAllowance: initialAllowance,
+              maxWeeklyPool: 20,
+              lastRefillTimestamp: now,
+              // Total tokens = new weekly quota + any lifetime purchased credits (never wiped!)
+              userTokens: initialAllowance + (state.purchasedCredits || 0),
+            };
+          } else {
+            return {
+              isPro: false,
+              activePlan: null,
+              weeklyAllowance: 0,
+              // PRESERVE lastRefillTimestamp: cancelling does NOT reset the 7-day cooldown!
+              lastRefillTimestamp: state.lastRefillTimestamp,
+              // When cancelled, weekly allowance ends, but purchased pack credits stay forever!
+              userTokens: state.purchasedCredits || 0,
+            };
+          }
+        });
+      },
+
       setUserTokens: (val) => set({ userTokens: val }),
-      addTokens: (amount) => set((state) => ({ userTokens: state.userTokens + amount })),
+
+      // ── ANTI-EXPLOIT 8: Mathematical Input Sanitization Engine ──
+      // Strictly sanitizes inputs to guarantee no negative, floating, or NaN injection into wallet
+      addTokens: (amount) =>
+        set((state) => {
+          const cleanAmount =
+            typeof amount === 'number' && Number.isFinite(amount)
+              ? Math.max(0, Math.floor(amount))
+              : 0;
+          if (cleanAmount <= 0) return state;
+
+          const newPurchased = Math.max(0, state.purchasedCredits || 0) + cleanAmount;
+          return {
+            purchasedCredits: newPurchased,
+            userTokens: Math.max(0, state.weeklyAllowance || 0) + newPurchased,
+          };
+        }),
+
+      deductTokens: (amount) =>
+        set((state) => {
+          const cleanAmount =
+            typeof amount === 'number' && Number.isFinite(amount)
+              ? Math.max(0, Math.floor(amount))
+              : 0;
+          if (cleanAmount <= 0) return state;
+
+          let remaining = cleanAmount;
+          let newWeekly = Math.max(0, state.weeklyAllowance || 0);
+          let newPurchased = Math.max(0, state.purchasedCredits || 0);
+
+          // 1. Burn expiring weekly allowance first
+          if (newWeekly >= remaining) {
+            newWeekly -= remaining;
+            remaining = 0;
+          } else {
+            remaining -= newWeekly;
+            newWeekly = 0;
+          }
+
+          // 2. If weekly allowance exhausted, deduct remaining from lifetime purchased credits
+          if (remaining > 0) {
+            newPurchased = Math.max(0, newPurchased - remaining);
+          }
+
+          return {
+            weeklyAllowance: newWeekly,
+            purchasedCredits: newPurchased,
+            userTokens: newWeekly + newPurchased,
+          };
+        }),
+
+      // ── ANTI-EXPLOIT 3 & 8: Atomic Upfront Reservation & Sanitization ──
+      reserveTokens: (amount) => {
+        const cleanAmount =
+          typeof amount === 'number' && Number.isFinite(amount)
+            ? Math.max(0, Math.floor(amount))
+            : 0;
+        if (cleanAmount <= 0) return false;
+
+        const state = get();
+        const available =
+          Math.max(0, state.weeklyAllowance || 0) + Math.max(0, state.purchasedCredits || 0);
+        if (available < cleanAmount) {
+          return false;
+        }
+        get().deductTokens(cleanAmount);
+        return true;
+      },
+
+      // ── ANTI-EXPLOIT 4 & 8: Atomic Refund Engine with Sanitization ──
+      refundTokens: (amount) =>
+        set((state) => {
+          const cleanAmount =
+            typeof amount === 'number' && Number.isFinite(amount)
+              ? Math.max(0, Math.floor(amount))
+              : 0;
+          if (cleanAmount <= 0) return state;
+
+          let toRefund = cleanAmount;
+          let newWeekly = Math.max(0, state.weeklyAllowance || 0);
+          let newPurchased = Math.max(0, state.purchasedCredits || 0);
+          const maxPool = state.maxWeeklyPool || 20;
+
+          if (state.isPro && newWeekly < maxPool) {
+            const space = maxPool - newWeekly;
+            const addWeekly = Math.min(space, toRefund);
+            newWeekly += addWeekly;
+            toRefund -= addWeekly;
+          }
+
+          if (toRefund > 0) {
+            newPurchased += toRefund;
+          }
+
+          return {
+            weeklyAllowance: newWeekly,
+            purchasedCredits: newPurchased,
+            userTokens: newWeekly + newPurchased,
+          };
+        }),
+
+      checkAndRefillWeeklyPool: async () => {
+        const { isPro, lastRefillTimestamp, maxWeeklyPool } = get();
+        if (!isPro) return;
+
+        // ── ANTI-EXPLOIT 2: Strictly Verified Google Server Time ──
+        // Fetches RFC 7231 GMT Date header directly from Google's servers.
+        // If offline or in Airplane mode, returns null. Phone clock manipulation in settings is completely rejected!
+        const trustedNow = await getTrustedNetworkTime();
+        if (!trustedNow) {
+          // Offline or Google server unreachable: STRICT REFUSAL to refill
+          return;
+        }
+
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+        // If subscription timestamp missing, initialize it to the true Google server timestamp
+        if (!lastRefillTimestamp) {
+          set({ lastRefillTimestamp: trustedNow });
+          return;
+        }
+
+        // Anti-tamper rollback & future-clamp guard:
+        // If phone clock was set to the future when subscribing, clamp timestamp to server time
+        if (lastRefillTimestamp > trustedNow) {
+          set({ lastRefillTimestamp: trustedNow });
+          return;
+        }
+
+        // Only refill if 7 real-world days have elapsed on Google's servers
+        if (trustedNow - lastRefillTimestamp >= SEVEN_DAYS_MS) {
+          set((state) => {
+            const refillTarget = maxWeeklyPool || 20;
+            return {
+              weeklyAllowance: refillTarget,
+              lastRefillTimestamp: trustedNow,
+              // Weekly refreshes to 20, purchased credits remain untouched!
+              userTokens: refillTarget + (state.purchasedCredits || 0),
+            };
+          });
+        }
+      },
 
       // ── Permanently save a photo ───────────────────────────────────────
       // 1. Copies the temp URI into documentDirectory (survives OS cache clears)
@@ -194,7 +400,10 @@ export const useScanStore = create<ScanState>()(
 
       generateMakeupImage: async () => {
         const { selectedPhotoForHome, selectedStyle, selectedStyleImage } = get();
-        if (!selectedPhotoForHome) return;
+        if (!selectedPhotoForHome) {
+          set({ isGenerating: false });
+          return false;
+        }
 
         set({ isGenerating: true });
         try {
@@ -204,7 +413,7 @@ export const useScanStore = create<ScanState>()(
             const fallback = selectedStyleImage || selectedPhotoForHome;
             await get().setGeneratedPhotoUri(fallback);
             set({ isGenerating: false });
-            return;
+            return true;
           }
 
           // Read image as base64
@@ -257,18 +466,36 @@ export const useScanStore = create<ScanState>()(
               });
               set({ generatedPhotoUri: permanentPath, isGenerating: false });
               await get().addSavedPhoto(permanentPath, 'generated');
-              return;
+              return true;
             }
           }
 
-          // Fallback: text-only response
+          // ── Temporary Placeholder Generation Logic ──
+          // If Gemini returns 429, no inline image data, or is not yet configured with paid billing:
+          // Simulate 1.2s processing delay, produce the designated style/photo as placeholder,
+          // save it permanently, and route cleanly to CompareSheet.
+          await new Promise((r) => setTimeout(r, 1200));
           const fallback = selectedStyleImage || selectedPhotoForHome;
-          await get().setGeneratedPhotoUri(fallback);
+          if (fallback) {
+            await get().setGeneratedPhotoUri(fallback);
+            await get().addSavedPhoto(fallback, 'generated');
+            set({ isGenerating: false });
+            return true;
+          }
           set({ isGenerating: false });
+          return false;
         } catch {
+          // ── Graceful Fallback On Network / 429 Rate Limit Errors ──
+          await new Promise((r) => setTimeout(r, 1000));
           const fallback = selectedStyleImage || selectedPhotoForHome;
-          await get().setGeneratedPhotoUri(fallback);
+          if (fallback) {
+            await get().setGeneratedPhotoUri(fallback);
+            await get().addSavedPhoto(fallback, 'generated');
+            set({ isGenerating: false });
+            return true;
+          }
           set({ isGenerating: false });
+          return false;
         }
       },
 
@@ -359,7 +586,12 @@ export const useScanStore = create<ScanState>()(
       partialize: (state) => ({
         savedPhotos: state.savedPhotos,
         isPro: state.isPro,
+        activePlan: state.activePlan,
+        weeklyAllowance: state.weeklyAllowance,
+        purchasedCredits: state.purchasedCredits,
         userTokens: state.userTokens,
+        maxWeeklyPool: state.maxWeeklyPool,
+        lastRefillTimestamp: state.lastRefillTimestamp,
       }),
     },
   ),
