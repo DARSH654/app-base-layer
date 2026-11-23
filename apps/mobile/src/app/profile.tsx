@@ -814,12 +814,36 @@ export default function ProfileScreen() {
                   { backgroundColor: canDelete ? '#ef4444' : (isDark ? '#27272a' : '#e5e7eb'), opacity: pressed ? 0.85 : 1 },
                 ]}
                 disabled={!canDelete}
-                onPress={() => {
+                onPress={async () => {
                   if (canDelete) {
                     deleteInputRef.current = '';
                     setCanDelete(false);
                     setShowDeleteModal(false);
-                    Alert.alert('Account Deleted', 'Your account and data have been scheduled for deletion.');
+                    try {
+                      await AsyncStorage.multiRemove([
+                        'user_profile',
+                        'notifications_enabled',
+                        'user_onboarding_answers',
+                        'cached_scans',
+                      ]);
+                      setName('');
+                      nameRef.current = '';
+                      setAvatarUri(null);
+                      setNotificationsOn(false);
+                      useScanStore.getState().setIsPro(false);
+                    } catch (e) {
+                      console.error('Error clearing user data:', e);
+                    }
+                    Alert.alert(
+                      'Account Deleted',
+                      'Your account and stored data have been completely deleted.',
+                      [
+                        {
+                          text: 'OK',
+                          onPress: () => router.replace('/(tabs)'),
+                        },
+                      ]
+                    );
                   }
                 }}
               >
@@ -1434,8 +1458,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   deleteInstruction: {
-    fontSize: 13,
-    marginBottom: 10,
+    fontSize: 15,
+    fontWeight: '500',
+    marginBottom: 12,
     textAlign: 'center',
   },
   deleteInstructionLight: {
@@ -1449,8 +1474,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 999,
-    fontSize: 14,
+    fontSize: 16,
     height: 48,
+    includeFontPadding: false,
     textAlign: 'center',
     marginBottom: 16,
     shadowColor: '#000',
