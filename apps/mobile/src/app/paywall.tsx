@@ -239,7 +239,7 @@ export default function PaywallScreen() {
   return (
     <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
       {/* ── Layer 1: Full screen marquee wall — independent, fills entire screen ── */}
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: PRIMARY_COLOR }]}>
+      <View style={{ position: 'absolute', top: 0, left: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT, backgroundColor: PRIMARY_COLOR }}>
         <SlantedMarqueeWall userPhotos={userPhotos} />
       </View>
 
@@ -493,9 +493,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   slantedWallContainer: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
+    ...StyleSheet.absoluteFillObject,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
