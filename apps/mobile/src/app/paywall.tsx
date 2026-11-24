@@ -501,6 +501,7 @@ const styles = StyleSheet.create({
   tiltedRotatedWrapper: {
     flexDirection: 'row',
     gap: CARD_GAP,
+    width: SCREEN_WIDTH * 2.8,
     height: SCREEN_HEIGHT * 4.2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -518,7 +519,7 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: 'rgba(100, 80, 120, 0.4)',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.25)',
     shadowColor: '#000',
