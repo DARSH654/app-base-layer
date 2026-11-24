@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
-import { Sparkles, ShieldCheck } from 'lucide-react-native';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export interface CreditPackSheetProps {
   visible: boolean;
@@ -29,6 +29,7 @@ export function CreditPackSheet({
   onClose,
   onContinue,
 }: CreditPackSheetProps) {
+  const insets = useSafeAreaInsets();
   const sheetRef = useRef<ActionSheetRef>(null);
   const [selectedPack, setSelectedPack] = useState<'pack_pro' | 'pack_starter'>('pack_pro');
   const [isPurchasing, setIsPurchasing] = useState(false);
@@ -101,6 +102,7 @@ export function CreditPackSheet({
       overlayColor="#000000"
       onClose={onClose}
       animated={true}
+      safeAreaInsets={{ bottom: 0, top: 0, left: 0, right: 0 }}
       containerStyle={[
         styles.actionSheetContainer,
         isDark ? styles.actionSheetContainerDark : styles.actionSheetContainerLight,
@@ -110,7 +112,7 @@ export function CreditPackSheet({
         isDark ? styles.indicatorDark : styles.indicatorLight,
       ]}
     >
-      <View style={styles.contentContainer}>
+      <View style={[styles.contentContainer, { paddingBottom: 8 }]}>
         {/* Header Title */}
         <Text style={[styles.sheetTitle, isDark ? styles.sheetTitleDark : styles.sheetTitleLight]}>
           Buy Extra Credits
@@ -121,22 +123,25 @@ export function CreditPackSheet({
           Top-up credits never expire. Use them whenever you need higher resolution looks.
         </Text>
 
-        {/* Two Selection Boxes: Starter Pack (Top) & Pro Pack (Bottom) */}
-        <View style={styles.plansContainer}>
-          {/* Starter Pack: 50 Credits ($4.99) */}
+        {/* Two Selection Boxes: Side-by-Side Cards like in Credits Screen */}
+        <View style={styles.packsGridRow}>
+          {/* Starter Pack: 30 Credits ($4.99) */}
           <Pressable
             onPress={() => setSelectedPack('pack_starter')}
             style={[
-              styles.planCard,
+              styles.packGridCard,
               {
                 backgroundColor: isDark ? '#18181b' : '#ffffff',
                 borderColor: selectedPack === 'pack_starter' ? primaryColor : isDark ? '#27272a' : '#e5e7eb',
-                borderWidth: selectedPack === 'pack_starter' ? 2.5 : 1.5,
+                borderWidth: selectedPack === 'pack_starter' ? 2.5 : 1,
               },
             ]}
           >
-            <View style={styles.planCardTopRow}>
-              <View style={styles.planRadioRow}>
+            <View style={styles.packGridInner}>
+              <View style={styles.packGridHeader}>
+                <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827' }]}>
+                  Starter Pack
+                </Text>
                 <View
                   style={[
                     styles.radioCircle,
@@ -147,24 +152,39 @@ export function CreditPackSheet({
                     <View style={[styles.radioDot, { backgroundColor: primaryColor }]} />
                   )}
                 </View>
-                <View>
-                  <Text style={[styles.planName, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    Starter Pack
-                  </Text>
-                  <Text style={[styles.planBilledNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                    30 Credits • Never expires
-                  </Text>
-                </View>
               </View>
 
-              <View style={styles.priceContainerRight}>
-                <View style={styles.perWeekRow}>
+              <View style={styles.packGridBody}>
+                <View style={styles.priceRow}>
                   <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
                     $4.99
                   </Text>
+                  <Text
+                    style={[
+                      styles.periodText,
+                      {
+                        color:
+                          selectedPack === 'pack_starter'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    /∞
+                  </Text>
                 </View>
-                <Text style={[styles.billedFullAmount, { color: isDark ? '#71717a' : '#9ca3af' }]}>
-                  $0.16 / credit
+
+                <Text
+                  style={[
+                    styles.subRateText,
+                    { color: isDark ? '#71717a' : '#9ca3af' },
+                  ]}
+                >
+                  30 credits
                 </Text>
               </View>
             </View>
@@ -174,21 +194,24 @@ export function CreditPackSheet({
           <Pressable
             onPress={() => setSelectedPack('pack_pro')}
             style={[
-              styles.planCard,
+              styles.packGridCard,
               {
                 backgroundColor: isDark ? '#18181b' : '#ffffff',
                 borderColor: selectedPack === 'pack_pro' ? primaryColor : isDark ? '#27272a' : '#e5e7eb',
-                borderWidth: selectedPack === 'pack_pro' ? 2.5 : 1.5,
+                borderWidth: selectedPack === 'pack_pro' ? 2.5 : 1,
               },
             ]}
           >
-            {/* 3X VALUE! Ribbon */}
-            <View style={[styles.ribbonBadge, { backgroundColor: primaryColor }]}>
-              <Text style={styles.ribbonBadgeText}>3X VALUE!</Text>
+            {/* Floating Top Badge: 3X VALUE (like SAVE 92%) */}
+            <View style={[styles.saveBadge, { backgroundColor: primaryColor }]}>
+              <Text style={styles.saveBadgeText}>3X VALUE</Text>
             </View>
 
-            <View style={styles.planCardTopRow}>
-              <View style={styles.planRadioRow}>
+            <View style={styles.packGridInner}>
+              <View style={styles.packGridHeader}>
+                <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827' }]}>
+                  Pro Pack
+                </Text>
                 <View
                   style={[
                     styles.radioCircle,
@@ -199,29 +222,39 @@ export function CreditPackSheet({
                     <View style={[styles.radioDot, { backgroundColor: primaryColor }]} />
                   )}
                 </View>
-                <View>
-                  <Text style={[styles.planName, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    Pro Pack
-                  </Text>
-                  <View style={styles.strikePriceRow}>
-                    <Text style={[styles.strikeThroughPrice, { color: isDark ? '#71717a' : '#9ca3af' }]}>
-                      $14.99
-                    </Text>
-                    <Text style={[styles.originalPriceText, { color: isDark ? '#e4e4e7' : '#18181b' }]}>
-                      90 Credits
-                    </Text>
-                  </View>
-                </View>
               </View>
 
-              <View style={styles.priceContainerRight}>
-                <View style={styles.perWeekRow}>
+              <View style={styles.packGridBody}>
+                <View style={styles.priceRow}>
                   <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
                     $9.99
                   </Text>
+                  <Text
+                    style={[
+                      styles.periodText,
+                      {
+                        color:
+                          selectedPack === 'pack_pro'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    /∞
+                  </Text>
                 </View>
-                <Text style={[styles.billedFullAmount, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-                  $0.11 / credit
+
+                <Text
+                  style={[
+                    styles.subRateText,
+                    { color: isDark ? '#71717a' : '#9ca3af' },
+                  ]}
+                >
+                  90 credits
                 </Text>
               </View>
             </View>
@@ -229,7 +262,7 @@ export function CreditPackSheet({
         </View>
 
         {/* CTA Button placed identical to Paywall */}
-        <View style={styles.inlineCtaWrapper}>
+        <View style={styles.bottomArea}>
           <Pressable
             onPress={handleContinue}
             disabled={isPurchasing}
@@ -242,21 +275,15 @@ export function CreditPackSheet({
             {isPurchasing ? (
               <ActivityIndicator size="small" color="#ffffff" />
             ) : (
-              <>
-                <Sparkles size={17} color="#ffffff" strokeWidth={2.5} />
-                <Text style={styles.ctaButtonText}>
-                  Continue with {selectedPack === 'pack_pro' ? '$9.99' : '$4.99'}
-                </Text>
-              </>
+              <Text style={styles.ctaButtonText}>
+                {selectedPack === 'pack_pro' ? 'Continue with Pro Pack' : 'Continue with Starter Pack'}
+              </Text>
             )}
           </Pressable>
-        </View>
 
-        {/* Trust Badge */}
-        <View style={styles.trustBadgesRow}>
-          <ShieldCheck size={14} color={primaryColor} />
+          {/* Trust Notice Text (Clean, no dot in between, same font size & spacing as paywall footer) */}
           <Text style={[styles.trustText, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-            One-time purchase • Credits stay in your wallet forever
+            One-time purchase. Credit stays in your wallet forever.
           </Text>
         </View>
       </View>
@@ -291,67 +318,115 @@ const styles = StyleSheet.create({
     paddingHorizontal: H_PAD,
     paddingTop: 8,
     paddingBottom: 24,
-    gap: 12,
+    gap: 10,
   },
   sheetTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
     letterSpacing: -0.4,
+    marginBottom: -6,
   },
   sheetTitleLight: { color: '#111827' },
   sheetTitleDark: { color: '#ffffff' },
   sheetSubtitle: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 13.5,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
-    marginBottom: 4,
     paddingHorizontal: 8,
   },
   sheetSubtitleLight: { color: '#6b7280' },
   sheetSubtitleDark: { color: '#a1a1aa' },
 
-  plansContainer: {
-    width: '100%',
+  packsGridRow: {
+    flexDirection: 'row',
     gap: 12,
-    marginVertical: 4,
+    marginVertical: 0,
+    marginTop: 7,
   },
-  planCard: {
+  packGridCard: {
+    flex: 1,
     borderRadius: 20,
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
     position: 'relative',
-    overflow: 'hidden',
+    minHeight: 120,
+    justifyContent: 'space-between',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  ribbonBadge: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderBottomLeftRadius: 12,
+  packGridInner: {
+    width: '100%',
+    flex: 1,
+    justifyContent: 'space-between',
   },
-  ribbonBadgeText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-  },
-  planCardTopRow: {
+  packGridHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 10,
   },
-  planRadioRow: {
+  packGridBody: {
+    justifyContent: 'flex-end',
+  },
+  saveBadge: {
+    position: 'absolute',
+    top: -13,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    zIndex: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  saveBadgeText: {
+    color: '#ffffff',
+    fontSize: 11.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  popularBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: 999,
+  },
+  popularBadgeText: {
+    color: '#ffffff',
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  packName: {
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  priceRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
+    alignItems: 'baseline',
+  },
+  periodText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  subRateText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  packNotice: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 3,
   },
   radioCircle: {
     width: 22,
@@ -361,56 +436,23 @@ const styles = StyleSheet.create({
     borderColor: '#9ca3af',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 0,
   },
   radioDot: {
     width: 12,
     height: 12,
     borderRadius: 6,
-  },
-  planName: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  planBilledNotice: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  strikePriceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 3,
-  },
-  strikeThroughPrice: {
-    fontSize: 12,
-    fontWeight: '600',
-    textDecorationLine: 'line-through',
-  },
-  originalPriceText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  priceContainerRight: {
-    alignItems: 'flex-end',
-  },
-  perWeekRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 3,
+    alignSelf: 'center',
   },
   priceBig: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
-  billedFullAmount: {
-    fontSize: 11,
-    marginTop: 2,
-  },
 
-  inlineCtaWrapper: {
+  bottomArea: {
     width: '100%',
-    marginTop: 6,
+    marginTop: 4,
   },
   ctaButton: {
     width: '100%',
@@ -425,6 +467,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 8,
     elevation: 3,
+    marginBottom: 8,
   },
   ctaButtonText: {
     color: '#ffffff',
@@ -432,15 +475,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.2,
   },
-  trustBadgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
   trustText: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '500',
+    textAlign: 'center',
+    letterSpacing: -0.1,
   },
 });

@@ -14,7 +14,7 @@ import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
-import { X, Check } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { Colors } from '@/constants/theme';
@@ -46,8 +46,8 @@ const HOME_STYLE_PHOTOS = [
 
 // ── Single Scrolling Column Component ─────────────────────────────────────────
 // Wider cards & tighter gaps so cards bleed into screen edges extensively
-const CARD_WIDTH = SCREEN_WIDTH * 0.28;
-const CARD_HEIGHT = CARD_WIDTH * 1.55;
+const CARD_WIDTH = SCREEN_WIDTH * 0.48;
+const CARD_HEIGHT = CARD_WIDTH * 1.45;
 const CARD_GAP = 12;
 
 function MarqueeColumn({
@@ -133,11 +133,12 @@ function SlantedMarqueeWall({
     ];
   }, [userPhotos]);
 
-  const col1 = useMemo(() => allImages.filter((_, i) => i % 5 === 0), [allImages]);
-  const col2 = useMemo(() => allImages.filter((_, i) => i % 5 === 1), [allImages]);
-  const col3 = useMemo(() => allImages.filter((_, i) => i % 5 === 2), [allImages]);
-  const col4 = useMemo(() => allImages.filter((_, i) => i % 5 === 3), [allImages]);
-  const col5 = useMemo(() => allImages.filter((_, i) => i % 5 === 4), [allImages]);
+  const col1 = useMemo(() => allImages.filter((_, i) => i % 6 === 0), [allImages]);
+  const col2 = useMemo(() => allImages.filter((_, i) => i % 6 === 1), [allImages]);
+  const col3 = useMemo(() => allImages.filter((_, i) => i % 6 === 2), [allImages]);
+  const col4 = useMemo(() => allImages.filter((_, i) => i % 6 === 3), [allImages]);
+  const col5 = useMemo(() => allImages.filter((_, i) => i % 6 === 4), [allImages]);
+  const col6 = useMemo(() => allImages.filter((_, i) => i % 6 === 5), [allImages]);
 
   return (
     <View style={styles.slantedWallContainer} pointerEvents="none">
@@ -147,6 +148,7 @@ function SlantedMarqueeWall({
         <MarqueeColumn images={col3} direction="up" duration={20000} />
         <MarqueeColumn images={col4} direction="down" duration={25000} />
         <MarqueeColumn images={col5} direction="up" duration={21000} />
+        <MarqueeColumn images={col6} direction="down" duration={24000} />
       </View>
     </View>
   );
@@ -230,12 +232,6 @@ export default function PaywallScreen() {
     }
   };
 
-  const benefits = [
-    'Unlock all Glamly makeup styles',
-    'Ultra HD export with zero watermark',
-    'Priority fast-track AI generation',
-  ];
-
   return (
     <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
       {/* ── Layer 1: Full screen marquee wall — independent, fills entire screen ── */}
@@ -262,28 +258,38 @@ export default function PaywallScreen() {
             bottom: 0,
             left: 0,
             right: 0,
-            backgroundColor: isDark ? '#18181b' : '#ffffff',
+            backgroundColor: isDark ? '#121212' : '#f8fafc',
           },
         ]}
       >
-        <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 8 }]}>
+        {/* ── Main Title ── */}
+        <Text
+          style={[
+            styles.mainTitle,
+            { color: isDark ? '#ffffff' : '#111827' },
+          ]}
+        >
+          Unlock Full Access
+        </Text>
+
         {/* ── Header: 3 Overlapping Avatars + Social Proof Title ── */}
         <View style={styles.socialHeaderRow}>
           <View style={styles.avatarStack}>
             <Image
-              source={require('@/assets/images/avatar2.webp')}
-              style={[
-                styles.avatarCircle,
-                styles.avatarFirst,
-                { borderColor: isDark ? '#18181b' : '#ffffff' },
-              ]}
-            />
-            <Image
               source={require('@/assets/images/avatar1.webp')}
               style={[
                 styles.avatarCircle,
+                styles.avatarFirst,
+                { borderColor: isDark ? '#121212' : '#f8fafc' },
+              ]}
+            />
+            <Image
+              source={require('@/assets/images/avatar2.webp')}
+              style={[
+                styles.avatarCircle,
                 styles.avatarSecond,
-                { borderColor: isDark ? '#18181b' : '#ffffff' },
+                { borderColor: isDark ? '#121212' : '#f8fafc' },
               ]}
             />
             <Image
@@ -291,7 +297,7 @@ export default function PaywallScreen() {
               style={[
                 styles.avatarCircle,
                 styles.avatarThird,
-                { borderColor: isDark ? '#18181b' : '#ffffff' },
+                { borderColor: isDark ? '#121212' : '#f8fafc' },
               ]}
             />
           </View>
@@ -301,27 +307,8 @@ export default function PaywallScreen() {
               { color: isDark ? '#ffffff' : '#111827' },
             ]}
           >
-            Join 40,000+ already got their makeup style
+            Loved by 40,000+ beauty lovers
           </Text>
-        </View>
-
-        {/* ── 3 Key Benefits (Clean Single-Line, No Subtitles) ── */}
-        <View style={styles.benefitsList}>
-          {benefits.map((benefit, idx) => (
-            <View key={idx} style={styles.benefitRow}>
-              <View style={[styles.checkCircle, { backgroundColor: PRIMARY_COLOR }]}>
-                <Check size={13} color="#ffffff" strokeWidth={3} />
-              </View>
-              <Text
-                style={[
-                  styles.benefitText,
-                  { color: isDark ? '#f4f4f5' : '#1f2937' },
-                ]}
-              >
-                {benefit}
-              </Text>
-            </View>
-          ))}
         </View>
 
         {/* ── Side-by-Side Plans Row ── */}
@@ -344,9 +331,9 @@ export default function PaywallScreen() {
                   selectedPlan === 'weekly'
                     ? PRIMARY_COLOR
                     : isDark
-                    ? '#3f3f46'
-                    : 'rgba(0, 0, 0, 0.08)',
-                borderWidth: selectedPlan === 'weekly' ? 2 : 1,
+                    ? '#27272a'
+                    : '#e5e7eb',
+                borderWidth: selectedPlan === 'weekly' ? 2.5 : 1,
               },
             ]}
           >
@@ -363,26 +350,53 @@ export default function PaywallScreen() {
                 <View
                   style={[
                     styles.radioCircle,
-                    selectedPlan === 'weekly' && {
-                      backgroundColor: PRIMARY_COLOR,
-                      borderColor: PRIMARY_COLOR,
-                    },
+                    selectedPlan === 'weekly' && { borderColor: PRIMARY_COLOR },
                   ]}
                 >
                   {selectedPlan === 'weekly' && (
-                    <Check size={11} color="#ffffff" strokeWidth={3.5} />
+                    <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
                   )}
                 </View>
               </View>
 
-              <Text
-                style={[
-                  styles.planPriceText,
-                  { color: isDark ? '#d4d4d8' : '#374151' },
-                ]}
-              >
-                $6.99/week
-              </Text>
+              <View style={styles.planBody}>
+                <View style={styles.priceRow}>
+                  <Text
+                    style={[
+                      styles.bigPrice,
+                      { color: isDark ? '#ffffff' : '#111827' },
+                    ]}
+                  >
+                    $6.99
+                  </Text>
+                  <Text
+                    style={[
+                      styles.periodText,
+                      {
+                        color:
+                          selectedPlan === 'weekly'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    /week
+                  </Text>
+                </View>
+
+                <Text
+                  style={[
+                    styles.subRateText,
+                    { color: isDark ? '#71717a' : '#9ca3af' },
+                  ]}
+                >
+                  Standard rate
+                </Text>
+              </View>
             </View>
           </Pressable>
 
@@ -404,9 +418,9 @@ export default function PaywallScreen() {
                   selectedPlan === 'yearly'
                     ? PRIMARY_COLOR
                     : isDark
-                    ? '#3f3f46'
-                    : 'rgba(0, 0, 0, 0.08)',
-                borderWidth: selectedPlan === 'yearly' ? 2 : 1,
+                    ? '#27272a'
+                    : '#e5e7eb',
+                borderWidth: selectedPlan === 'yearly' ? 2.5 : 1,
               },
             ]}
           >
@@ -433,26 +447,89 @@ export default function PaywallScreen() {
                 <View
                   style={[
                     styles.radioCircle,
-                    selectedPlan === 'yearly' && {
-                      backgroundColor: PRIMARY_COLOR,
-                      borderColor: PRIMARY_COLOR,
-                    },
+                    selectedPlan === 'yearly' && { borderColor: PRIMARY_COLOR },
                   ]}
                 >
                   {selectedPlan === 'yearly' && (
-                    <Check size={11} color="#ffffff" strokeWidth={3.5} />
+                    <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
                   )}
                 </View>
               </View>
 
-              <Text
-                style={[
-                  styles.planPriceText,
-                  { color: isDark ? '#d4d4d8' : '#374151' },
-                ]}
-              >
-                $29.99/year
-              </Text>
+              <View style={styles.planBody}>
+                <View style={styles.priceRow}>
+                  <Text
+                    style={[
+                      styles.bigPrice,
+                      { color: isDark ? '#ffffff' : '#111827' },
+                    ]}
+                  >
+                    $0.57
+                  </Text>
+                  <Text
+                    style={[
+                      styles.periodText,
+                      {
+                        color:
+                          selectedPlan === 'yearly'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    {' '}/week
+                  </Text>
+                </View>
+
+                <View style={styles.strikethroughPriceRow}>
+                  <Text
+                    style={[
+                      styles.strikethroughPrice,
+                      { color: isDark ? '#71717a' : '#9ca3af' },
+                    ]}
+                  >
+                    $363
+                  </Text>
+                  <Text
+                    style={[
+                      styles.yearlySubPrice,
+                      {
+                        color:
+                          selectedPlan === 'yearly'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    $29.99
+                  </Text>
+                  <Text
+                    style={[
+                      styles.periodTextSmall,
+                      {
+                        color:
+                          selectedPlan === 'yearly'
+                            ? isDark
+                              ? '#ffffff'
+                              : '#111827'
+                            : isDark
+                            ? '#71717a'
+                            : '#9ca3af',
+                      },
+                    ]}
+                  >
+                    /year
+                  </Text>
+                </View>
+              </View>
             </View>
           </Pressable>
         </View>
@@ -501,7 +578,7 @@ const styles = StyleSheet.create({
   tiltedRotatedWrapper: {
     flexDirection: 'row',
     gap: CARD_GAP,
-    width: SCREEN_WIDTH * 2,
+    width: SCREEN_WIDTH * 3.4,
     height: SCREEN_HEIGHT * 4.2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -517,7 +594,7 @@ const styles = StyleSheet.create({
   tiltedCard: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: 14,
+    borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1.5,
@@ -558,10 +635,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 24,
   },
+  mainTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
   socialHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 14,
     gap: 12,
   },
   avatarStack: {
@@ -591,48 +675,26 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   socialHeaderText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
     flex: 1,
     lineHeight: 19,
   },
-  benefitsList: {
-    gap: 14,
-    marginBottom: 22,
-  },
-  benefitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  checkCircle: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  benefitText: {
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: -0.1,
-    flex: 1,
-  },
   plansRow: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 20,
+    gap: 14,
+    marginBottom: 10,
   },
   planCard: {
     flex: 1,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingTop: 16,
-    paddingBottom: 14,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
     position: 'relative',
-    minHeight: 78,
-    justifyContent: 'center',
+    minHeight: 134,
+    justifyContent: 'space-between',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
@@ -641,45 +703,95 @@ const styles = StyleSheet.create({
   },
   saveBadge: {
     position: 'absolute',
-    top: -10,
+    top: -13,
     alignSelf: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 2.5,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
     zIndex: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
   },
   saveBadgeText: {
     color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 11.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
   },
   planCardInner: {
     width: '100%',
+    flex: 1,
+    justifyContent: 'space-between',
   },
   planHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 4,
+  },
+  planBody: {
+    justifyContent: 'flex-end',
   },
   planTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
   radioCircle: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
     borderColor: '#9ca3af',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 0,
   },
-  planPriceText: {
+  radioDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    alignSelf: 'center',
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  bigPrice: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  periodText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+  },
+  periodTextSmall: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  subRateText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  strikethroughPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+    marginTop: 4,
+  },
+  strikethroughPrice: {
     fontSize: 13,
     fontWeight: '600',
+    textDecorationLine: 'line-through',
+  },
+  yearlySubPrice: {
+    fontSize: 13.5,
+    fontWeight: '700',
   },
   ctaButton: {
     width: '100%',
@@ -692,7 +804,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   ctaButtonText: {
     color: '#ffffff',
@@ -702,7 +814,7 @@ const styles = StyleSheet.create({
   },
   cancelNoticeText: {
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
     letterSpacing: -0.1,
   },

@@ -27,6 +27,7 @@ import { useScanStore } from '@/store/scanStore';
 import { useThemeStore } from '@/store/themeStore';
 import { Colors } from '@/constants/theme';
 import { useSuperwall } from 'expo-superwall';
+import { CreditPackSheet } from '@/components/CreditPackSheet';
 
 export default function CreditsScreen() {
   const insets = useSafeAreaInsets();
@@ -34,6 +35,8 @@ export default function CreditsScreen() {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const PRIMARY_COLOR = isDark ? Colors.dark.primary : Colors.light.primary;
+
+  const [showCreditSheet, setShowCreditSheet] = useState(false);
 
   const toggleTheme = () => {
     useThemeStore.getState().setColorScheme(isDark ? 'light' : 'dark');
@@ -199,6 +202,21 @@ export default function CreditsScreen() {
         </View>
 
         <View style={styles.rightNavActions}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setShowCreditSheet(true)}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 8,
+              backgroundColor: PRIMARY_COLOR,
+              marginRight: 6,
+            }}
+          >
+            <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '700' }}>
+              Test Sheet
+            </Text>
+          </TouchableOpacity>
           <Pressable
             onPress={toggleTheme}
             style={[styles.themeBtn, isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight]}
@@ -350,32 +368,56 @@ export default function CreditsScreen() {
                 },
               ]}
             >
-              <View style={styles.packGridHeader}>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    selectedPack === 'pack_starter' && { borderColor: PRIMARY_COLOR },
-                  ]}
-                >
-                  {selectedPack === 'pack_starter' && (
-                    <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
-                  )}
+              <View style={styles.packGridInner}>
+                <View style={styles.packGridHeader}>
+                  <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827' }]}>
+                    Starter Pack
+                  </Text>
+                  <View
+                    style={[
+                      styles.radioCircle,
+                      selectedPack === 'pack_starter' && { borderColor: PRIMARY_COLOR },
+                    ]}
+                  >
+                    {selectedPack === 'pack_starter' && (
+                      <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
+                    )}
+                  </View>
                 </View>
-                <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
-                  $4.99
-                </Text>
-              </View>
 
-              <View style={styles.packGridBody}>
-                <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827' }]}>
-                  Starter Pack
-                </Text>
-                <Text style={[styles.packNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                  30 Credits
-                </Text>
-                <Text style={[styles.priceSub, { color: isDark ? '#71717a' : '#9ca3af', marginTop: 4 }]}>
-                  $0.16 / credit
-                </Text>
+                <View style={styles.packGridBody}>
+                  <View style={styles.priceRow}>
+                    <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
+                      $4.99
+                    </Text>
+                    <Text
+                      style={[
+                        styles.periodText,
+                        {
+                          color:
+                            selectedPack === 'pack_starter'
+                              ? isDark
+                                ? '#ffffff'
+                                : '#111827'
+                              : isDark
+                              ? '#71717a'
+                              : '#9ca3af',
+                        },
+                      ]}
+                    >
+                      /∞
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.subRateText,
+                      { color: isDark ? '#71717a' : '#9ca3af' },
+                    ]}
+                  >
+                    30 credits
+                  </Text>
+                </View>
               </View>
             </Pressable>
 
@@ -391,35 +433,61 @@ export default function CreditsScreen() {
                 },
               ]}
             >
-              <View style={styles.packGridHeader}>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    selectedPack === 'pack_pro' && { borderColor: PRIMARY_COLOR },
-                  ]}
-                >
-                  {selectedPack === 'pack_pro' && (
-                    <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
-                  )}
-                </View>
-                <View style={[styles.popularBadge, { backgroundColor: PRIMARY_COLOR }]}>
-                  <Text style={styles.popularBadgeText}>3X VALUE</Text>
-                </View>
+              {/* Floating Top Badge: 3X VALUE (like SAVE 92%) */}
+              <View style={[styles.saveBadge, { backgroundColor: PRIMARY_COLOR }]}>
+                <Text style={styles.saveBadgeText}>3X VALUE</Text>
               </View>
 
-              <View style={styles.packGridBody}>
-                <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827', marginTop: 2 }]}>
-                  $9.99
-                </Text>
-                <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827', marginTop: 2 }]}>
-                  Pro Pack
-                </Text>
-                <Text style={[styles.packNotice, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
-                  90 Credits • Best Value
-                </Text>
-                <Text style={[styles.priceSub, { color: isDark ? '#71717a' : '#9ca3af', marginTop: 4 }]}>
-                  $0.11 / credit
-                </Text>
+              <View style={styles.packGridInner}>
+                <View style={styles.packGridHeader}>
+                  <Text style={[styles.packName, { color: isDark ? '#ffffff' : '#111827' }]}>
+                    Pro Pack
+                  </Text>
+                  <View
+                    style={[
+                      styles.radioCircle,
+                      selectedPack === 'pack_pro' && { borderColor: PRIMARY_COLOR },
+                    ]}
+                  >
+                    {selectedPack === 'pack_pro' && (
+                      <View style={[styles.radioDot, { backgroundColor: PRIMARY_COLOR }]} />
+                    )}
+                  </View>
+                </View>
+
+                <View style={styles.packGridBody}>
+                  <View style={styles.priceRow}>
+                    <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
+                      $9.99
+                    </Text>
+                    <Text
+                      style={[
+                        styles.periodText,
+                        {
+                          color:
+                            selectedPack === 'pack_pro'
+                              ? isDark
+                                ? '#ffffff'
+                                : '#111827'
+                              : isDark
+                              ? '#71717a'
+                              : '#9ca3af',
+                        },
+                      ]}
+                    >
+                      /∞
+                    </Text>
+                  </View>
+
+                  <Text
+                    style={[
+                      styles.subRateText,
+                      { color: isDark ? '#71717a' : '#9ca3af' },
+                    ]}
+                  >
+                    90 credits
+                  </Text>
+                </View>
               </View>
             </Pressable>
           </View>
@@ -563,8 +631,6 @@ export default function CreditsScreen() {
           style={[
             styles.floatingBarContainer,
             {
-              backgroundColor: isDark ? 'rgba(18, 18, 18, 0.96)' : 'rgba(255, 255, 255, 0.96)',
-              borderTopColor: isDark ? '#27272a' : '#e5e7eb',
               paddingBottom: Math.max(insets.bottom + 10, 18),
             },
           ]}
@@ -578,13 +644,24 @@ export default function CreditsScreen() {
               { backgroundColor: PRIMARY_COLOR, opacity: isPurchasing ? 0.75 : 1 },
             ]}
           >
-            <Sparkles size={18} color="#ffffff" />
             <Text style={styles.floatingBuyBtnText}>
-              {isPurchasing ? 'Processing...' : 'Buy Credits Now'}
+              {isPurchasing
+                ? 'Processing...'
+                : selectedPack === 'pack_pro'
+                ? 'Continue with Pro Pack'
+                : 'Continue with Starter Pack'}
             </Text>
           </TouchableOpacity>
         </View>
       )}
+
+      {/* ── Temporary Credit Pack Sheet Test Modal ── */}
+      <CreditPackSheet
+        visible={showCreditSheet}
+        isDark={isDark}
+        primaryColor={PRIMARY_COLOR}
+        onClose={() => setShowCreditSheet(false)}
+      />
     </View>
   );
 }
@@ -794,8 +871,16 @@ const styles = StyleSheet.create({
   packGridCard: {
     flex: 1,
     borderRadius: 20,
-    padding: 16,
-    minHeight: 140,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 16,
+    position: 'relative',
+    minHeight: 120,
+    justifyContent: 'space-between',
+  },
+  packGridInner: {
+    width: '100%',
+    flex: 1,
     justifyContent: 'space-between',
   },
   packGridHeader: {
@@ -805,7 +890,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   packGridBody: {
-    flex: 1,
     justifyContent: 'flex-end',
   },
   packCardElevatedLight: {
@@ -825,41 +909,79 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   radioCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
     borderColor: '#9ca3af',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 0,
   },
   radioDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    alignSelf: 'center',
   },
   packName: {
-    fontSize: 15,
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  periodText: {
+    fontSize: 14.5,
     fontWeight: '700',
   },
+  subRateText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  saveBadge: {
+    position: 'absolute',
+    top: -13,
+    alignSelf: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    zIndex: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  saveBadgeText: {
+    color: '#ffffff',
+    fontSize: 11.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
   popularBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 3.5,
+    borderRadius: 999,
   },
   popularBadgeText: {
     color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+    fontSize: 10.5,
+    fontWeight: '900',
+    letterSpacing: 0.6,
   },
   packNotice: {
     fontSize: 12,
-    marginTop: 2,
+    fontWeight: '600',
+    marginTop: 3,
   },
   priceBig: {
-    fontSize: 17,
+    fontSize: 26,
     fontWeight: '800',
+    letterSpacing: -0.5,
   },
   priceSub: {
     fontSize: 11,
@@ -871,13 +993,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    elevation: 12,
+    backgroundColor: 'transparent',
+    borderTopWidth: 0,
     zIndex: 99,
   },
   floatingBuyBtn: {
