@@ -271,7 +271,7 @@ export default function PaywallScreen() {
         <View style={styles.socialHeaderRow}>
           <View style={styles.avatarStack}>
             <Image
-              source={require('@/assets/images/girl_happy.png')}
+              source={require('@/assets/images/avatar1.webp')}
               style={[
                 styles.avatarCircle,
                 styles.avatarFirst,
@@ -279,7 +279,7 @@ export default function PaywallScreen() {
               ]}
             />
             <Image
-              source={require('@/assets/images/girl_mirror.png')}
+              source={require('@/assets/images/avatar2.webp')}
               style={[
                 styles.avatarCircle,
                 styles.avatarSecond,
@@ -287,7 +287,7 @@ export default function PaywallScreen() {
               ]}
             />
             <Image
-              source={require('@/assets/images/girl_scrolling.png')}
+              source={require('@/assets/images/avatar3.webp')}
               style={[
                 styles.avatarCircle,
                 styles.avatarThird,
