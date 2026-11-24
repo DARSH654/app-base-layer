@@ -46,8 +46,8 @@ const HOME_STYLE_PHOTOS = [
 
 // ── Single Scrolling Column Component ─────────────────────────────────────────
 // Wider cards & tighter gaps so cards bleed into screen edges extensively
-const CARD_WIDTH = SCREEN_WIDTH * 0.48;
-const CARD_HEIGHT = CARD_WIDTH * 1.45;
+const CARD_WIDTH = SCREEN_WIDTH * 0.28;
+const CARD_HEIGHT = CARD_WIDTH * 1.55;
 const CARD_GAP = 12;
 
 function MarqueeColumn({
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   tiltedRotatedWrapper: {
     flexDirection: 'row',
     gap: CARD_GAP,
-    width: SCREEN_WIDTH * 2.8,
+    width: SCREEN_WIDTH * 2,
     height: SCREEN_HEIGHT * 4.2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
   tiltedCard: {
     width: CARD_WIDTH,
     height: CARD_HEIGHT,
-    borderRadius: 20,
+    borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1.5,
