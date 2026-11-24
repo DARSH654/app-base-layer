@@ -237,9 +237,11 @@ export default function PaywallScreen() {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
-      {/* ── Background: 4-Column Tilted Diagonally Moving Marquee Wall ── */}
-      <SlantedMarqueeWall userPhotos={userPhotos} />
+    <View style={styles.container}>
+      {/* ── Layer 1: Full screen marquee wall — independent, fills entire screen ── */}
+      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: PRIMARY_COLOR }]}>
+        <SlantedMarqueeWall userPhotos={userPhotos} />
+      </View>
 
       {/* ── Top-Right Close 'X' Button (Clean, no background circle) ── */}
       <TouchableOpacity
@@ -251,14 +253,17 @@ export default function PaywallScreen() {
         <X size={24} color="#ffffff" strokeWidth={2.5} />
       </TouchableOpacity>
 
-      {/* ── Top Backdrop Area (No dismiss on clicking outside sheet) ── */}
-      <View style={styles.topBackdrop} />
-
-      {/* ── Sheet surface — baked into the page, no separate component ── */}
+      {/* ── Layer 2: Sheet — absolutely positioned sibling of Layer 1, NOT a child ── */}
       <View
         style={[
           styles.sheetContainer,
-          { backgroundColor: isDark ? '#18181b' : '#ffffff' },
+          {
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            backgroundColor: isDark ? '#18181b' : '#ffffff',
+          },
         ]}
       >
         <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 16 }]}>
@@ -485,8 +490,7 @@ export default function PaywallScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'flex-end',
-    overflow: 'hidden',
+    backgroundColor: 'transparent',
   },
   slantedWallContainer: {
     ...StyleSheet.absoluteFillObject,
@@ -530,10 +534,6 @@ const styles = StyleSheet.create({
   cardGlossOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.04)',
-  },
-  topBackdrop: {
-    flex: 1,
-    width: '100%',
   },
   closeBtn: {
     position: 'absolute',
