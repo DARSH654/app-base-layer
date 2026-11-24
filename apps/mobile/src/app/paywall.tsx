@@ -271,7 +271,7 @@ export default function PaywallScreen() {
         <View style={styles.socialHeaderRow}>
           <View style={styles.avatarStack}>
             <Image
-              source={require('@/assets/images/avatar1.webp')}
+              source={require('@/assets/images/avatar2.webp')}
               style={[
                 styles.avatarCircle,
                 styles.avatarFirst,
@@ -279,7 +279,7 @@ export default function PaywallScreen() {
               ]}
             />
             <Image
-              source={require('@/assets/images/avatar2.webp')}
+              source={require('@/assets/images/avatar1.webp')}
               style={[
                 styles.avatarCircle,
                 styles.avatarSecond,
