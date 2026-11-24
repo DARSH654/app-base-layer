@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,6 +7,8 @@ import {
   Alert,
   Image,
   Dimensions,
+  Animated,
+  Easing,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,7 +20,137 @@ import { useScanStore } from '@/store/scanStore';
 import { Colors } from '@/constants/theme';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+// ── Default Styles from Home Screen ───────────────────────────────────────────
+const HOME_STYLE_PHOTOS = [
+  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1512361436605-a484bdb34b5f?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1491349174775-aaaefdd81942?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1468971050039-be99497410af?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1573461160327-9f4a5ba57a24?auto=format&fit=crop&w=600&q=80',
+];
+
+// ── Single Scrolling Column Component ─────────────────────────────────────────
+// Wider cards & tighter gaps so cards bleed into screen edges extensively
+const CARD_WIDTH = SCREEN_WIDTH * 0.48;
+const CARD_HEIGHT = CARD_WIDTH * 1.45;
+const CARD_GAP = 12;
+
+function MarqueeColumn({
+  images,
+  direction = 'up',
+  duration = 24000,
+}: {
+  images: string[];
+  direction?: 'up' | 'down';
+  duration?: number;
+}) {
+  const animatedValue = useRef(new Animated.Value(0)).current;
+
+  // Total height of one loop sequence
+  const singleLoopHeight = images.length * (CARD_HEIGHT + CARD_GAP);
+
+  useEffect(() => {
+    animatedValue.setValue(0);
+    const anim = Animated.loop(
+      Animated.timing(animatedValue, {
+        toValue: 1,
+        duration,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    anim.start();
+
+    return () => anim.stop();
+  }, [duration, singleLoopHeight]);
+
+  const translateY = animatedValue.interpolate({
+    inputRange: [0, 1],
+    outputRange:
+      direction === 'up'
+        ? [0, -singleLoopHeight]
+        : [-singleLoopHeight, 0],
+  });
+
+  // Quadruple items to guarantee the column is never empty at extreme tilts
+  const quadrupledImages = useMemo(() => [...images, ...images, ...images, ...images], [images]);
+
+  return (
+    <View style={styles.columnWrapper}>
+      <Animated.View
+        style={[
+          styles.columnTrack,
+          {
+            transform: [{ translateY }],
+          },
+        ]}
+      >
+        {quadrupledImages.map((uri, index) => (
+          <View key={`${uri}-${index}`} style={styles.tiltedCard}>
+            <Image
+              source={{ uri }}
+              style={styles.tiltedCardImage}
+              resizeMode="cover"
+            />
+            {/* Subtle gloss overlay */}
+            <View style={styles.cardGlossOverlay} />
+          </View>
+        ))}
+      </Animated.View>
+    </View>
+  );
+}
+
+// ── 5-Column Wide Tilted Diagonally Moving Marquee Wall ───────────────────────
+// Cards bleed continuously behind the sheet corners so zero purple wedges appear
+function SlantedMarqueeWall({
+  userPhotos,
+}: {
+  userPhotos: string[];
+}) {
+  const allImages = useMemo(() => {
+    return [
+      ...userPhotos,
+      ...HOME_STYLE_PHOTOS,
+      ...HOME_STYLE_PHOTOS,
+      ...HOME_STYLE_PHOTOS,
+      ...HOME_STYLE_PHOTOS,
+    ];
+  }, [userPhotos]);
+
+  const col1 = useMemo(() => allImages.filter((_, i) => i % 5 === 0), [allImages]);
+  const col2 = useMemo(() => allImages.filter((_, i) => i % 5 === 1), [allImages]);
+  const col3 = useMemo(() => allImages.filter((_, i) => i % 5 === 2), [allImages]);
+  const col4 = useMemo(() => allImages.filter((_, i) => i % 5 === 3), [allImages]);
+  const col5 = useMemo(() => allImages.filter((_, i) => i % 5 === 4), [allImages]);
+
+  return (
+    <View style={styles.slantedWallContainer} pointerEvents="none">
+      <View style={styles.tiltedRotatedWrapper}>
+        <MarqueeColumn images={col1} direction="up" duration={22000} />
+        <MarqueeColumn images={col2} direction="down" duration={26000} />
+        <MarqueeColumn images={col3} direction="up" duration={20000} />
+        <MarqueeColumn images={col4} direction="down" duration={25000} />
+        <MarqueeColumn images={col5} direction="up" duration={21000} />
+      </View>
+    </View>
+  );
+}
 
 export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
@@ -34,6 +166,25 @@ export default function PaywallScreen() {
   const isProcessingRef = useRef(false);
 
   const setIsPro = useScanStore((s) => s.setIsPro);
+
+  // User photos from scanStore
+  const savedPhotos = useScanStore((s) => s.savedPhotos);
+  const selectedPhotoForHome = useScanStore((s) => s.selectedPhotoForHome);
+  const imageUri = useScanStore((s) => s.imageUri);
+  const generatedPhotoUri = useScanStore((s) => s.generatedPhotoUri);
+
+  const userPhotos = useMemo(() => {
+    const list: string[] = [];
+    if (selectedPhotoForHome) list.push(selectedPhotoForHome);
+    if (generatedPhotoUri && !list.includes(generatedPhotoUri)) list.push(generatedPhotoUri);
+    if (imageUri && !list.includes(imageUri)) list.push(imageUri);
+    savedPhotos.forEach((p) => {
+      if (p.uri && !list.includes(p.uri)) {
+        list.push(p.uri);
+      }
+    });
+    return list;
+  }, [selectedPhotoForHome, generatedPhotoUri, imageUri, savedPhotos]);
 
   const handleClose = () => {
     if (!isProcessing) {
@@ -86,29 +237,31 @@ export default function PaywallScreen() {
   ];
 
   return (
-    <View style={styles.container}>
-      {/* ── Top Backdrop Area (Dismissable) ── */}
-      <Pressable style={styles.topBackdrop} onPress={handleClose}>
-        {/* Subtle Close 'X' Button on Top Right */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleClose}
-          style={[styles.closeBtn, { top: insets.top + 12 }]}
-        >
-          <X size={20} color="#ffffff" strokeWidth={2.5} />
-        </TouchableOpacity>
-      </Pressable>
+    <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
+      {/* ── Background: 4-Column Tilted Diagonally Moving Marquee Wall ── */}
+      <SlantedMarqueeWall userPhotos={userPhotos} />
 
-      {/* ── Minimal Bottom Sheet Card ── */}
+      {/* ── Top-Right Close 'X' Button (Clean, no background circle) ── */}
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={handleClose}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        style={[styles.closeBtn, { top: insets.top + 8 }]}
+      >
+        <X size={24} color="#ffffff" strokeWidth={2.5} />
+      </TouchableOpacity>
+
+      {/* ── Top Backdrop Area (No dismiss on clicking outside sheet) ── */}
+      <View style={styles.topBackdrop} />
+
+      {/* ── Sheet surface — baked into the page, no separate component ── */}
       <View
         style={[
           styles.sheetContainer,
-          {
-            backgroundColor: isDark ? '#18181b' : '#ffffff',
-            paddingBottom: Math.max(insets.bottom + 16, 28),
-          },
+          { backgroundColor: isDark ? '#18181b' : '#ffffff' },
         ]}
       >
+        <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 16 }]}>
         {/* ── Header: 3 Overlapping Avatars + Social Proof Title ── */}
         <View style={styles.socialHeaderRow}>
           <View style={styles.avatarStack}>
@@ -116,29 +269,24 @@ export default function PaywallScreen() {
               source={require('@/assets/images/girl_happy.png')}
               style={[
                 styles.avatarCircle,
-                { borderColor: isDark ? '#18181b' : '#ffffff', zIndex: 3 },
+                styles.avatarFirst,
+                { borderColor: isDark ? '#18181b' : '#ffffff' },
               ]}
             />
             <Image
               source={require('@/assets/images/girl_mirror.png')}
               style={[
                 styles.avatarCircle,
-                {
-                  borderColor: isDark ? '#18181b' : '#ffffff',
-                  marginLeft: -10,
-                  zIndex: 2,
-                },
+                styles.avatarSecond,
+                { borderColor: isDark ? '#18181b' : '#ffffff' },
               ]}
             />
             <Image
               source={require('@/assets/images/girl_scrolling.png')}
               style={[
                 styles.avatarCircle,
-                {
-                  borderColor: isDark ? '#18181b' : '#ffffff',
-                  marginLeft: -10,
-                  zIndex: 1,
-                },
+                styles.avatarThird,
+                { borderColor: isDark ? '#18181b' : '#ffffff' },
               ]}
             />
           </View>
@@ -182,17 +330,17 @@ export default function PaywallScreen() {
                 backgroundColor:
                   selectedPlan === 'weekly'
                     ? isDark
-                      ? 'rgba(147, 122, 189, 0.12)'
-                      : 'rgba(147, 122, 189, 0.08)'
+                      ? '#27272a'
+                      : '#ffffff'
                     : isDark
-                    ? '#27272a'
-                    : '#f9fafb',
+                    ? '#1f1f23'
+                    : '#ffffff',
                 borderColor:
                   selectedPlan === 'weekly'
                     ? PRIMARY_COLOR
                     : isDark
                     ? '#3f3f46'
-                    : '#e5e7eb',
+                    : 'rgba(0, 0, 0, 0.08)',
                 borderWidth: selectedPlan === 'weekly' ? 2 : 1,
               },
             ]}
@@ -242,17 +390,17 @@ export default function PaywallScreen() {
                 backgroundColor:
                   selectedPlan === 'yearly'
                     ? isDark
-                      ? 'rgba(147, 122, 189, 0.12)'
-                      : 'rgba(147, 122, 189, 0.08)'
+                      ? '#27272a'
+                      : '#ffffff'
                     : isDark
-                    ? '#27272a'
-                    : '#f9fafb',
+                    ? '#1f1f23'
+                    : '#ffffff',
                 borderColor:
                   selectedPlan === 'yearly'
                     ? PRIMARY_COLOR
                     : isDark
                     ? '#3f3f46'
-                    : '#e5e7eb',
+                    : 'rgba(0, 0, 0, 0.08)',
                 borderWidth: selectedPlan === 'yearly' ? 2 : 1,
               },
             ]}
@@ -315,7 +463,7 @@ export default function PaywallScreen() {
           ]}
         >
           <Text style={styles.ctaButtonText}>
-            {isProcessing ? 'Processing...' : 'Start My Transformation'}
+            {isProcessing ? 'Processing...' : 'Unlock Glamly Pro'}
           </Text>
         </TouchableOpacity>
 
@@ -328,6 +476,7 @@ export default function PaywallScreen() {
         >
           No commitment, cancel anytime.
         </Text>
+        </View>
       </View>
     </View>
   );
@@ -336,8 +485,51 @@ export default function PaywallScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
     justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  slantedWallContainer: {
+    ...StyleSheet.absoluteFillObject,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tiltedRotatedWrapper: {
+    flexDirection: 'row',
+    gap: CARD_GAP,
+    height: SCREEN_HEIGHT * 4.2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '-24deg' }],
+  },
+  columnWrapper: {
+    width: CARD_WIDTH,
+    height: '100%',
+  },
+  columnTrack: {
+    gap: CARD_GAP,
+  },
+  tiltedCard: {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  tiltedCardImage: {
+    width: '100%',
+    height: '100%',
+  },
+  cardGlossOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
   topBackdrop: {
     flex: 1,
@@ -345,26 +537,25 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     position: 'absolute',
-    right: 20,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    right: 18,
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10,
+    zIndex: 99,
   },
   sheetContainer: {
-    width: '100%',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  sheetContent: {
     paddingHorizontal: 22,
     paddingTop: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 10,
   },
   socialHeaderRow: {
     flexDirection: 'row',
@@ -373,15 +564,30 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   avatarStack: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    width: 64,
+    height: 32,
+    position: 'relative',
   },
   avatarCircle: {
+    position: 'absolute',
+    top: 0,
     width: 32,
     height: 32,
     borderRadius: 16,
     borderWidth: 2,
     backgroundColor: '#d1d5db',
+  },
+  avatarFirst: {
+    left: 0,
+    zIndex: 3,
+  },
+  avatarSecond: {
+    left: 16,
+    zIndex: 2,
+  },
+  avatarThird: {
+    left: 32,
+    zIndex: 1,
   },
   socialHeaderText: {
     fontSize: 14,
@@ -426,6 +632,11 @@ const styles = StyleSheet.create({
     position: 'relative',
     minHeight: 78,
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   saveBadge: {
     position: 'absolute',

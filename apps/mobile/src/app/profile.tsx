@@ -425,7 +425,7 @@ export default function ProfileScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       {/* ── Top Nav Bar ── */}
-      <View style={[styles.navBar, { paddingTop: insets.top + 10 }]}>
+      <View style={[styles.navBar, { paddingTop: insets.top + 4 }]}>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => router.back()}
@@ -438,7 +438,7 @@ export default function ProfileScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}
+        contentContainerStyle={{ paddingTop: 0, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}
       >
 
         {/* ── Avatar ── */}
@@ -825,6 +825,7 @@ export default function ProfileScreen() {
                         'notifications_enabled',
                         'user_onboarding_answers',
                         'cached_scans',
+                        'has_completed_onboarding',
                       ]);
                       setName('');
                       nameRef.current = '';
@@ -840,7 +841,7 @@ export default function ProfileScreen() {
                       [
                         {
                           text: 'OK',
-                          onPress: () => router.replace('/(tabs)'),
+                          onPress: () => router.replace('/onboarding/page-1'),
                         },
                       ]
                     );
@@ -1503,10 +1504,10 @@ const styles = StyleSheet.create({
   /* Top Back Button Header */
   navBar: {
     paddingHorizontal: 20,
-    paddingBottom: 14,
+    paddingBottom: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
     zIndex: 10,
   },
   backBtn: {

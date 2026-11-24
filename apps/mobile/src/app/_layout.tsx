@@ -32,8 +32,65 @@ import { SuperwallProvider, useSuperwall, useUser } from 'expo-superwall';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScanStore } from '@/store/scanStore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter, useSegments } from 'expo-router';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+
+import * as SplashScreen from 'expo-splash-screen';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Screens allowed to be viewed freely even when user has not completed onboarding
+const PUBLIC_ONBOARDING_ALLOWED_ROUTES = new Set([
+  'onboarding',
+  'privacy-policy',
+  'terms-of-service',
+  'refund-cancellation',
+  'data-deletion',
+]);
+
+function OnboardingAuthGate({
+  onReady,
+}: {
+  onReady: () => void;
+}) {
+  const router = useRouter();
+  const segments = useSegments();
+
+  useEffect(() => {
+    let isMounted = true;
+    AsyncStorage.getItem('has_completed_onboarding')
+      .then((val) => {
+        if (!isMounted) return;
+        const currentRoute = segments[0] || '';
+        const inOnboarding = currentRoute === 'onboarding';
+        const isAllowedPublic = PUBLIC_ONBOARDING_ALLOWED_ROUTES.has(currentRoute);
+
+        if (val !== 'true') {
+          // If user has NOT completed onboarding and tries to access non-whitelisted pages (like (tabs)), redirect to onboarding
+          if (!isAllowedPublic && !inOnboarding) {
+            router.replace('/onboarding/page-1');
+          }
+        } else if (val === 'true' && inOnboarding) {
+          // If user HAS completed onboarding and is sitting on onboarding, send them to home
+          router.replace('/(tabs)');
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) {
+          onReady();
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [segments, onReady]);
+
+  return null;
+}
 
 function SubscriptionSync() {
   const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
@@ -88,6 +145,11 @@ function RootStack({ isDark }: { isDark: boolean }) {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
+      <Stack.Screen name="onboarding" />
+      <Stack.Screen name="privacy-policy" />
+      <Stack.Screen name="terms-of-service" />
+      <Stack.Screen name="refund-cancellation" />
+      <Stack.Screen name="data-deletion" />
       <Stack.Screen name="profile" />
       <Stack.Screen name="camera" />
       <Stack.Screen name="select-scans" />
@@ -99,6 +161,7 @@ function RootStack({ isDark }: { isDark: boolean }) {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [authChecked, setAuthChecked] = useState(false);
 
   const [fontsLoaded] = useFonts({
     Outfit_400Regular,
@@ -112,8 +175,22 @@ export default function RootLayout() {
     Montserrat_800ExtraBold: require('../../assets/fonts/Montserrat_800ExtraBold.ttf'),
   });
 
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: colorScheme === 'dark' ? '#121212' : '#F5F5F7' }} />;
+  const onGateReady = React.useCallback(() => {
+    setAuthChecked(true);
+  }, []);
+
+  useEffect(() => {
+    if (fontsLoaded && authChecked) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, authChecked]);
+
+  if (!fontsLoaded || !authChecked) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colorScheme === 'dark' ? '#121212' : '#F5F5F7' }}>
+        <OnboardingAuthGate onReady={onGateReady} />
+      </View>
+    );
   }
 
   const isDark = colorScheme === 'dark';
@@ -125,6 +202,7 @@ export default function RootLayout() {
       }}
     >
       <SubscriptionSync />
+      <OnboardingAuthGate onReady={onGateReady} />
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <BottomSheetModalProvider>
