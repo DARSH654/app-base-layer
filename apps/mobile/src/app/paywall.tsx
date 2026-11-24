@@ -545,8 +545,8 @@ const styles = StyleSheet.create({
     zIndex: 99,
   },
   sheetContainer: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -6 },
     shadowOpacity: 0.18,
