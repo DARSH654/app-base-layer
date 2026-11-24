@@ -39,7 +39,7 @@ export default function OnboardingFlow() {
           </View>
         </View>
       ),
-      image: require('../../../assets/images/girl_mirror.png'),
+      image: require('../../../assets/images/avatar1.webp'),
       imageStyle: styles.illustrationStandard,
     },
     {
@@ -56,7 +56,7 @@ export default function OnboardingFlow() {
           </View>
         </View>
       ),
-      image: require('../../../assets/images/girl_scrolling.png'),
+      image: require('../../../assets/images/avatar2.webp'),
       imageStyle: styles.illustrationStandard,
     },
     {
@@ -73,7 +73,7 @@ export default function OnboardingFlow() {
           </View>
         </View>
       ),
-      image: require('../../../assets/images/girl_happy.png'),
+      image: require('../../../assets/images/avatar3.webp'),
       imageStyle: styles.illustrationMedium,
     },
   ]).current;
