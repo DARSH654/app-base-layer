@@ -237,7 +237,7 @@ export default function PaywallScreen() {
   ];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
       {/* ── Layer 1: Full screen marquee wall — independent, fills entire screen ── */}
       <View style={[StyleSheet.absoluteFillObject, { backgroundColor: PRIMARY_COLOR }]}>
         <SlantedMarqueeWall userPhotos={userPhotos} />
