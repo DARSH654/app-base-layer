@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -6,150 +6,151 @@ import {
   TouchableOpacity,
   Alert,
   Image,
-  Dimensions,
   Animated,
   Easing,
+  ImageSourcePropType,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { Colors } from '@/constants/theme';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
+import { getTrustedNetworkTime } from '@/utils/trustedTime';
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
+const MARQUEE_COLUMN_WIDTH = 132;
+const MARQUEE_GAP = 10;
+const MARQUEE_SPEED_PX_PER_SEC = 38;
 
-// ── Default Styles from Home Screen ───────────────────────────────────────────
-const HOME_STYLE_PHOTOS = [
-  'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1512361436605-a484bdb34b5f?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1491349174775-aaaefdd81942?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1468971050039-be99497410af?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&w=600&q=80',
-  'https://images.unsplash.com/photo-1573461160327-9f4a5ba57a24?auto=format&fit=crop&w=600&q=80',
+type MarqueeTile = {
+  src: ImageSourcePropType;
+  height: number;
+};
+
+type MarqueeColumnData = {
+  tiles: MarqueeTile[];
+};
+
+const MARQUEE_BASE_COLUMNS: MarqueeColumnData[] = [
+  {
+    tiles: [
+      { src: require('../../assets/images/avatar1.webp'), height: 215 },
+      { src: require('../../assets/images/onboarding3.png'), height: 125 },
+      { src: require('../../assets/images/avatar2.webp'), height: 170 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 150 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/onboarding3.png'), height: 120 },
+      { src: require('../../assets/images/avatar3.webp'), height: 230 },
+      { src: require('../../assets/images/avatar1.webp'), height: 135 },
+      { src: require('../../assets/images/avatar2.webp'), height: 175 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/avatar2.webp'), height: 175 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 140 },
+      { src: require('../../assets/images/onboarding3.png'), height: 210 },
+      { src: require('../../assets/images/avatar1.webp'), height: 135 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/avatar3.webp'), height: 240 },
+      { src: require('../../assets/images/avatar1.webp'), height: 120 },
+      { src: require('../../assets/images/avatar2.webp'), height: 155 },
+      { src: require('../../assets/images/onboarding3.png'), height: 145 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
+      { src: require('../../assets/images/avatar2.webp'), height: 175 },
+      { src: require('../../assets/images/avatar1.webp'), height: 210 },
+      { src: require('../../assets/images/avatar3.webp'), height: 145 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/avatar1.webp'), height: 165 },
+      { src: require('../../assets/images/onboarding3.png'), height: 220 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
+      { src: require('../../assets/images/avatar2.webp'), height: 145 },
+    ],
+  },
+  {
+    tiles: [
+      { src: require('../../assets/images/avatar2.webp'), height: 135 },
+      { src: require('../../assets/images/avatar3.webp'), height: 140 },
+      { src: require('../../assets/images/avatar1.webp'), height: 235 },
+      { src: require('../../assets/images/onboarding3.png'), height: 150 },
+    ],
+  },
 ];
 
-// ── Single Scrolling Column Component ─────────────────────────────────────────
-// Wider cards & tighter gaps so cards bleed into screen edges extensively
-const CARD_WIDTH = SCREEN_WIDTH * 0.48;
-const CARD_HEIGHT = CARD_WIDTH * 1.45;
-const CARD_GAP = 12;
+const MARQUEE_SINGLE_SET_WIDTH =
+  MARQUEE_BASE_COLUMNS.length * (MARQUEE_COLUMN_WIDTH + MARQUEE_GAP);
+const MARQUEE_DURATION =
+  (MARQUEE_SINGLE_SET_WIDTH / MARQUEE_SPEED_PX_PER_SEC) * 1000;
 
-function MarqueeColumn({
-  images,
-  direction = 'up',
-  duration = 24000,
-}: {
-  images: string[];
-  direction?: 'up' | 'down';
-  duration?: number;
-}) {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-
-  // Total height of one loop sequence
-  const singleLoopHeight = images.length * (CARD_HEIGHT + CARD_GAP);
+function PaywallMasonryBackground() {
+  const translateX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    animatedValue.setValue(0);
-    const anim = Animated.loop(
-      Animated.timing(animatedValue, {
-        toValue: 1,
-        duration,
+    translateX.setValue(0);
+    const animation = Animated.loop(
+      Animated.timing(translateX, {
+        toValue: -MARQUEE_SINGLE_SET_WIDTH,
+        duration: MARQUEE_DURATION,
         easing: Easing.linear,
         useNativeDriver: true,
       })
     );
-    anim.start();
+    animation.start();
+    return () => animation.stop();
+  }, [translateX]);
 
-    return () => anim.stop();
-  }, [duration, singleLoopHeight]);
-
-  const translateY = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange:
-      direction === 'up'
-        ? [0, -singleLoopHeight]
-        : [-singleLoopHeight, 0],
-  });
-
-  // Quadruple items to guarantee the column is never empty at extreme tilts
-  const quadrupledImages = useMemo(() => [...images, ...images, ...images, ...images], [images]);
+  const allColumns = [...MARQUEE_BASE_COLUMNS, ...MARQUEE_BASE_COLUMNS];
 
   return (
-    <View style={styles.columnWrapper}>
+    <View pointerEvents="none" style={styles.marqueeContainer}>
       <Animated.View
         style={[
-          styles.columnTrack,
+          styles.marqueeTrack,
           {
-            transform: [{ translateY }],
+            transform: [{ translateX }],
           },
         ]}
       >
-        {quadrupledImages.map((uri, index) => (
-          <View key={`${uri}-${index}`} style={styles.tiltedCard}>
-            <Image
-              source={{ uri }}
-              style={styles.tiltedCardImage}
-              resizeMode="cover"
-            />
-            {/* Subtle gloss overlay */}
-            <View style={styles.cardGlossOverlay} />
+        {allColumns.map((col, colIdx) => (
+          <View key={colIdx} style={styles.marqueeColumn}>
+            {col.tiles.map((tile, tileIdx) => (
+              <View
+                key={tileIdx}
+                style={[
+                  styles.marqueeCard,
+                  {
+                    height: tile.height,
+                    marginBottom: MARQUEE_GAP,
+                  },
+                ]}
+              >
+                <Image
+                  source={tile.src}
+                  style={styles.marqueeCardImage}
+                  resizeMode="cover"
+                />
+              </View>
+            ))}
           </View>
         ))}
       </Animated.View>
-    </View>
-  );
-}
-
-// ── 5-Column Wide Tilted Diagonally Moving Marquee Wall ───────────────────────
-// Cards bleed continuously behind the sheet corners so zero purple wedges appear
-function SlantedMarqueeWall({
-  userPhotos,
-}: {
-  userPhotos: string[];
-}) {
-  const allImages = useMemo(() => {
-    return [
-      ...userPhotos,
-      ...HOME_STYLE_PHOTOS,
-      ...HOME_STYLE_PHOTOS,
-      ...HOME_STYLE_PHOTOS,
-      ...HOME_STYLE_PHOTOS,
-    ];
-  }, [userPhotos]);
-
-  const col1 = useMemo(() => allImages.filter((_, i) => i % 6 === 0), [allImages]);
-  const col2 = useMemo(() => allImages.filter((_, i) => i % 6 === 1), [allImages]);
-  const col3 = useMemo(() => allImages.filter((_, i) => i % 6 === 2), [allImages]);
-  const col4 = useMemo(() => allImages.filter((_, i) => i % 6 === 3), [allImages]);
-  const col5 = useMemo(() => allImages.filter((_, i) => i % 6 === 4), [allImages]);
-  const col6 = useMemo(() => allImages.filter((_, i) => i % 6 === 5), [allImages]);
-
-  return (
-    <View style={styles.slantedWallContainer} pointerEvents="none">
-      <View style={styles.tiltedRotatedWrapper}>
-        <MarqueeColumn images={col1} direction="up" duration={22000} />
-        <MarqueeColumn images={col2} direction="down" duration={26000} />
-        <MarqueeColumn images={col3} direction="up" duration={20000} />
-        <MarqueeColumn images={col4} direction="down" duration={25000} />
-        <MarqueeColumn images={col5} direction="up" duration={21000} />
-        <MarqueeColumn images={col6} direction="down" duration={24000} />
-      </View>
     </View>
   );
 }
@@ -162,31 +163,16 @@ export default function PaywallScreen() {
   const router = useRouter();
   const { purchase } = useSuperwall();
 
-  // Selected plan: 'yearly' (default recommended) or 'weekly'
-  const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'weekly'>('yearly');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const isProcessingRef = useRef(false);
-
+  const isPro = useScanStore((s) => s.isPro);
+  const activePlan = useScanStore((s) => s.activePlan);
   const setIsPro = useScanStore((s) => s.setIsPro);
 
-  // User photos from scanStore
-  const savedPhotos = useScanStore((s) => s.savedPhotos);
-  const selectedPhotoForHome = useScanStore((s) => s.selectedPhotoForHome);
-  const imageUri = useScanStore((s) => s.imageUri);
-  const generatedPhotoUri = useScanStore((s) => s.generatedPhotoUri);
-
-  const userPhotos = useMemo(() => {
-    const list: string[] = [];
-    if (selectedPhotoForHome) list.push(selectedPhotoForHome);
-    if (generatedPhotoUri && !list.includes(generatedPhotoUri)) list.push(generatedPhotoUri);
-    if (imageUri && !list.includes(imageUri)) list.push(imageUri);
-    savedPhotos.forEach((p) => {
-      if (p.uri && !list.includes(p.uri)) {
-        list.push(p.uri);
-      }
-    });
-    return list;
-  }, [selectedPhotoForHome, generatedPhotoUri, imageUri, savedPhotos]);
+  // Selected plan: auto-select the other plan if user is already subscribed
+  const [selectedPlan, setSelectedPlan] = useState<'yearly' | 'weekly'>(
+    isPro && activePlan === 'yearly' ? 'weekly' : 'yearly'
+  );
+  const [isProcessing, setIsProcessing] = useState(false);
+  const isProcessingRef = useRef(false);
 
   const handleClose = () => {
     if (!isProcessing) {
@@ -195,14 +181,21 @@ export default function PaywallScreen() {
   };
 
   const handleSubscribe = async () => {
-    // ── ANTI-EXPLOIT: Thread-level synchronous lock ──
+    // ── ANTI-EXPLOIT: Thread-level synchronous lock & same-plan guard ──
+    if (isPro && activePlan === selectedPlan) {
+      router.back();
+      return;
+    }
     if (isProcessingRef.current || isProcessing) return;
     isProcessingRef.current = true;
     setIsProcessing(true);
 
+    // Capture selected plan before any async boundary (prevents TOCTOU plan-swap)
+    const planAtPurchase = selectedPlan;
+
     try {
       const productId =
-        selectedPlan === 'yearly'
+        planAtPurchase === 'yearly'
           ? 'glamly_yearly:yearly-plan:sw-auto'
           : 'glamly_weekly:weekly-plan:sw-auto';
 
@@ -210,16 +203,14 @@ export default function PaywallScreen() {
       try {
         result = await purchase(productId);
       } catch (innerErr: any) {
-        const fallbackId = selectedPlan === 'yearly' ? 'glamly_yearly' : 'glamly_weekly';
+        const fallbackId = planAtPurchase === 'yearly' ? 'glamly_yearly' : 'glamly_weekly';
         result = await purchase(fallbackId);
       }
 
       if (result && ((result as any).type === 'purchased' || (result as any).type === 'restored')) {
-        setIsPro(true, selectedPlan);
+        const trustedNow = await getTrustedNetworkTime();
+        setIsPro(true, planAtPurchase, undefined, trustedNow ?? undefined);
         router.back();
-        setTimeout(() => {
-          globalCompareSheetRef.current?.present();
-        }, 300);
         return;
       } else if (result && result.type === 'failed') {
         Alert.alert('Payment', result.error || 'Payment could not be completed.');
@@ -233,11 +224,9 @@ export default function PaywallScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: PRIMARY_COLOR }]}>
-      {/* ── Layer 1: Full screen marquee wall — independent, fills entire screen ── */}
-      <View style={{ position: 'absolute', top: 0, left: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT, backgroundColor: PRIMARY_COLOR }}>
-        <SlantedMarqueeWall userPhotos={userPhotos} />
-      </View>
+    <View style={[styles.container, { backgroundColor: isDark ? Colors.dark.background : '#f8fafc' }]}>
+      {/* ── Layer 1: Moving Masonry Background ── */}
+      <PaywallMasonryBackground />
 
       {/* ── Top-Right Close 'X' Button (Clean, no background circle) ── */}
       <TouchableOpacity
@@ -249,18 +238,15 @@ export default function PaywallScreen() {
         <X size={24} color="#ffffff" strokeWidth={2.5} />
       </TouchableOpacity>
 
-      {/* ── Layer 2: Sheet — absolutely positioned sibling of Layer 1, NOT a child ── */}
-      <View
-        style={[
-          styles.sheetContainer,
-          {
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            backgroundColor: isDark ? '#121212' : '#f8fafc',
-          },
-        ]}
+      {/* ── Layer 2: Gradient-merged bottom section (no bottom sheet box) ── */}
+      <LinearGradient
+        colors={
+          isDark
+            ? ['transparent', 'rgba(18,18,18,0.7)', 'rgba(18,18,18,0.95)', '#121212']
+            : ['transparent', 'rgba(248,250,252,0.7)', 'rgba(248,250,252,0.95)', '#f8fafc']
+        }
+        locations={[0, 0.14, 0.28, 0.38]}
+        style={styles.sheetContainer}
       >
         <View style={[styles.sheetContent, { paddingBottom: insets.bottom + 8 }]}>
         {/* ── Main Title ── */}
@@ -315,10 +301,12 @@ export default function PaywallScreen() {
         <View style={styles.plansRow}>
           {/* Weekly Plan (Left) */}
           <Pressable
+            disabled={isProcessing || (isPro && activePlan === 'weekly')}
             onPress={() => setSelectedPlan('weekly')}
             style={[
               styles.planCard,
               {
+                opacity: isPro && activePlan === 'weekly' ? 0.55 : 1,
                 backgroundColor:
                   selectedPlan === 'weekly'
                     ? isDark
@@ -394,7 +382,7 @@ export default function PaywallScreen() {
                     { color: isDark ? '#71717a' : '#9ca3af' },
                   ]}
                 >
-                  Standard rate
+                  Billed weekly
                 </Text>
               </View>
             </View>
@@ -402,10 +390,12 @@ export default function PaywallScreen() {
 
           {/* Yearly Plan (Right - Default Selected) */}
           <Pressable
+            disabled={isProcessing || (isPro && activePlan === 'yearly')}
             onPress={() => setSelectedPlan('yearly')}
             style={[
               styles.planCard,
               {
+                opacity: isPro && activePlan === 'yearly' ? 0.55 : 1,
                 backgroundColor:
                   selectedPlan === 'yearly'
                     ? isDark
@@ -545,7 +535,13 @@ export default function PaywallScreen() {
           ]}
         >
           <Text style={styles.ctaButtonText}>
-            {isProcessing ? 'Processing...' : 'Unlock Glamly Pro'}
+            {isProcessing
+              ? 'Processing...'
+              : isPro
+              ? selectedPlan === 'yearly'
+                ? 'Upgrade to Yearly'
+                : 'Switch to Weekly'
+              : 'Unlock Glamly Pro'}
           </Text>
         </TouchableOpacity>
 
@@ -559,7 +555,7 @@ export default function PaywallScreen() {
           No commitment, cancel anytime.
         </Text>
         </View>
-      </View>
+      </LinearGradient>
     </View>
   );
 }
@@ -569,49 +565,36 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: 'transparent',
   },
-  slantedWallContainer: {
-    ...StyleSheet.absoluteFillObject,
+  marqueeContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  tiltedRotatedWrapper: {
+  marqueeTrack: {
     flexDirection: 'row',
-    gap: CARD_GAP,
-    width: SCREEN_WIDTH * 3.4,
-    height: SCREEN_HEIGHT * 4.2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-24deg' }],
+    paddingTop: 16,
   },
-  columnWrapper: {
-    width: CARD_WIDTH,
-    height: '100%',
+  marqueeColumn: {
+    width: MARQUEE_COLUMN_WIDTH,
+    marginRight: MARQUEE_GAP,
   },
-  columnTrack: {
-    gap: CARD_GAP,
-  },
-  tiltedCard: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    borderRadius: 20,
+  marqueeCard: {
+    width: '100%',
+    borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 6,
+    backgroundColor: '#e5e5ea',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
-  tiltedCardImage: {
+  marqueeCardImage: {
     width: '100%',
     height: '100%',
-  },
-  cardGlossOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
   closeBtn: {
     position: 'absolute',
@@ -623,17 +606,14 @@ const styles = StyleSheet.create({
     zIndex: 99,
   },
   sheetContainer: {
-    borderTopLeftRadius: 36,
-    borderTopRightRadius: 36,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 12,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
   sheetContent: {
     paddingHorizontal: 22,
-    paddingTop: 24,
+    paddingTop: 56,
   },
   mainTitle: {
     fontSize: 26,
@@ -693,7 +673,7 @@ const styles = StyleSheet.create({
     paddingTop: 18,
     paddingBottom: 16,
     position: 'relative',
-    minHeight: 134,
+    minHeight: 131,
     justifyContent: 'space-between',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
@@ -730,7 +710,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 1,
   },
   planBody: {
     justifyContent: 'flex-end',

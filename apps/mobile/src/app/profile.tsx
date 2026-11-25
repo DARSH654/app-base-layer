@@ -14,6 +14,7 @@ import {
   Modal,
   Linking,
   PermissionsAndroid,
+  ActivityIndicator,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -38,6 +39,9 @@ import {
   MessageSquareHeart,
   RotateCcw,
   RefreshCw,
+  Zap,
+  Check,
+  CreditCard,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -45,6 +49,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
+import { useOnboardingStore } from '@/store/onboardingStore';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 const AVATAR_SIZE = 148;
@@ -180,8 +185,11 @@ export default function ProfileScreen() {
   const router = useRouter();
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
+  const PRIMARY_COLOR = isDark ? Colors.dark.primary : Colors.light.primary;
   const insets = useSafeAreaInsets();
   const { restorePurchases } = useSuperwall();
+  const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
+  const isPro = useScanStore((s) => s.isPro);
   const setIsPro = useScanStore((s) => s.setIsPro);
   const isRestoringRef = React.useRef(false);
   const [isRestoring, setIsRestoring] = React.useState(false);
@@ -193,6 +201,17 @@ export default function ProfileScreen() {
   const [isPublic, setIsPublic] = React.useState(false);
   const [notificationsOn, setNotificationsOn] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);
+  const [restoreModal, setRestoreModal] = React.useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    type?: 'info' | 'success' | 'error';
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    type: 'info',
+  });
   const [canDelete, setCanDelete] = React.useState(false);
   const deleteInputRef = React.useRef('');
 
@@ -366,14 +385,40 @@ export default function ProfileScreen() {
 
     try {
       const response = await restorePurchases();
-      if (response && response.result === 'restored') {
-        setIsPro(true, 'yearly');
-        Alert.alert('Purchases Restored', 'Your subscription has been successfully restored.');
+      const hasActivePro =
+        subscriptionStatus?.status === 'ACTIVE' &&
+        subscriptionStatus.entitlements?.some((e) => e.id === 'pro');
+
+      if (response && response.result === 'restored' && hasActivePro) {
+        setIsPro(true);
+        const currentPlan = useScanStore.getState().activePlan;
+        const planLabel =
+          currentPlan === 'yearly'
+            ? 'Glamly Yearly Pro'
+            : currentPlan === 'weekly'
+            ? 'Glamly Weekly Pro'
+            : 'Glamly Pro';
+        setRestoreModal({
+          visible: true,
+          title: 'Purchase Restored',
+          message: `Your ${planLabel} subscription has been restored successfully.`,
+          type: 'success',
+        });
       } else {
-        Alert.alert('No Purchases Found', 'We could not find any active subscriptions for your Google Play / App Store account.');
+        setRestoreModal({
+          visible: true,
+          title: 'No Purchases Found',
+          message: `We couldn't find any active subscription for your ${Platform.OS === 'ios' ? 'App Store' : 'Google Play'} account.`,
+          type: 'info',
+        });
       }
     } catch (e: any) {
-      Alert.alert('Restore Failed', e?.message || 'Could not restore purchases. Please check your internet connection and try again.');
+      setRestoreModal({
+        visible: true,
+        title: 'Restore Failed',
+        message: "Couldn't restore purchase. Please check your internet connection.",
+        type: 'error',
+      });
     } finally {
       isRestoringRef.current = false;
       setIsRestoring(false);
@@ -483,6 +528,97 @@ export default function ProfileScreen() {
               />
             </View>
           </View>
+
+          {/* ── Free Account Upgrade Card (Free Users Only) ── */}
+          {!isPro && (
+            <View style={styles.section}>
+              <View
+                style={[
+                  styles.card,
+                  isDark ? styles.cardDark : styles.cardLight,
+                  {
+                    padding: 18,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: isDark ? 0.28 : 0.08,
+                    shadowRadius: 12,
+                    elevation: 5,
+                  },
+                ]}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                  <View
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 26,
+                      backgroundColor: PRIMARY_COLOR + '18',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Zap size={26} color={PRIMARY_COLOR} fill={PRIMARY_COLOR} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: 20, fontWeight: '800', color: isDark ? '#ffffff' : '#09090b' }}>
+                      Free Account
+                    </Text>
+                    <Text style={{ fontSize: 13, fontWeight: '500', color: isDark ? '#a1a1aa' : '#6b7280', marginTop: 2 }}>
+                      Upgrade to unlock full access
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={{ marginTop: 16, gap: 11 }}>
+                  {[
+                    'Unlock all premium makeup styles',
+                    'No watermark and fast download',
+                    'Ultra HD export up to 4K resolution',
+                  ].map((benefit, idx) => (
+                    <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <View
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: 11,
+                          backgroundColor: PRIMARY_COLOR,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Check size={13} color="#ffffff" strokeWidth={3.5} />
+                      </View>
+                      <Text style={{ flex: 1, fontSize: 15.5, color: isDark ? '#e4e4e7' : '#27272a', fontWeight: '700' }}>
+                        {benefit}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <Pressable
+                  onPress={() => router.push('/paywall')}
+                  style={({ pressed }) => ({
+                    marginTop: 16,
+                    paddingVertical: 14,
+                    borderRadius: 999,
+                    backgroundColor: PRIMARY_COLOR,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: pressed ? 0.88 : 1,
+                    shadowColor: PRIMARY_COLOR,
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.28,
+                    shadowRadius: 8,
+                    elevation: 4,
+                  })}
+                >
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: '#ffffff' }}>
+                    Upgrade to Glamly Pro
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
 
           {/* ── Permissions ── */}
           <View style={styles.section}>
@@ -626,7 +762,7 @@ export default function ProfileScreen() {
           </View>
 
           {/* ── About & Legal ── */}
-          <View style={[styles.section, { marginBottom: 12 }]}>
+          <View style={[styles.section, { marginBottom: 20 }]}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               About &amp; Legal
             </Text>
@@ -663,22 +799,6 @@ export default function ProfileScreen() {
 
               <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
 
-              {/* Refund & Cancellation */}
-              <Pressable
-                style={styles.option}
-                onPress={() => router.push('/refund-cancellation')}
-              >
-                <View style={styles.optionLeft}>
-                  <RotateCcw size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
-                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
-                    Refund &amp; Cancellation
-                  </Text>
-                </View>
-                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
-              </Pressable>
-
-              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
-
               {/* Data Deletion Policy */}
               <Pressable
                 style={styles.option}
@@ -688,6 +808,27 @@ export default function ProfileScreen() {
                   <Trash2 size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
                   <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
                     Data Deletion Policy
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={[styles.section, { marginBottom: 12 }]}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Subscription &amp; Billing
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              {/* Refund & Cancellation */}
+              <Pressable
+                style={styles.option}
+                onPress={() => router.push('/refund-cancellation')}
+              >
+                <View style={styles.optionLeft}>
+                  <RotateCcw size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Refund &amp; Cancellation
                   </Text>
                 </View>
                 <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
@@ -705,6 +846,28 @@ export default function ProfileScreen() {
                   <RefreshCw size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
                   <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
                     {isRestoring ? 'Restoring Purchases...' : 'Restore Purchases'}
+                  </Text>
+                </View>
+                <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
+              </Pressable>
+
+              <View style={[styles.divider, isDark ? styles.dividerDark : styles.dividerLight]} />
+
+              {/* Manage Subscription */}
+              <Pressable
+                style={styles.option}
+                onPress={() => {
+                  const url =
+                    Platform.OS === 'ios'
+                      ? 'https://apps.apple.com/account/subscriptions'
+                      : 'https://play.google.com/store/account/subscriptions?package=com.skinstory.app';
+                  Linking.openURL(url).catch(() => {});
+                }}
+              >
+                <View style={styles.optionLeft}>
+                  <CreditCard size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Manage Subscription
                   </Text>
                 </View>
                 <ChevronRight size={20} color={isDark ? '#71717a' : '#9ca3af'} />
@@ -736,6 +899,116 @@ export default function ProfileScreen() {
 
         </View>
       </ScrollView>
+
+      {/* ── Restore Purchases Modal ── */}
+      <Modal
+        visible={restoreModal.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setRestoreModal((prev) => ({ ...prev, visible: false }))}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 28,
+          }}
+          onPress={() => setRestoreModal((prev) => ({ ...prev, visible: false }))}
+        >
+          <Pressable
+            style={[
+              {
+                width: '100%',
+                maxWidth: 340,
+                borderRadius: 24,
+                padding: 24,
+                alignItems: 'center',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.25,
+                shadowRadius: 16,
+                elevation: 10,
+              },
+              isDark
+                ? { backgroundColor: '#121212', borderWidth: 1, borderColor: '#2b2b30' }
+                : { backgroundColor: '#FAF8F6', borderWidth: 1, borderColor: '#e5e7eb' },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {/* Icon */}
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+                backgroundColor:
+                  restoreModal.type === 'success'
+                    ? isDark ? '#052e16' : '#dcfce7'
+                    : restoreModal.type === 'error'
+                    ? isDark ? '#450a0a' : '#fee2e2'
+                    : isDark ? '#2e1065' : '#f3e8ff',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 16,
+              }}
+            >
+              <CreditCard
+                size={32}
+                color={
+                  restoreModal.type === 'success'
+                    ? '#16a34a'
+                    : restoreModal.type === 'error'
+                    ? '#dc2626'
+                    : PRIMARY_COLOR
+                }
+                strokeWidth={2}
+              />
+            </View>
+
+            <Text style={{ fontSize: 21, fontWeight: '800', letterSpacing: -0.3, textAlign: 'center', marginBottom: 8, color: isDark ? '#ffffff' : '#111827' }}>
+              {restoreModal.title}
+            </Text>
+            <Text style={{ fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24, color: isDark ? '#a1a1aa' : '#6b7280' }}>
+              {restoreModal.message}
+            </Text>
+
+            <Pressable
+              disabled={isRestoring}
+              onPress={() => {
+                if (restoreModal.type === 'error') {
+                  handleRestorePurchases();
+                } else {
+                  setRestoreModal((prev) => ({ ...prev, visible: false }));
+                }
+              }}
+              style={({ pressed }) => ({
+                width: '100%',
+                paddingVertical: 15,
+                borderRadius: 999,
+                backgroundColor: PRIMARY_COLOR,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: pressed || isRestoring ? 0.85 : 1,
+              })}
+            >
+              {isRestoring ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <Text style={{ fontSize: 16, fontWeight: '800', letterSpacing: -0.2, color: '#ffffff' }}>
+                  {restoreModal.type === 'success'
+                    ? 'Okay, thank you'
+                    : restoreModal.type === 'error'
+                    ? 'Try again'
+                    : 'OK, got it!'}
+                </Text>
+              )}
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* ── Delete Account Modal (with Warning & 'delete' input) ── */}
       <Modal
@@ -819,29 +1092,32 @@ export default function ProfileScreen() {
                     deleteInputRef.current = '';
                     setCanDelete(false);
                     setShowDeleteModal(false);
-                    try {
-                      await AsyncStorage.multiRemove([
-                        'user_profile',
-                        'notifications_enabled',
-                        'user_onboarding_answers',
-                        'cached_scans',
-                        'has_completed_onboarding',
-                      ]);
-                      setName('');
-                      nameRef.current = '';
-                      setAvatarUri(null);
-                      setNotificationsOn(false);
-                      useScanStore.getState().setIsPro(false);
-                    } catch (e) {
-                      console.error('Error clearing user data:', e);
-                    }
                     Alert.alert(
                       'Account Deleted',
                       'Your account and stored data have been completely deleted.',
                       [
                         {
                           text: 'OK',
-                          onPress: () => router.replace('/onboarding/page-1'),
+                          onPress: async () => {
+                            try {
+                              await AsyncStorage.multiRemove([
+                                'user_profile',
+                                'notifications_enabled',
+                                'user_onboarding_answers',
+                                'cached_scans',
+                              ]);
+                              setName('');
+                              nameRef.current = '';
+                              setAvatarUri(null);
+                              setNotificationsOn(false);
+                              await useScanStore.getState().resetAccountData();
+                              // Stack.Protected in _layout.tsx atomically purges (tabs)/profile
+                              // and transitions once to onboarding with slide_from_left
+                              await useOnboardingStore.getState().resetOnboarding();
+                            } catch (e) {
+                              console.error('Error clearing user data:', e);
+                            }
+                          },
                         },
                       ]
                     );

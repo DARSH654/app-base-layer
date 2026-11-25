@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,7 +7,11 @@ import {
   Modal,
   ActivityIndicator,
   Alert,
+  Image,
+  Platform,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
 import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -16,8 +20,8 @@ import { InsufficientCreditsModal } from './InsufficientCreditsModal';
 
 export const RESOLUTION_COSTS: Record<string, number> = {
   'High Quality': 2,
-  'Full HD Quality': 3,
-  'Cinema 4K Ultra': 4,
+  'Full HD Quality': 4,
+  'Cinema 4K Ultra': 8,
 };
 
 const RESOLUTION_OPTIONS = Object.keys(RESOLUTION_COSTS);
@@ -56,12 +60,32 @@ export function GenerationSettingsModal({
   onTestInsufficientCredits,
 }: GenerationSettingsModalProps) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [internalResolution, setInternalResolution] = useState('High Quality');
   const [internalIntensity, setInternalIntensity] = useState<'Low' | 'Normal' | 'High'>('Normal');
   const [internalSkinTone, setInternalSkinTone] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [loadingStep, setLoadingStep] = useState(0);
+
+  const LOADING_MESSAGES = [
+    'Analyzing your image...',
+    'Applying makeup style...',
+    'Creating your photo...',
+    'Just a second...',
+  ];
+
+  useEffect(() => {
+    if (!isGenerating) {
+      setLoadingStep(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setLoadingStep((prev) => (prev + 1) % LOADING_MESSAGES.length);
+    }, 900);
+    return () => clearInterval(interval);
+  }, [isGenerating]);
 
   const resolution = (selectedResolution && RESOLUTION_COSTS[selectedResolution] ? selectedResolution : null) ?? internalResolution;
   const setResolution = onSelectResolution ?? setInternalResolution;
@@ -129,8 +153,12 @@ export function GenerationSettingsModal({
 
       setIsGenerating(true);
       try {
-        const success = await generateMakeupImage();
-        if (!success) {
+        const genResult = await generateMakeupImage({
+          resolution,
+          intensity,
+          preserveSkinTone: isSkinTonePreserved,
+        });
+        if (!genResult.success) {
           // If generation failed to produce output, automatically refund tokens to wallet!
           refundTokens(requiredCredits);
           Alert.alert(
@@ -138,6 +166,10 @@ export function GenerationSettingsModal({
             'Could not complete generation. Your credits have been returned to your wallet.',
           );
           return;
+        }
+
+        if (genResult.rateLimited429 && genResult.message) {
+          Alert.alert('Temporary Preview (429)', genResult.message);
         }
 
         // Succeeded: deduction is committed!
@@ -163,17 +195,40 @@ export function GenerationSettingsModal({
       visible={visible}
       transparent={true}
       animationType="fade"
+      statusBarTranslucent
       onRequestClose={() => {
         if (!isGenerating) onClose();
       }}
     >
+      {isGenerating ? (
+        <BlurView
+          intensity={Platform.OS === 'ios' ? 65 : 90}
+          tint={isDark ? 'dark' : 'light'}
+          style={styles.blurOverlay}
+        >
+          <View style={[styles.blurTopBrand, { paddingTop: insets.top + 18 }]}>
+            <Image
+              source={require('../../assets/images/app_logo.webp')}
+              style={styles.blurLogo}
+              resizeMode="contain"
+            />
+            <Text style={[styles.blurBrandText, { color: isDark ? '#ffffff' : '#09090b' }]}>
+              Glamly AI
+            </Text>
+          </View>
+          <View style={styles.blurCenter}>
+            <ActivityIndicator size="large" color={primaryColor} />
+            <Text style={[styles.blurStatusText, { color: isDark ? '#e4e4e7' : '#1f2937' }]}>
+              {LOADING_MESSAGES[loadingStep]}
+            </Text>
+          </View>
+        </BlurView>
+      ) : (
       <Pressable
         style={styles.modalBackdrop}
         onPress={() => {
-          if (!isGenerating) {
-            setIsDropdownOpen(false);
-            onClose();
-          }
+          setIsDropdownOpen(false);
+          onClose();
         }}
       >
         <Pressable
@@ -277,7 +332,7 @@ export function GenerationSettingsModal({
               ]}
             >
               <Text style={[styles.skinToneText, isDark ? styles.textDark : styles.textLight]}>
-                Keep my skin tone the same
+                Keep my skin tone
               </Text>
               {/* Toggle switch */}
               <View
@@ -322,6 +377,7 @@ export function GenerationSettingsModal({
           </View>
         </Pressable>
       </Pressable>
+      )}
 
       {/* Insufficient Credits Modal (self-contained) */}
       <InsufficientCreditsModal
@@ -413,9 +469,9 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   fieldLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    marginBottom: 6,
+    marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
     textAlign: 'center',
@@ -426,9 +482,9 @@ const styles = StyleSheet.create({
   // Dropdown Pill
   dropdownPill: {
     width: '100%',
-    height: 46,
+    height: 50,
     borderRadius: 999,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -449,7 +505,7 @@ const styles = StyleSheet.create({
     borderColor: '#2b2b30',
   },
   dropdownPillText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '700',
   },
 
@@ -483,7 +539,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   dropdownOptionText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '700',
   },
   dropdownOptionTextSelected: {
@@ -499,8 +555,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   intensityPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
     borderRadius: 100,
     borderWidth: 1,
     shadowColor: '#000',
@@ -512,16 +568,16 @@ const styles = StyleSheet.create({
   intensityPillLight: {},
   intensityPillDark: {},
   intensityPillText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '700',
   },
 
   skinToneRow: {
     width: '100%',
-    height: 46,
+    height: 50,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderRadius: 999,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -540,9 +596,47 @@ const styles = StyleSheet.create({
     borderColor: '#2b2b30',
   },
   skinToneText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '700',
     flex: 1,
+  },
+  blurOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  blurTopBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  blurLogo: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+  },
+  blurBrandText: {
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  blurCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    paddingBottom: 60,
+  },
+  blurStatusText: {
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+    letterSpacing: -0.2,
   },
   toggleTrack: {
     width: 42,
@@ -568,7 +662,7 @@ const styles = StyleSheet.create({
   },
   modalActionBtn: {
     width: '100%',
-    paddingVertical: 14,
+    paddingVertical: 15,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
@@ -595,8 +689,9 @@ const styles = StyleSheet.create({
   },
   confirmBtnText: {
     color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   debugBtn: {
     marginTop: 10,

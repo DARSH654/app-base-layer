@@ -8,6 +8,8 @@ import {
   Alert,
   Image,
   PanResponder,
+  Platform,
+  Linking,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,12 +24,14 @@ import {
   Moon,
   Zap,
   MoveRight,
+  AlertCircle,
 } from 'lucide-react-native';
 import { useScanStore } from '@/store/scanStore';
 import { useThemeStore } from '@/store/themeStore';
 import { Colors } from '@/constants/theme';
 import { useSuperwall } from 'expo-superwall';
 import { CreditPackSheet } from '@/components/CreditPackSheet';
+import { executeCreditPackPurchase } from '@/utils/purchaseCredits';
 
 export default function CreditsScreen() {
   const insets = useSafeAreaInsets();
@@ -49,6 +53,7 @@ export default function CreditsScreen() {
   const purchasedCredits = useScanStore((s) => s.purchasedCredits) || 0;
   const maxWeeklyPool = useScanStore((s) => s.maxWeeklyPool) || 20;
   const lastRefillTimestamp = useScanStore((s) => s.lastRefillTimestamp);
+  const hasGrantedInitialProAllowance = useScanStore((s) => s.hasGrantedInitialProAllowance);
   const addTokens = useScanStore((s) => s.addTokens);
   const checkAndRefillWeeklyPool = useScanStore((s) => s.checkAndRefillWeeklyPool);
 
@@ -65,8 +70,8 @@ export default function CreditsScreen() {
 
   const QUALITY_LEVELS = [
     { title: 'High Quality', credits: '2 Credits' },
-    { title: 'Full HD Quality', credits: '3 Credits' },
-    { title: 'Cinema 4K Ultra', credits: '4 Credits' },
+    { title: 'Full HD Quality', credits: '4 Credits' },
+    { title: 'Cinema 4K Ultra', credits: '8 Credits' },
   ];
 
   const trackWidthRef = useRef<number>(260);
@@ -141,38 +146,19 @@ export default function CreditsScreen() {
 
   const handleBuyCredits = async () => {
     if (!selectedPack) return;
-    // ── ANTI-EXPLOIT 6: Thread-level synchronous lock on Buy Credits button ──
     if (isPurchasingRef.current || isPurchasing) return;
     isPurchasingRef.current = true;
     setIsPurchasing(true);
 
     try {
-      const productId =
-        selectedPack === 'pack_pro'
-          ? 'glamly_credits_90:sw-auto:sw-auto'
-          : 'glamly_credits_30:sw-auto:sw-auto';
-
-      let result: any = null;
-      try {
-        result = await purchase(productId);
-      } catch (innerErr: any) {
-        const fallbackId =
-          selectedPack === 'pack_pro' ? 'glamly_credits_90' : 'glamly_credits_30';
-        result = await purchase(fallbackId);
-      }
-
-      // ── ANTI-EXPLOIT 5: Strict Consumable Purchase Verification ──
-      // Consumable packs must strictly be 'purchased'. Never allow 'restored' for consumables!
-      if (result && result.type === 'purchased') {
-        const addedCredits = selectedPack === 'pack_pro' ? 90 : 30;
-        addTokens(addedCredits);
-        setSelectedPack(null);
-        Alert.alert('Credits Added!', `Successfully added ${addedCredits} credits to your account.`);
-      } else if (result && result.type === 'failed') {
-        Alert.alert('Purchase', result.error || 'Payment could not be completed.');
-      }
-    } catch (e: any) {
-      Alert.alert('Purchase', e.message || 'Payment could not be completed.');
+      await executeCreditPackPurchase({
+        packId: selectedPack,
+        purchase,
+        addTokens,
+        onSuccess: () => {
+          setSelectedPack(null);
+        },
+      });
     } finally {
       isPurchasingRef.current = false;
       setIsPurchasing(false);
@@ -243,7 +229,7 @@ export default function CreditsScreen() {
       >
         {/* ── Section Title for Plan ── */}
         <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
-          Your Plan & Credits
+          Your Current Plan
         </Text>
 
         {/* ── Weekly Credit Pool Card ── */}
@@ -261,30 +247,37 @@ export default function CreditsScreen() {
               <Zap size={22} color="#ffffff" fill="#ffffff" />
             </View>
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={[styles.poolBadgeTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
-                {isPro
-                  ? activePlan === 'yearly'
-                    ? 'Yearly Pro Plan'
-                    : 'Weekly Pro Plan'
-                  : purchasedCredits > 0
-                  ? 'Top-Up Credits'
-                  : 'Free Account'}
-              </Text>
-              <View style={styles.subtitleRow}>
-                <Text style={[styles.poolBadgeSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
+              <View style={styles.titleRow}>
+                <Text style={[styles.poolBadgeTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
                   {isPro
-                    ? `Refills in ${daysUntilRefill} ${daysUntilRefill === 1 ? 'day' : 'days'}`
-                    : purchasedCredits > 0
-                    ? 'Pack Active • No Expiration'
-                    : 'Upgrade to get automatic weekly credits'}
+                    ? activePlan === 'yearly'
+                      ? 'Yearly Pro Account'
+                      : 'Weekly Pro Account'
+                    : 'Free Account'}
                 </Text>
-                {(isPro || purchasedCredits > 0) && (
+                {isPro ? (
                   <View style={[styles.activePill, { backgroundColor: PRIMARY_COLOR }]}>
                     <Zap size={11} color="#ffffff" fill="#ffffff" />
                     <Text style={styles.activePillText}>ACTIVE</Text>
                   </View>
+                ) : hasGrantedInitialProAllowance ? (
+                  <View style={[styles.activePill, { backgroundColor: isDark ? '#3f3f46' : '#ef4444' }]}>
+                    <AlertCircle size={11} color="#ffffff" />
+                    <Text style={styles.activePillText}>EXPIRED</Text>
+                  </View>
+                ) : (
+                  <View style={[styles.activePill, { backgroundColor: isDark ? '#27272a' : '#e5e7eb' }]}>
+                    <Text style={[styles.activePillText, { color: isDark ? '#d4d4d8' : '#374151' }]}>FREE</Text>
+                  </View>
                 )}
               </View>
+              <Text style={[styles.poolBadgeSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
+                {isPro
+                  ? `Weekly pool refills in ${daysUntilRefill} ${daysUntilRefill === 1 ? 'day' : 'days'}`
+                  : hasGrantedInitialProAllowance
+                  ? 'Renew plan to restore weekly credits'
+                  : 'Upgrade to get automatic weekly credits'}
+              </Text>
             </View>
           </View>
 
@@ -304,7 +297,10 @@ export default function CreditsScreen() {
               <View
                 style={[
                   styles.allowancePill,
-                  { backgroundColor: isDark ? '#27272a' : '#f3f4f6' },
+                  {
+                    backgroundColor: isDark ? '#18181b' : '#ffffff',
+                    borderColor: isDark ? '#27272a' : '#e5e7eb',
+                  },
                 ]}
               >
                 <Text style={[styles.progressStatusText, { color: isDark ? '#e4e4e7' : '#18181b' }]}>
@@ -623,6 +619,39 @@ export default function CreditsScreen() {
             })}
           </View>
         </View>
+
+        {/* ── Plan Upgrade / Change Plan Button at Bottom ── */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => router.push('/paywall')}
+          style={{
+            marginTop: 20,
+            paddingVertical: 16,
+            borderRadius: 999,
+            backgroundColor: PRIMARY_COLOR,
+            alignItems: 'center',
+            justifyContent: 'center',
+            shadowColor: PRIMARY_COLOR,
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.3,
+            shadowRadius: 10,
+            elevation: 6,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '700',
+              color: '#ffffff',
+            }}
+          >
+            {!isPro
+              ? 'Upgrade to Glamly Pro'
+              : activePlan === 'weekly'
+              ? 'Upgrade to Yearly Pro'
+              : 'Change Plan'}
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
 
       {/* ── Sticky Floating Buy Button at Bottom (Shows only when a pack is selected) ── */}
@@ -631,6 +660,8 @@ export default function CreditsScreen() {
           style={[
             styles.floatingBarContainer,
             {
+              backgroundColor: isDark ? '#121212' : '#f8fafc',
+              paddingTop: 10,
               paddingBottom: Math.max(insets.bottom + 10, 18),
             },
           ]}
@@ -769,6 +800,7 @@ const styles = StyleSheet.create({
   poolBadgeSubtitle: {
     fontSize: 12,
     marginTop: 2,
+    flexShrink: 1,
   },
   activePill: {
     flexDirection: 'row',
@@ -777,7 +809,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: 10,
-    marginLeft: 6,
   },
   activePillText: {
     fontSize: 10,
@@ -785,10 +816,10 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: '#ffffff',
   },
-  subtitleRow: {
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 2,
+    gap: 8,
     flexWrap: 'wrap',
   },
   creditsCountRow: {
@@ -800,7 +831,7 @@ const styles = StyleSheet.create({
   },
   creditsBigNum: {
     fontSize: 48,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: -1.5,
     lineHeight: 52,
   },
@@ -818,9 +849,15 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   allowancePill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3.5,
-    borderRadius: 8,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
   },
   progressStatusText: {
     fontSize: 11,
@@ -932,6 +969,7 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    justifyContent: 'center',
   },
   periodText: {
     fontSize: 14.5,
@@ -941,6 +979,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     marginTop: 4,
+    textAlign: 'center',
   },
   saveBadge: {
     position: 'absolute',

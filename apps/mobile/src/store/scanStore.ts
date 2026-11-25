@@ -63,7 +63,7 @@ export interface UserPhotoRecord {
 // ── Gemini Vision API ──────────────────────────────────────────────────────
 const getGeminiApiKey = () => process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
 const getGeminiEndpoint = () =>
-  `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${getGeminiApiKey()}`;
+  `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const SKIN_ANALYSIS_PROMPT = `You are an expert dermatologist and skin analysis AI. Analyze this face photo and provide a structured JSON skin analysis report.
 
@@ -96,6 +96,43 @@ export interface SkinAnalysisResult {
   summary: string;
 }
 
+export interface GenerationOptions {
+  resolution?: string;
+  intensity?: 'Low' | 'Normal' | 'High';
+  preserveSkinTone?: boolean;
+}
+
+export interface GenerationResult {
+  success: boolean;
+  rateLimited429?: boolean;
+  message?: string;
+}
+
+export function buildOptimizedMakeupPrompt(
+  styleName: string | null,
+  options?: GenerationOptions,
+): string {
+  const style = styleName || 'Natural Glam';
+  const intensityMap = {
+    Low: 'subtle, sheer',
+    Normal: 'balanced, natural-looking',
+    High: 'bold, editorial',
+  } as const;
+  const intensityDesc = intensityMap[options?.intensity ?? 'Normal'];
+  const skinInstruction =
+    options?.preserveSkinTone === false
+      ? 'Allow warm studio tone adjustment.'
+      : 'Strictly preserve original skin tone, undertone, and identity.';
+  const detailHint =
+    options?.resolution === 'Cinema 4K Ultra'
+      ? 'Ultra-crisp skin texture and fine cosmetic detail.'
+      : options?.resolution === 'Full HD Quality'
+      ? 'Sharp, clean portrait finish.'
+      : 'Clean realistic finish.';
+
+  return `Apply ${intensityDesc} "${style}" makeup to this portrait (eyes, lips, cheeks). ${skinInstruction} ${detailHint} Photorealistic, no artifacts.`;
+}
+
 interface ScanState {
   imageUri: string | null;
   scanResult: SkinAnalysisResult | null;
@@ -114,7 +151,14 @@ interface ScanState {
   userTokens: number;
   maxWeeklyPool: number;
   lastRefillTimestamp: number | null;
-  setIsPro: (val: boolean, plan?: 'yearly' | 'weekly', cloudTimestamp?: number) => void;
+  hasGrantedInitialProAllowance: boolean;
+  lastReservedBreakdown: { weekly: number; purchased: number } | null;
+  setIsPro: (
+    val: boolean,
+    plan?: 'yearly' | 'weekly',
+    cloudTimestamp?: number,
+    trustedServerNow?: number,
+  ) => void;
   setLastRefillTimestamp: (ts: number | null) => void;
   setUserTokens: (val: number) => void;
   addTokens: (amount: number) => void;
@@ -124,13 +168,16 @@ interface ScanState {
   checkAndRefillWeeklyPool: () => Promise<void>;
   /** Copies uri to permanent local storage, then prepends to savedPhotos list. */
   addSavedPhoto: (uri: string, type?: 'uploaded' | 'captured' | 'generated') => Promise<void>;
+  /** Deletes saved photos by their IDs from savedPhotos. */
+  deleteSavedPhotos: (ids: string[]) => void;
   setSelectedPhotoForHome: (uri: string | null) => Promise<void>;
   setGeneratedPhotoUri: (uri: string | null) => Promise<void>;
   setSelectedStyle: (style: string | null, imageUri?: string | null) => void;
-  generateMakeupImage: () => Promise<boolean>;
+  generateMakeupImage: (options?: GenerationOptions) => Promise<GenerationResult>;
   setImage: (uri: string | null) => void;
   clearImage: () => void;
   runAnalysis: () => Promise<void>;
+  resetAccountData: () => Promise<void>;
 }
 
 export const useScanStore = create<ScanState>()(
@@ -153,25 +200,32 @@ export const useScanStore = create<ScanState>()(
       userTokens: 0,
       maxWeeklyPool: 20,
       lastRefillTimestamp: null,
+      hasGrantedInitialProAllowance: false,
+      lastReservedBreakdown: null,
 
       setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
 
-      setIsPro: (val, plan, cloudTimestamp) => {
+      setIsPro: (val, plan, cloudTimestamp, trustedServerNow) => {
         set((state) => {
           if (val) {
             const selectedPlan = plan || state.activePlan || 'yearly';
-            const effectiveTimestamp = state.lastRefillTimestamp || cloudTimestamp || null;
+            const validCloudTs =
+              typeof cloudTimestamp === 'number' &&
+              Number.isFinite(cloudTimestamp) &&
+              cloudTimestamp > 1730000000000
+                ? cloudTimestamp
+                : null;
+            const effectiveTimestamp = state.lastRefillTimestamp || validCloudTs || null;
+            const alreadyGranted =
+              state.hasGrantedInitialProAllowance || Boolean(effectiveTimestamp);
 
             // ── ANTI-EXPLOIT 1 & 7: Subscribe Once / Restore / Cancel / Reinstall Loop ──
-            // If user already has a refill timestamp on record (locally or via Superwall cloud),
-            // DO NOT re-grant 20 tokens!
-            // Restore Purchases, app restarts, Superwall sync, and fresh re-installs preserve balance.
-            // A fresh 20-token allowance can ONLY be granted by checkAndRefillWeeklyPool after 7 days.
-            if (effectiveTimestamp) {
+            if (alreadyGranted) {
               const currentWeekly = state.weeklyAllowance ?? 0;
               return {
                 isPro: true,
                 activePlan: selectedPlan,
+                hasGrantedInitialProAllowance: true,
                 lastRefillTimestamp: effectiveTimestamp,
                 weeklyAllowance: currentWeekly,
                 userTokens: currentWeekly + (state.purchasedCredits || 0),
@@ -179,15 +233,24 @@ export const useScanStore = create<ScanState>()(
             }
 
             // Genuine brand new first-time subscription:
-            const now = Date.now();
+            // Prefer trusted server timestamp; only accept device clock if > Nov 2024
+            const validTrustedNow =
+              typeof trustedServerNow === 'number' &&
+              Number.isFinite(trustedServerNow) &&
+              trustedServerNow > 1730000000000
+                ? trustedServerNow
+                : null;
+            const localNow = Date.now();
+            const safeInitialTs =
+              validTrustedNow || (localNow > 1730000000000 ? localNow : null);
             const initialAllowance = 20;
             return {
               isPro: true,
               activePlan: selectedPlan,
+              hasGrantedInitialProAllowance: true,
               weeklyAllowance: initialAllowance,
               maxWeeklyPool: 20,
-              lastRefillTimestamp: now,
-              // Total tokens = new weekly quota + any lifetime purchased credits (never wiped!)
+              lastRefillTimestamp: safeInitialTs,
               userTokens: initialAllowance + (state.purchasedCredits || 0),
             };
           } else {
@@ -195,16 +258,21 @@ export const useScanStore = create<ScanState>()(
               isPro: false,
               activePlan: null,
               weeklyAllowance: 0,
-              // PRESERVE lastRefillTimestamp: cancelling does NOT reset the 7-day cooldown!
               lastRefillTimestamp: state.lastRefillTimestamp,
-              // When cancelled, weekly allowance ends, but purchased pack credits stay forever!
+              hasGrantedInitialProAllowance: state.hasGrantedInitialProAllowance,
               userTokens: state.purchasedCredits || 0,
             };
           }
         });
       },
 
-      setUserTokens: (val) => set({ userTokens: val }),
+      setUserTokens: (val) =>
+        set({
+          userTokens:
+            typeof val === 'number' && Number.isFinite(val)
+              ? Math.max(0, Math.floor(val))
+              : 0,
+        }),
 
       // ── ANTI-EXPLOIT 8: Mathematical Input Sanitization Engine ──
       // Strictly sanitizes inputs to guarantee no negative, floating, or NaN injection into wallet
@@ -265,16 +333,21 @@ export const useScanStore = create<ScanState>()(
         if (cleanAmount <= 0) return false;
 
         const state = get();
-        const available =
-          Math.max(0, state.weeklyAllowance || 0) + Math.max(0, state.purchasedCredits || 0);
+        const curWeekly = Math.max(0, state.weeklyAllowance || 0);
+        const curPurchased = Math.max(0, state.purchasedCredits || 0);
+        const available = curWeekly + curPurchased;
         if (available < cleanAmount) {
           return false;
         }
+
+        const usedWeekly = Math.min(curWeekly, cleanAmount);
+        const usedPurchased = cleanAmount - usedWeekly;
+        set({ lastReservedBreakdown: { weekly: usedWeekly, purchased: usedPurchased } });
         get().deductTokens(cleanAmount);
         return true;
       },
 
-      // ── ANTI-EXPLOIT 4 & 8: Atomic Refund Engine with Sanitization ──
+      // ── ANTI-EXPLOIT 4 & 8: Atomic Bucket-Safe Refund Engine ──
       refundTokens: (amount) =>
         set((state) => {
           const cleanAmount =
@@ -283,68 +356,79 @@ export const useScanStore = create<ScanState>()(
               : 0;
           if (cleanAmount <= 0) return state;
 
-          let toRefund = cleanAmount;
+          const breakdown = state.lastReservedBreakdown;
+          if (!breakdown) return state;
+
           let newWeekly = Math.max(0, state.weeklyAllowance || 0);
           let newPurchased = Math.max(0, state.purchasedCredits || 0);
           const maxPool = state.maxWeeklyPool || 20;
 
-          if (state.isPro && newWeekly < maxPool) {
-            const space = maxPool - newWeekly;
-            const addWeekly = Math.min(space, toRefund);
-            newWeekly += addWeekly;
-            toRefund -= addWeekly;
-          }
+          // Only refund back to the exact bucket(s) reserved — never launder weekly into purchased!
+          const maxTotal = breakdown.weekly + breakdown.purchased;
+          let toRefund = Math.min(cleanAmount, maxTotal);
 
-          if (toRefund > 0) {
-            newPurchased += toRefund;
+          const refundPurchased = Math.min(breakdown.purchased, toRefund);
+          newPurchased += refundPurchased;
+          toRefund -= refundPurchased;
+
+          if (state.isPro && toRefund > 0) {
+            const refundWeekly = Math.min(breakdown.weekly, toRefund, Math.max(0, maxPool - newWeekly));
+            newWeekly += refundWeekly;
           }
 
           return {
             weeklyAllowance: newWeekly,
             purchasedCredits: newPurchased,
             userTokens: newWeekly + newPurchased,
+            lastReservedBreakdown: null,
           };
         }),
 
       checkAndRefillWeeklyPool: async () => {
-        const { isPro, lastRefillTimestamp, maxWeeklyPool } = get();
-        if (!isPro) return;
+        if ((get().checkAndRefillWeeklyPool as any)._inFlight) return;
+        (get().checkAndRefillWeeklyPool as any)._inFlight = true;
+        try {
+          const { isPro, lastRefillTimestamp, maxWeeklyPool } = get();
+          if (!isPro) return;
 
-        // ── ANTI-EXPLOIT 2: Strictly Verified Google Server Time ──
-        // Fetches RFC 7231 GMT Date header directly from Google's servers.
-        // If offline or in Airplane mode, returns null. Phone clock manipulation in settings is completely rejected!
-        const trustedNow = await getTrustedNetworkTime();
-        if (!trustedNow) {
-          // Offline or Google server unreachable: STRICT REFUSAL to refill
-          return;
-        }
+          // ── ANTI-EXPLOIT 2: Strictly Verified Google Server Time ──
+          // Fetches RFC 7231 GMT Date header directly from Google's servers.
+          // If offline or in Airplane mode, returns null. Phone clock manipulation in settings is completely rejected!
+          const trustedNow = await getTrustedNetworkTime();
+          if (!trustedNow) {
+            // Offline or Google server unreachable: STRICT REFUSAL to refill
+            return;
+          }
 
-        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+          const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-        // If subscription timestamp missing, initialize it to the true Google server timestamp
-        if (!lastRefillTimestamp) {
-          set({ lastRefillTimestamp: trustedNow });
-          return;
-        }
+          // If subscription timestamp missing, initialize it to the true Google server timestamp
+          if (!lastRefillTimestamp) {
+            set({ lastRefillTimestamp: trustedNow });
+            return;
+          }
 
-        // Anti-tamper rollback & future-clamp guard:
-        // If phone clock was set to the future when subscribing, clamp timestamp to server time
-        if (lastRefillTimestamp > trustedNow) {
-          set({ lastRefillTimestamp: trustedNow });
-          return;
-        }
+          // Anti-tamper rollback & future-clamp guard:
+          // If phone clock was set to the future when subscribing, clamp timestamp to server time
+          if (lastRefillTimestamp > trustedNow) {
+            set({ lastRefillTimestamp: trustedNow });
+            return;
+          }
 
-        // Only refill if 7 real-world days have elapsed on Google's servers
-        if (trustedNow - lastRefillTimestamp >= SEVEN_DAYS_MS) {
-          set((state) => {
-            const refillTarget = maxWeeklyPool || 20;
-            return {
-              weeklyAllowance: refillTarget,
-              lastRefillTimestamp: trustedNow,
-              // Weekly refreshes to 20, purchased credits remain untouched!
-              userTokens: refillTarget + (state.purchasedCredits || 0),
-            };
-          });
+          // Only refill if 7 real-world days have elapsed on Google's servers
+          if (trustedNow - lastRefillTimestamp >= SEVEN_DAYS_MS) {
+            set((state) => {
+              const refillTarget = maxWeeklyPool || 20;
+              return {
+                weeklyAllowance: refillTarget,
+                lastRefillTimestamp: trustedNow,
+                // Weekly refreshes to 20, purchased credits remain untouched!
+                userTokens: refillTarget + (state.purchasedCredits || 0),
+              };
+            });
+          }
+        } finally {
+          (get().checkAndRefillWeeklyPool as any)._inFlight = false;
         }
       },
 
@@ -369,6 +453,14 @@ export const useScanStore = create<ScanState>()(
             newRecord,
             ...state.savedPhotos.filter((p) => p.uri !== permanentUri && p.uri !== uri),
           ],
+        }));
+      },
+
+      deleteSavedPhotos: (ids) => {
+        if (!ids || ids.length === 0) return;
+        const idSet = new Set(ids);
+        set((state) => ({
+          savedPhotos: state.savedPhotos.filter((p) => !idSet.has(p.id)),
         }));
       },
 
@@ -398,14 +490,14 @@ export const useScanStore = create<ScanState>()(
       setSelectedStyle: (style, imageUri = null) =>
         set({ selectedStyle: style, selectedStyleImage: imageUri }),
 
-      generateMakeupImage: async () => {
+      generateMakeupImage: async (options) => {
         const { selectedPhotoForHome, selectedStyle, selectedStyleImage } = get();
         if (!selectedPhotoForHome) {
           set({ isGenerating: false });
-          return false;
+          return { success: false, message: 'No photo selected.' };
         }
 
-        set({ isGenerating: true });
+        set({ isGenerating: true, error: null });
         try {
           const apiKey = getGeminiApiKey();
           if (!apiKey) {
@@ -413,7 +505,11 @@ export const useScanStore = create<ScanState>()(
             const fallback = selectedStyleImage || selectedPhotoForHome;
             await get().setGeneratedPhotoUri(fallback);
             set({ isGenerating: false });
-            return true;
+            return {
+              success: true,
+              rateLimited429: true,
+              message: '429 Simulation: API billing not active. Loaded placeholder preview.',
+            };
           }
 
           // Read image as base64
@@ -434,7 +530,7 @@ export const useScanStore = create<ScanState>()(
           }
           base64 = base64.replace(/^data:image\/\w+;base64,/, '').trim();
 
-          const prompt = `Apply a realistic professional ${selectedStyle || 'glamour'} makeup style to this portrait. Enhance cosmetics, skin finish, lips, eyes, and hairstyle. Return high quality photo.`;
+          const prompt = buildOptimizedMakeupPrompt(selectedStyle, options);
 
           const requestBody = {
             contents: [
@@ -466,42 +562,71 @@ export const useScanStore = create<ScanState>()(
               });
               set({ generatedPhotoUri: permanentPath, isGenerating: false });
               await get().addSavedPhoto(permanentPath, 'generated');
-              return true;
+              return { success: true };
             }
           }
 
-          // ── Temporary Placeholder Generation Logic ──
-          // If Gemini returns 429, no inline image data, or is not yet configured with paid billing:
-          // Simulate 1.2s processing delay, produce the designated style/photo as placeholder,
-          // save it permanently, and route cleanly to CompareSheet.
+          // ── Temporary Placeholder Generation Logic (429 / Free Plan) ──
           await new Promise((r) => setTimeout(r, 1200));
           const fallback = selectedStyleImage || selectedPhotoForHome;
           if (fallback) {
             await get().setGeneratedPhotoUri(fallback);
-            await get().addSavedPhoto(fallback, 'generated');
             set({ isGenerating: false });
-            return true;
+            return {
+              success: true,
+              rateLimited429: response.status === 429 || !response.ok,
+              message:
+                response.status === 429
+                  ? '429 Error: API rate/quota limit reached on free plan. Loaded placeholder preview.'
+                  : 'API preview unavailable. Loaded placeholder preview.',
+            };
           }
           set({ isGenerating: false });
-          return false;
+          return { success: false };
         } catch {
           // ── Graceful Fallback On Network / 429 Rate Limit Errors ──
           await new Promise((r) => setTimeout(r, 1000));
           const fallback = selectedStyleImage || selectedPhotoForHome;
           if (fallback) {
             await get().setGeneratedPhotoUri(fallback);
-            await get().addSavedPhoto(fallback, 'generated');
             set({ isGenerating: false });
-            return true;
+            return {
+              success: true,
+              rateLimited429: true,
+              message: '429 / Network fallback: Loaded placeholder preview.',
+            };
           }
           set({ isGenerating: false });
-          return false;
+          return { success: false };
         }
       },
 
       setImage: (uri) => set({ imageUri: uri, scanResult: null, error: null }),
 
       clearImage: () => set({ imageUri: null, scanResult: null, error: null, isLoading: false }),
+
+      resetAccountData: async () => {
+        set({
+          imageUri: null,
+          scanResult: null,
+          isLoading: false,
+          error: null,
+          selectedPhotoForHome: null,
+          generatedPhotoUri: null,
+          selectedStyle: null,
+          selectedStyleImage: null,
+          savedPhotos: [],
+          isGenerating: false,
+          isPro: false,
+          activePlan: null,
+          userTokens: 0,
+          weeklyAllowance: 0,
+          purchasedCredits: 0,
+          lastRefillTimestamp: null,
+          hasGrantedInitialProAllowance: false,
+        });
+        await AsyncStorage.removeItem('skinstory_scan_store_v1');
+      },
 
       runAnalysis: async () => {
         const { imageUri } = get();
@@ -592,6 +717,7 @@ export const useScanStore = create<ScanState>()(
         userTokens: state.userTokens,
         maxWeeklyPool: state.maxWeeklyPool,
         lastRefillTimestamp: state.lastRefillTimestamp,
+        hasGrantedInitialProAllowance: state.hasGrantedInitialProAllowance,
       }),
     },
   ),

@@ -32,12 +32,21 @@
         {
           "backgroundColor": "#FFFFFF",
           "android": {
-            "image": "./assets/images/glamup-icon.png",
+            "image": "./assets/images/app_logo.webp",
             "imageWidth": 120
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

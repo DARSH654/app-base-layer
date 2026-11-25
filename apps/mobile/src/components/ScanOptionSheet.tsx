@@ -238,7 +238,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
 
                 {/* Subtitle */}
                 <Text style={[styles.sheetSubtitle, isDark ? styles.sheetSubtitleDark : styles.sheetSubtitleLight]}>
-                  Choose how you would like to add your photo
+                  Choose how you would like to add your photo.
                 </Text>
 
                 {/* Upload Image */}
@@ -292,7 +292,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                     hitSlop={12}
                     style={styles.retakeBtn}
                   >
-                    <RotateCcw size={14} color="#374151" strokeWidth={2.2} />
+                    <RotateCcw size={16} color="#000000" strokeWidth={2.5} />
                     <Text style={styles.retakeBtnText}>Retake</Text>
                   </Pressable>
                 </View>
@@ -427,30 +427,32 @@ const styles = StyleSheet.create({
   contentContainer: {
     paddingHorizontal: H_PAD,
     paddingTop: 8,
-    gap: 12,
+    gap: 10,
   },
 
   // ── Add Photo state styles ──────────────────────────────────────────────
   sheetTitle: {
-    fontSize: 18,
+    fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
+    marginBottom: -6,
   },
   sheetTitleLight: { color: '#111827' },
   sheetTitleDark: { color: '#ffffff' },
   sheetSubtitle: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 13.5,
+    fontWeight: '600',
     textAlign: 'center',
-    marginBottom: 4,
+    lineHeight: 18,
+    paddingHorizontal: 8,
   },
   sheetSubtitleLight: { color: '#6b7280' },
   sheetSubtitleDark: { color: '#a1a1aa' },
   pillBtn: {
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 999,
+    height: 52,
+    borderRadius: 100,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -466,12 +468,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    marginVertical: 1,
+    marginVertical: 4,
   },
   orLine: { flex: 1, height: 1 },
-  orText: { fontSize: 12, fontWeight: '700', letterSpacing: 0.8 },
-  primaryBtnText: { fontSize: 14, fontWeight: '700', color: '#ffffff' },
-  clickPhotoBtnText: { fontSize: 14, fontWeight: '700' },
+  orText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.8 },
+  primaryBtnText: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
+  clickPhotoBtnText: { fontSize: 15, fontWeight: '700' },
 
   // ── Selected Photo state styles ─────────────────────────────────────────
   selectedHeaderRow: {
@@ -485,8 +487,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     borderRadius: 999,
     // Always white, uplifted pill
     backgroundColor: '#ffffff',
@@ -496,7 +498,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  retakeBtnText: { fontSize: 12, fontWeight: '700', color: '#374151' },
+  retakeBtnText: { fontSize: 14, fontWeight: '700', color: '#000000' },
   previewBox: {
     borderRadius: 20,
     overflow: 'hidden',

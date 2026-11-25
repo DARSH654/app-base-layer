@@ -10,10 +10,16 @@ import {
   PanResponderGestureState,
   TouchableOpacity,
   Animated,
+  Share,
+  Modal,
+  Linking,
 } from 'react-native';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
-import { ArrowLeftRight, ChevronDown, Maximize2 } from 'lucide-react-native';
+import { ArrowLeftRight, ChevronDown, Maximize2, Download, Share2, Check } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as MediaLibrary from 'expo-media-library';
 import { Colors } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { MOCK_SCANS } from '@/constants/mockScans';
@@ -39,7 +45,64 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
   ({ isDark, onOpen, onClose }, ref) => {
     const sheetRef = useRef<ActionSheetRef>(null);
     const router = useRouter();
+    const insets = useSafeAreaInsets();
     const { width: SCREEN_WIDTH } = useWindowDimensions();
+    const primaryColor = isDark ? Colors.dark.primary : Colors.light.primary;
+
+    // ── Top Toast State (slides in from right, swipeable, auto-dismisses in 3s) ──
+    const [toastState, setToastState] = useState<{
+      visible: boolean;
+      message: string;
+      type: 'downloading' | 'downloaded';
+    }>({ visible: false, message: '', type: 'downloading' });
+    const toastTranslateX = useRef(new Animated.Value(SCREEN_WIDTH)).current;
+    const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const dismissToast = (toValue = SCREEN_WIDTH) => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      Animated.timing(toastTranslateX, {
+        toValue,
+        duration: 240,
+        useNativeDriver: true,
+      }).start(() => {
+        setToastState((prev) => ({ ...prev, visible: false }));
+      });
+    };
+
+    const showToast = (message: string, type: 'downloading' | 'downloaded') => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      setToastState({ visible: true, message, type });
+      toastTranslateX.setValue(SCREEN_WIDTH);
+      Animated.spring(toastTranslateX, {
+        toValue: 0,
+        damping: 22,
+        stiffness: 240,
+        useNativeDriver: true,
+      }).start();
+      toastTimerRef.current = setTimeout(() => {
+        dismissToast(SCREEN_WIDTH);
+      }, 3000);
+    };
+
+    const toastPanResponder = useRef(
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_e, gs) => Math.abs(gs.dx) > 6,
+        onPanResponderMove: (_e, gs) => {
+          toastTranslateX.setValue(gs.dx);
+        },
+        onPanResponderRelease: (_e, gs) => {
+          if (Math.abs(gs.dx) > 60 || Math.abs(gs.vx) > 0.4) {
+            dismissToast(gs.dx >= 0 ? SCREEN_WIDTH : -SCREEN_WIDTH);
+          } else {
+            Animated.spring(toastTranslateX, {
+              toValue: 0,
+              useNativeDriver: true,
+            }).start();
+          }
+        },
+      })
+    ).current;
 
     const [compareIds, setCompareIds] = useState<string[]>(['1', '2']);
     const [sliderPercentage, setSliderPercentage] = useState(50);
@@ -143,7 +206,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
             {/* Title Row — Exact copy of progress.tsx */}
             <View style={styles.compareTitleRow}>
               <Text style={[styles.sectionTitleOutside, { color: isDark ? '#ffffff' : '#000000' }]}>
-                Compare Photos
+                Compare Photo
               </Text>
               <Pressable
                 onPress={() => {
@@ -164,9 +227,9 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                 ]}
               >
                 <Text style={[styles.selectScanText, { color: isDark ? '#ffffff' : '#000000' }]}>
-                  Select Photos
+                  Select Photo
                 </Text>
-                <ChevronDown size={16} color={isDark ? '#ffffff' : '#000000'} />
+                <ChevronDown size={16} color={isDark ? '#ffffff' : '#000000'} strokeWidth={3.5} />
               </Pressable>
             </View>
 
@@ -254,8 +317,127 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                 </TouchableOpacity>
               </Animated.View>
             </View>
+
+            {/* Bottom Action Buttons: Download & Share (Outside Image Card) */}
+            <View style={[styles.actionsRow, { marginTop: 14 }]}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                style={[
+                  styles.actionBtn,
+                  {
+                    backgroundColor: isDark ? '#27272a' : '#ffffff',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: isDark ? 0.3 : 0.08,
+                    shadowRadius: 8,
+                    elevation: 4,
+                  },
+                ]}
+                onPress={async () => {
+                  if (!generatedPhoto) {
+                    showToast('Select an image to download', 'downloading');
+                    return;
+                  }
+                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync();
+                  if (status !== 'granted') {
+                    if (!canAskAgain) {
+                      Linking.openSettings();
+                    } else {
+                      showToast('Gallery permission is required', 'downloading');
+                    }
+                    return;
+                  }
+                  showToast('Downloading started...', 'downloading');
+                  try {
+                    const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+                    if (baseDir) {
+                      const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
+                      if (generatedPhoto.startsWith('http://') || generatedPhoto.startsWith('https://')) {
+                        await FileSystem.downloadAsync(generatedPhoto, dest);
+                      } else {
+                        await FileSystem.copyAsync({ from: generatedPhoto, to: dest });
+                      }
+                      await MediaLibrary.saveToLibraryAsync(dest);
+                      showToast('Photo saved to your gallery', 'downloaded');
+                    }
+                  } catch {
+                    showToast('Failed to save photo', 'downloading');
+                  }
+                }}
+              >
+                <Download size={18} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.2} />
+                <Text style={[styles.actionBtnText, { color: isDark ? '#ffffff' : '#111827' }]}>
+                  Download
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                style={[
+                  styles.actionBtn,
+                  {
+                    backgroundColor: primaryColor,
+                    shadowColor: primaryColor,
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.28,
+                    shadowRadius: 8,
+                    elevation: 4,
+                  },
+                ]}
+                onPress={async () => {
+                  try {
+                    await Share.share({
+                      url: generatedPhoto || undefined,
+                      message: 'Check out my Glamly AI look!',
+                    });
+                  } catch {
+                    // User cancelled or share unavailable
+                  }
+                }}
+              >
+                <Share2 size={18} color="#ffffff" strokeWidth={2.2} />
+                <Text style={[styles.actionBtnText, { color: '#ffffff' }]}>
+                  Share
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </ActionSheet>
+
+        {/* Top Swipeable & Auto-Dismissing Toast Notification (Rendered above ActionSheet) */}
+        <Modal
+          visible={toastState.visible}
+          transparent
+          statusBarTranslucent
+          animationType="none"
+          onRequestClose={() => dismissToast(SCREEN_WIDTH)}
+        >
+          <View pointerEvents="box-none" style={{ flex: 1 }}>
+            <Animated.View
+              {...toastPanResponder.panHandlers}
+              style={[
+                styles.toastContainer,
+                {
+                  top: insets.top + 12,
+                  backgroundColor: isDark ? '#18181b' : '#ffffff',
+                  borderColor: isDark ? '#27272a' : '#e5e7eb',
+                  transform: [{ translateX: toastTranslateX }],
+                },
+              ]}
+            >
+              <View style={[styles.toastIconCircle, { backgroundColor: primaryColor }]}>
+                {toastState.type === 'downloaded' ? (
+                  <Check size={16} color="#ffffff" strokeWidth={3.5} />
+                ) : (
+                  <Download size={16} color="#ffffff" strokeWidth={2.8} />
+                )}
+              </View>
+              <Text style={[styles.toastText, { color: isDark ? '#ffffff' : '#111827' }]}>
+                {toastState.message}
+              </Text>
+            </Animated.View>
+          </View>
+        </Modal>
 
         {/* Fullscreen Zoomable Modal */}
         <ZoomableImageModal
@@ -307,9 +489,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   sectionTitleOutside: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   },
   selectScanBtn: {
     flexDirection: 'row',
@@ -326,7 +508,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   selectScanText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
   },
   card: {
@@ -430,5 +612,54 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 11,
     fontWeight: '700',
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 14,
+    marginHorizontal: 20,
+  },
+  actionBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  actionBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  toastContainer: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 9999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  toastIconCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  toastText: {
+    fontSize: 15,
+    fontWeight: '700',
+    flexShrink: 1,
   },
 });

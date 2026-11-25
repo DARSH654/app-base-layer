@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Tabs, useRouter } from 'expo-router';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, Animated as RNAnimated, useWindowDimensions, PanResponder } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ScanFace, Images, GitCompare } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { Colors } from '@/constants/theme';
 import { ScanOptionSheet, ScanOptionSheetRef } from './ScanOptionSheet';
 import { CompareSheet, CompareSheetRef } from './CompareSheet';
 import { globalScanSheetRef, globalCompareSheetRef } from '@/utils/globalRefs';
+import { useScanStore } from '@/store/scanStore';
 
 function TabItem({ routeName, isFocused, isDark, onPress, label, Icon }: any) {
   const isActionTab = routeName === 'scan' || routeName === 'progress';
@@ -74,10 +75,64 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const isDark = scheme === 'dark';
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { width: SCREEN_WIDTH } = useWindowDimensions();
   // Use global refs so any screen can open sheets directly
   const scanSheetRef = globalScanSheetRef as React.MutableRefObject<ScanOptionSheetRef | null>;
   const compareSheetRef = globalCompareSheetRef as React.MutableRefObject<CompareSheetRef | null>;
   const currentRouteName = state.routes[state.index]?.name;
+
+  const isPro = useScanStore((s) => s.isPro);
+  const purchasedCredits = useScanStore((s) => s.purchasedCredits);
+
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastTranslateX = useRef(new RNAnimated.Value(SCREEN_WIDTH)).current;
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissCompareToast = (toValue = SCREEN_WIDTH) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    RNAnimated.timing(toastTranslateX, {
+      toValue,
+      duration: 240,
+      useNativeDriver: true,
+    }).start(() => {
+      setToastVisible(false);
+    });
+  };
+
+  const showCompareToast = () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToastVisible(true);
+    toastTranslateX.setValue(SCREEN_WIDTH);
+    RNAnimated.spring(toastTranslateX, {
+      toValue: 0,
+      damping: 22,
+      stiffness: 240,
+      useNativeDriver: true,
+    }).start();
+    toastTimerRef.current = setTimeout(() => {
+      dismissCompareToast(SCREEN_WIDTH);
+    }, 3000);
+  };
+
+  const toastPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_e, gs) => Math.abs(gs.dx) > 6,
+      onPanResponderMove: (_e, gs) => {
+        toastTranslateX.setValue(gs.dx);
+      },
+      onPanResponderRelease: (_e, gs) => {
+        if (Math.abs(gs.dx) > 60 || Math.abs(gs.vx) > 0.4) {
+          dismissCompareToast(gs.dx >= 0 ? SCREEN_WIDTH : -SCREEN_WIDTH);
+        } else {
+          RNAnimated.spring(toastTranslateX, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    })
+  ).current;
 
   return (
     <>
@@ -110,6 +165,10 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
             const onPress = () => {
               if (route.name === 'progress') {
+                if (!isPro && purchasedCredits <= 0) {
+                  showCompareToast();
+                  return;
+                }
                 compareSheetRef.current?.present();
                 return;
               }
@@ -160,6 +219,24 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
         ref={compareSheetRef}
         isDark={isDark}
       />
+      {toastVisible && (
+        <RNAnimated.View
+          {...toastPanResponder.panHandlers}
+          style={[
+            styles.toastContainer,
+            {
+              top: insets.top + 12,
+              backgroundColor: isDark ? '#18181b' : '#ffffff',
+              borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)',
+              transform: [{ translateX: toastTranslateX }],
+            },
+          ]}
+        >
+          <Text style={[styles.toastText, { color: isDark ? '#ffffff' : '#111827' }]}>
+            Upgrade to compare photos
+          </Text>
+        </RNAnimated.View>
+      )}
     </>
   );
 }
@@ -224,6 +301,27 @@ const styles = StyleSheet.create({
   tabLabel: {
     fontSize: 11,
     fontWeight: '500',
+  },
+  toastContainer: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 9999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  toastText: {
+    fontSize: 15,
+    fontWeight: '700',
+    flexShrink: 1,
   },
 });
 

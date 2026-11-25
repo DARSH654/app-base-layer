@@ -8,6 +8,7 @@ import {
   Animated,
   Image,
   BackHandler,
+  Linking,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -15,15 +16,15 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
   X,
-  Zap,
-  ZapOff,
+  Sun,
+  SunDim,
   Image as ImageIcon,
   HelpCircle,
   Sparkles,
-  Check,
   ArrowRight,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
+import * as Brightness from 'expo-brightness';
 import Svg, { Defs, Mask, Rect, Path } from 'react-native-svg';
 import {
   BottomSheetModal,
@@ -56,7 +57,8 @@ export default function CameraScreen() {
 
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [isFlashOn, setIsFlashOn] = useState(false);
+  const [isBrightnessBoosted, setIsBrightnessBoosted] = useState(false);
+  const previousBrightnessRef = useRef<number | null>(null);
   const [capturedPhotoUri, setCapturedPhotoUri] = useState<string | null>(null);
   const [isCaptured, setIsCaptured] = useState(false);
   const [isHowToSheetOpen, setIsHowToSheetOpen] = useState(false);
@@ -80,9 +82,33 @@ export default function CameraScreen() {
     return () => subscription.remove();
   }, [isHowToSheetOpen]);
 
-  const toggleFlash = () => {
-    setIsFlashOn((prev) => !prev);
+  const toggleBrightnessBoost = async () => {
+    try {
+      Haptics.selectionAsync();
+      if (!isBrightnessBoosted) {
+        const current = await Brightness.getBrightnessAsync();
+        previousBrightnessRef.current = current;
+        await Brightness.setBrightnessAsync(1);
+        setIsBrightnessBoosted(true);
+      } else {
+        if (previousBrightnessRef.current !== null) {
+          await Brightness.setBrightnessAsync(previousBrightnessRef.current);
+          previousBrightnessRef.current = null;
+        }
+        setIsBrightnessBoosted(false);
+      }
+    } catch {
+      setIsBrightnessBoosted((prev) => !prev);
+    }
   };
+
+  useEffect(() => {
+    return () => {
+      if (previousBrightnessRef.current !== null) {
+        Brightness.setBrightnessAsync(previousBrightnessRef.current).catch(() => {});
+      }
+    };
+  }, []);
 
   const handlePickImage = async () => {
     try {
@@ -280,17 +306,21 @@ export default function CameraScreen() {
     ],
   };
 
-  // Permission denied state
+  // Permission denied state — canAskAgain is false, must open Settings
   if (permission && !permission.granted && !permission.canAskAgain) {
     return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorTitle}>Camera Permission Required</Text>
-        <Text style={styles.errorSubtitle}>
-          We need camera access to analyze your skin. Please enable it in your
-          phone Settings.
+      <View style={[styles.errorContainer, { backgroundColor: isDark ? '#121212' : '#f5f5f7' }]}>
+        <Text style={[styles.errorTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
+          Camera Permission Required
         </Text>
-        <Pressable style={styles.errorButton} onPress={() => router.back()}>
-          <Text style={styles.errorButtonText}>Go Back</Text>
+        <Text style={[styles.errorSubtitle, { color: isDark ? '#9ca3af' : '#6b7280' }]}>
+          We need camera access to analyze your skin. Please enable it in your phone Settings.
+        </Text>
+        <Pressable
+          style={styles.errorButton}
+          onPress={() => Linking.openSettings()}
+        >
+          <Text style={styles.errorButtonText}>Allow Camera Access</Text>
         </Pressable>
       </View>
     );
@@ -299,7 +329,7 @@ export default function CameraScreen() {
   // Permission loading state
   if (!permission) {
     return (
-      <View style={styles.errorContainer}>
+      <View style={[styles.errorContainer, { backgroundColor: isDark ? '#121212' : '#f5f5f7' }]}>
         <ActivityIndicator color={Colors.light.primary} size="large" />
       </View>
     );
@@ -397,24 +427,19 @@ export default function CameraScreen() {
         ]}
         pointerEvents={isCaptured ? 'none' : 'auto'}
       >
-        {/* Flash Toggle: Unselected (ZapOff) vs Selected (Zap), clean white icon */}
+        {/* Screen Brightness Booster Toggle */}
         <Pressable
           style={styles.topIconButton}
-          onPress={toggleFlash}
+          onPress={toggleBrightnessBoost}
           hitSlop={10}
-          accessibilityLabel="Toggle Flash"
+          accessibilityLabel="Toggle Screen Brightness"
         >
-          {isFlashOn ? (
-            <Zap size={22} color="#ffffff" strokeWidth={2.2} />
+          {isBrightnessBoosted ? (
+            <Sun size={22} color="#fde047" strokeWidth={2.4} />
           ) : (
-            <ZapOff size={22} color="#ffffff" strokeWidth={2.2} />
+            <SunDim size={22} color="#ffffff" strokeWidth={2.2} />
           )}
         </Pressable>
-
-        {/* 2 scans left pill */}
-        <View style={styles.scansLeftBadge}>
-          <Text style={styles.scansLeftText}>2 scans left</Text>
-        </View>
 
         {/* Top-Right Close Button */}
         <Pressable
@@ -525,33 +550,36 @@ export default function CameraScreen() {
             <Text style={[styles.sheetTitle, { color: isDark ? '#ffffff' : '#111827', textAlign: 'center' }]}>
               How to take a scan
             </Text>
+            <Text style={[styles.sheetSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
+              Follow these quick tips for the clearest skin analysis.
+            </Text>
           </View>
 
           <View style={styles.instructionList}>
             <View style={styles.instructionRow}>
               <View style={styles.instructionDot}>
-                <Check size={14} color="#ffffff" strokeWidth={3} />
+                <Text style={styles.instructionNumber}>1</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Position your face inside the white corner guide brackets.
+                Center your face inside the white brackets.
               </Text>
             </View>
 
             <View style={styles.instructionRow}>
               <View style={styles.instructionDot}>
-                <Check size={14} color="#ffffff" strokeWidth={3} />
+                <Text style={styles.instructionNumber}>2</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Ensure bright, even lighting with no harsh shadows on your skin.
+                Use bright, even lighting with no shadows.
               </Text>
             </View>
 
             <View style={styles.instructionRow}>
               <View style={styles.instructionDot}>
-                <Check size={14} color="#ffffff" strokeWidth={3} />
+                <Text style={styles.instructionNumber}>3</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Keep a neutral facial expression and remove glasses or hats.
+                Keep a neutral face, no glasses or hats.
               </Text>
             </View>
           </View>
@@ -657,7 +685,6 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     flex: 1,
-    backgroundColor: '#030712',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,
@@ -665,13 +692,11 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#ffffff',
     marginBottom: 12,
     textAlign: 'center',
   },
   errorSubtitle: {
     fontSize: 15,
-    color: '#9ca3af',
     textAlign: 'center',
     marginBottom: 32,
     lineHeight: 22,
@@ -712,9 +737,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.4,
     color: '#ffffff',
+  },
+  sheetSubtitle: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: 6,
   },
   instructionList: {
     gap: 16,
@@ -733,10 +766,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  instructionNumber: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
   instructionText: {
     flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 22,
   },
   instructionTextLight: {
     color: '#1f2937',

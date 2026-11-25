@@ -11,6 +11,7 @@ import { Text } from '@/components/AppText';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { executeCreditPackPurchase } from '@/utils/purchaseCredits';
 
 export interface CreditPackSheetProps {
   visible: boolean;
@@ -48,45 +49,20 @@ export function CreditPackSheet({
   const isPurchasingRef = useRef(false);
 
   const handleContinue = async () => {
-    // ── ANTI-EXPLOIT 6: Thread-level synchronous lock on Buy Credits button ──
     if (isPurchasingRef.current || isPurchasing) return;
     isPurchasingRef.current = true;
     setIsPurchasing(true);
 
     try {
-      // Superwall store product ID as imported from Google Play Console:
-      // glamly_credits_90:sw-auto:sw-auto or fallback to glamly_credits_90
-      const productId =
-        selectedPack === 'pack_pro'
-          ? 'glamly_credits_90:sw-auto:sw-auto'
-          : 'glamly_credits_30:sw-auto:sw-auto';
-
-      let result: any = null;
-      try {
-        result = await purchase(productId);
-      } catch (innerErr: any) {
-        // Fallback without sw-auto suffix if needed
-        const fallbackId =
-          selectedPack === 'pack_pro' ? 'glamly_credits_90' : 'glamly_credits_30';
-        result = await purchase(fallbackId);
-      }
-
-      // ── ANTI-EXPLOIT 5: Strict Consumable Purchase Verification ──
-      // Consumables must strictly be 'purchased'. Never allow 'restored' for consumable packs!
-      if (result && result.type === 'purchased') {
-        const addedCredits = selectedPack === 'pack_pro' ? 90 : 30;
-        addTokens(addedCredits);
-        Alert.alert(
-          'Credits Added!',
-          `Successfully added ${addedCredits} credits to your account.`,
-        );
-        onContinue?.(selectedPack);
-        sheetRef.current?.hide();
-      } else if (result && result.type === 'failed') {
-        Alert.alert('Purchase', result.error || 'Payment could not be completed.');
-      }
-    } catch (e: any) {
-      Alert.alert('Purchase', e.message || 'Payment could not be completed.');
+      await executeCreditPackPurchase({
+        packId: selectedPack,
+        purchase,
+        addTokens,
+        onSuccess: (packId) => {
+          onContinue?.(packId);
+          sheetRef.current?.hide();
+        },
+      });
     } finally {
       isPurchasingRef.current = false;
       setIsPurchasing(false);
@@ -127,6 +103,7 @@ export function CreditPackSheet({
         <View style={styles.packsGridRow}>
           {/* Starter Pack: 30 Credits ($4.99) */}
           <Pressable
+            disabled={isPurchasing}
             onPress={() => setSelectedPack('pack_starter')}
             style={[
               styles.packGridCard,
@@ -192,6 +169,7 @@ export function CreditPackSheet({
 
           {/* Pro Pack: 90 Credits ($9.99 - 3X VALUE!) */}
           <Pressable
+            disabled={isPurchasing}
             onPress={() => setSelectedPack('pack_pro')}
             style={[
               styles.packGridCard,
@@ -413,6 +391,7 @@ const styles = StyleSheet.create({
   priceRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    justifyContent: 'center',
   },
   periodText: {
     fontSize: 14.5,
@@ -422,6 +401,7 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '600',
     marginTop: 4,
+    textAlign: 'center',
   },
   packNotice: {
     fontSize: 12,

@@ -157,10 +157,10 @@ export default function SelectScansScreen() {
   };
 
   const getTimelineLabel = () => {
-    if (timelineFilter === '7days') return 'Last 7 Days';
-    if (timelineFilter === '30days') return 'Last 30 Days';
-    if (timelineFilter === '3months') return 'Last 3 Months';
-    if (timelineFilter === '6months') return 'Last 6 Months';
+    if (timelineFilter === '7days') return 'Last 7 Day';
+    if (timelineFilter === '30days') return 'Last 30 Day';
+    if (timelineFilter === '3months') return 'Last 3 Month';
+    if (timelineFilter === '6months') return 'Last 6 Month';
     if (timelineFilter === 'custom' && appliedCustomRange) {
       return `${appliedCustomRange.start} - ${appliedCustomRange.end}`;
     }
@@ -268,9 +268,9 @@ export default function SelectScansScreen() {
                   {getTimelineLabel()}
                 </Text>
                 {isTimelineDropdownOpen ? (
-                  <ChevronUp size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
+                  <ChevronUp size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={3.5} />
                 ) : (
-                  <ChevronDown size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
+                  <ChevronDown size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={3.5} />
                 )}
               </Pressable>
 
@@ -284,10 +284,10 @@ export default function SelectScansScreen() {
                 <View style={[styles.dropdownMenu, isDark ? styles.dropdownDark : styles.dropdownLight]}>
                   {[
                     { key: 'all', label: 'All Time' },
-                    { key: '7days', label: 'Last 7 Days' },
-                    { key: '30days', label: 'Last 30 Days' },
-                    { key: '3months', label: 'Last 3 Months' },
-                    { key: '6months', label: 'Last 6 Months' },
+                    { key: '7days', label: 'Last 7 Day' },
+                    { key: '30days', label: 'Last 30 Day' },
+                    { key: '3months', label: 'Last 3 Month' },
+                    { key: '6months', label: 'Last 6 Month' },
                   ].map((item) => (
                     <Pressable
                       key={item.key}
@@ -360,7 +360,7 @@ export default function SelectScansScreen() {
           </View>
         ) : (
           <View style={styles.emptyContainer}>
-            <Images size={64} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
+            <Images size={96} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
             <Text style={[styles.emptyTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
               No photo found
             </Text>
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   headerTitleInline: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
   },
   chipLight: { backgroundColor: '#ffffff', borderColor: '#e5e7eb' },
   chipDark:  { backgroundColor: '#18181b', borderColor: '#27272a' },
-  chipText: { fontSize: 13, fontWeight: '700' },
+  chipText: { fontSize: 15, fontWeight: '700' },
 
   // Dropdown
   dropdownBackdrop: {
@@ -629,7 +629,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 44,
     right: 0,
-    minWidth: 124,
+    minWidth: 155,
     borderRadius: 16,
     padding: 4,
     borderWidth: 1,
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
   },
   itemActiveLight: { backgroundColor: '#f4f4f5' },
   itemActiveDark:  { backgroundColor: '#27272a' },
-  dropdownItemText: { fontSize: 12, fontWeight: '500', textAlign: 'center' },
+  dropdownItemText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
 
   // Scroll
   scrollContent: { paddingHorizontal: 16, paddingTop: 12 },
@@ -1005,14 +1005,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   emptyTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
     textAlign: 'center',
     marginTop: 14,
     marginBottom: 4,
   },
   emptySubtitle: {
-    fontSize: 16,
+    fontSize: 17,
     textAlign: 'center',
     lineHeight: 22,
     width: '100%',

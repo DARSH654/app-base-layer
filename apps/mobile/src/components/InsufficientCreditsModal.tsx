@@ -73,7 +73,7 @@ export function InsufficientCreditsModal({
             </Text>
 
             <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-              You need more generation credits to render this look at {selectedResolution}. Upgrade now to unlock unlimited access.
+              You need more generation credits to render this look at {selectedResolution}. Upgrade now to unlock full access.
             </Text>
 
             {/* Actions Row: Cancel & Get Credits */}
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   modalTitle: {
-    fontSize: 18,
+    fontSize: 21,
     fontWeight: '800',
     textAlign: 'center',
     marginBottom: 6,
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   },
   modalActionBtn: {
     flex: 1,
-    paddingVertical: 13,
+    paddingVertical: 15,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
@@ -213,12 +213,14 @@ const styles = StyleSheet.create({
     borderColor: '#27272a',
   },
   cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
   confirmBtnText: {
     color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
 });

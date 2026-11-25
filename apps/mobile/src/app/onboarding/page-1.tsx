@@ -1,110 +1,139 @@
 import React, { useRef, useState, useCallback } from 'react';
-import { StyleSheet, View, Pressable, Image, useWindowDimensions, FlatList } from 'react-native';
+import { StyleSheet, View, Pressable, Image, useWindowDimensions, BackHandler } from 'react-native';
 import { Text, TitleText } from '@/components/AppText';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowRight } from 'lucide-react-native';
-import { useNavigationGuard } from '@/hooks/useNavigationGuard';
-import Animated, { useSharedValue, useAnimatedScrollHandler, runOnJS } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOnboardingStore } from '@/store/onboardingStore';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  runOnJS,
+} from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import ConnectingDots from '@/components/ConnectingDots';
 import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
-
-const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
+import { LinearGradient } from 'expo-linear-gradient';
+import MasonryMarquee from '@/components/MasonryMarquee';
 
 // Branding colors:
-const primaryColor = '#937abd'; // Darker stop
-const secondaryColor = '#d6cbe8'; // Lighter stop
-const shadowColor = '#735b9c';  // Darker shade for 3D shadow effect
+const primaryColor = '#937abd';
+
+const SPRING_CONFIG = {
+  damping: 26,
+  stiffness: 240,
+  mass: 0.9,
+  overshootClamping: true,
+};
 
 export default function OnboardingFlow() {
   const { width: SCREEN_WIDTH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
+  const isCompletingRef = useRef(false);
 
-
-  const { navigate } = useNavigationGuard();
-  const flatListRef = useRef<FlatList>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const scrollX = useSharedValue(0);
+  const currentIndexSV = useSharedValue(0);
+  const dragStartX = useSharedValue(0);
+
+  const goToIndex = useCallback(
+    (index: number) => {
+      const clamped = Math.max(0, Math.min(2, index));
+      currentIndexSV.value = clamped;
+      setActiveIndex(clamped);
+      scrollX.value = withSpring(clamped * SCREEN_WIDTH, SPRING_CONFIG);
+    },
+    [SCREEN_WIDTH, currentIndexSV, scrollX]
+  );
+
+  // Prevent hardware back button from exiting app or jumping into invalid states during onboarding
+  React.useEffect(() => {
+    const onBackPress = () => {
+      if (activeIndex > 0) {
+        goToIndex(activeIndex - 1);
+        return true;
+      }
+      return false; // Let OS handle it on first screen
+    };
+
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+    return () => backHandler.remove();
+  }, [activeIndex, goToIndex]);
 
   const slides = useRef([
     {
       id: '1',
-      title: (
-        <View style={styles.titleContainer}>
-          <TitleText style={styles.titleOverride}>You looked in the mirror</TitleText>
-          <TitleText style={styles.titleOverride}>and wished something</TitleText>
-          <View style={styles.row}>
-            <TitleText style={styles.titleOverride}>was </TitleText>
-            <View style={styles.highlightWrapper}>
-              <View style={[styles.highlightStripe, { backgroundColor: secondaryColor }]} />
-              <TitleText style={styles.titleOverride}>different.</TitleText>
-            </View>
-          </View>
-        </View>
-      ),
-      image: require('../../../assets/images/avatar1.webp'),
-      imageStyle: styles.illustrationStandard,
+      title: 'What Does Your Best Look Like?',
+      subtitle: "Most people never get it. You're about to!",
+      cta: 'Find My Best Look',
+      image: require('../../../assets/images/onboarding1.webp'),
     },
     {
       id: '2',
-      title: (
-        <View style={styles.titleContainer}>
-          <TitleText style={styles.titleOverride}>you've tried everything.</TitleText>
-          <View style={styles.row}>
-            <TitleText style={styles.titleOverride}>your skin still isn't </TitleText>
-            <View style={styles.highlightWrapper}>
-              <View style={[styles.highlightStripe, { backgroundColor: secondaryColor }]} />
-              <TitleText style={styles.titleOverride}>listening.</TitleText>
-            </View>
-          </View>
-        </View>
-      ),
-      image: require('../../../assets/images/avatar2.webp'),
-      imageStyle: styles.illustrationStandard,
+      title: 'Your Next Obsession Is In Here.',
+      subtitle: '40k+ women already found theirs.',
+      cta: 'I Want This Now',
+      hasMarquee: true,
     },
     {
       id: '3',
-      title: (
-        <View style={styles.titleContainer}>
-          <TitleText style={styles.titleOverride}>Your skin isn't broken.</TitleText>
-          <View style={styles.row}>
-            <TitleText style={styles.titleOverride}>It's been </TitleText>
-            <View style={styles.highlightWrapper}>
-              <View style={[styles.highlightStripe, { backgroundColor: secondaryColor }]} />
-              <TitleText style={styles.titleOverride}>unheard.</TitleText>
-            </View>
-          </View>
-        </View>
-      ),
-      image: require('../../../assets/images/avatar3.webp'),
-      imageStyle: styles.illustrationMedium,
+      title: 'Meet the Best Version of Yourself!',
+      subtitle: "It's closer than you think.",
+      cta: "Let's Do This Now",
+      image: require('../../../assets/images/onboarding3.png'),
     },
   ]).current;
 
-  // Reanimated shared value for smooth dot animation (used by ConnectingDots)
-  const scrollX = useSharedValue(0);
-
-  // Update JS-side activeIndex only when the slide actually transitions
-  const updateIndex = useCallback((x: number) => {
-    const nextIndex = Math.round(x / SCREEN_WIDTH);
-    setActiveIndex(prev => (prev !== nextIndex ? nextIndex : prev));
-  }, [SCREEN_WIDTH]);
-
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (event) => {
+  const panGesture = Gesture.Pan()
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-20, 20])
+    .onStart(() => {
       'worklet';
-      scrollX.value = event.contentOffset.x;
-      runOnJS(updateIndex)(event.contentOffset.x);
-    },
-  });
+      dragStartX.value = scrollX.value;
+    })
+    .onUpdate((e) => {
+      'worklet';
+      const maxScroll = SCREEN_WIDTH * (slides.length - 1);
+      const next = dragStartX.value - e.translationX;
+      scrollX.value = Math.max(0, Math.min(maxScroll, next));
+    })
+    .onEnd((e) => {
+      'worklet';
+      const curr = currentIndexSV.value;
+      const distThreshold = SCREEN_WIDTH * 0.1; // 10% drag (~36px) is enough to switch
+      const velThreshold = 200; // Gentle flick also switches
+
+      let target = curr;
+      if (e.translationX < -distThreshold || e.velocityX < -velThreshold) {
+        target = Math.min(slides.length - 1, curr + 1);
+      } else if (e.translationX > distThreshold || e.velocityX > velThreshold) {
+        target = Math.max(0, curr - 1);
+      }
+
+      currentIndexSV.value = target;
+      scrollX.value = withSpring(target * SCREEN_WIDTH, SPRING_CONFIG);
+      runOnJS(setActiveIndex)(target);
+    });
+
+  const trackAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -scrollX.value }],
+  }));
 
   const handleNext = () => {
     if (activeIndex < 2) {
-      flatListRef.current?.scrollToIndex({ index: activeIndex + 1, animated: true });
+      goToIndex(activeIndex + 1);
+    } else {
+      if (isCompletingRef.current) return;
+      isCompletingRef.current = true;
+      // Synchronous state flip + background disk write -> Stack.Protected transitions to (tabs) in 0ms
+      completeOnboarding();
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* 1. Progress Indicator — animated ConnectingDots (same as VT Scan Overall Zone Performance) */}
-      <View style={styles.topHeader}>
+    <View style={styles.container}>
+      {/* 1. Progress Indicator — animated ConnectingDots */}
+      <View style={[styles.topHeader, { paddingTop: insets.top + verticalScale(14) }]}>
         <ConnectingDots
           count={3}
           scrollX={scrollX}
@@ -113,218 +142,190 @@ export default function OnboardingFlow() {
         />
       </View>
 
-      {/* 2. Swipeable Slide FlatList */}
-      <AnimatedFlatList
-        ref={flatListRef}
-        data={slides}
-        horizontal
-        pagingEnabled
-        getItemLayout={(_: any, index: number) => ({
-          length: SCREEN_WIDTH,
-          offset: SCREEN_WIDTH * index,
-          index,
-        })}
-        showsHorizontalScrollIndicator={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        bounces={false}
-        initialNumToRender={3}
-        maxToRenderPerBatch={3}
-        windowSize={3}
-        keyExtractor={(item: any) => item.id}
-        renderItem={({ item }: any) => (
-          <View style={{ width: SCREEN_WIDTH }}>
-            <View style={styles.content}>
-              {item.title}
-              <View style={styles.imageContainer}>
-                <Image
-                  source={item.image}
-                  style={item.imageStyle}
-                  resizeMode="contain"
-                />
-              </View>
-            </View>
-          </View>
-        )}
-      />
-
-      {/* 3. Bottom controls area — arrow button on all 3 slides */}
-      <View style={styles.bottomBar}>
-        <View style={styles.button3DContainer}>
-          <Pressable
-            style={styles.pressableArea}
-            onPress={() => {
-              if (activeIndex < 2) {
-                handleNext();
-              } else {
-                navigate('/(tabs)');
-              }
-            }}
+      {/* 2. Ultra-responsive Gesture Pager */}
+      <GestureDetector gesture={panGesture}>
+        <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+          <Animated.View
+            style={[
+              {
+                flexDirection: 'row',
+                width: SCREEN_WIDTH * slides.length,
+                height: '100%',
+              },
+              trackAnimatedStyle,
+            ]}
           >
-            {({ pressed }) => (
-              <>
-                <View style={[styles.buttonShadow, { backgroundColor: shadowColor }]} />
-                <View
-                  style={[
-                    styles.buttonMid,
-                    {
-                      backgroundColor: shadowColor,
-                      top: pressed ? moderateScale(1, 0.3) : moderateScale(-2.5, 0.3),
-                      left: pressed ? moderateScale(1, 0.3) : moderateScale(-2.5, 0.3),
-                    }
-                  ]}
-                />
-                <View
-                  style={[
-                    styles.nextButton,
-                    {
-                      backgroundColor: primaryColor,
-                      top: pressed ? moderateScale(2, 0.3) : moderateScale(-5, 0.3),
-                      left: pressed ? moderateScale(2, 0.3) : moderateScale(-5, 0.3),
-                    }
-                  ]}
-                >
-                  <ArrowRight size={moderateScale(22, 0.3)} color="#ffffff" strokeWidth={3} />
-                </View>
-              </>
-            )}
-          </Pressable>
+            {slides.map((item) => (
+              <View
+                key={item.id}
+                style={{ width: SCREEN_WIDTH, height: '100%', backgroundColor: '#f8fafc', overflow: 'hidden' }}
+              >
+                {item.hasMarquee ? (
+                  // Slide 2 — masonry marquee background + light fade overlay
+                  <View style={StyleSheet.absoluteFill}>
+                    <MasonryMarquee isActive={activeIndex === 1} />
+                    <LinearGradient
+                      colors={['transparent', 'rgba(245,245,247,0.7)', 'rgba(245,245,247,0.95)', '#f8fafc']}
+                      locations={[0, 0.45, 0.72, 1]}
+                      style={styles.imageOverlay}
+                    >
+                      <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
+                      <Text style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                    </LinearGradient>
+                  </View>
+                ) : item.image ? (
+                  // Slide with bottom-anchored portrait + light background blend
+                  <View style={StyleSheet.absoluteFill}>
+                    <View style={styles.imageWrap}>
+                      <Image
+                        source={item.image}
+                        style={styles.portraitImage}
+                        resizeMode="contain"
+                      />
+                    </View>
+                    <LinearGradient
+                      colors={['transparent', 'rgba(245,245,247,0.6)', 'rgba(245,245,247,0.96)', '#f8fafc']}
+                      locations={[0, 0.35, 0.68, 1]}
+                      style={styles.imageOverlay}
+                    >
+                      <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
+                      <Text style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                    </LinearGradient>
+                  </View>
+                ) : (
+                  // Plain text slide
+                  <View style={styles.content}>
+                    <TitleText style={styles.slideTitle}>{item.title}</TitleText>
+                    <Text style={styles.slideSubtitle}>{item.subtitle}</Text>
+                  </View>
+                )}
+              </View>
+            ))}
+          </Animated.View>
         </View>
+      </GestureDetector>
+
+      {/* 3. Bottom gradient + CTA button */}
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) + verticalScale(14) }]}>
+        <Pressable
+          style={({ pressed }) => [styles.ctaButton, pressed && styles.ctaButtonPressed]}
+          onPress={handleNext}
+        >
+          <Text style={styles.ctaText}>{slides[activeIndex].cta}</Text>
+        </Pressable>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f8fafc',
   },
   topHeader: {
-    width: '100%',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     alignItems: 'center',
-    paddingTop: verticalScale(28),
     paddingBottom: verticalScale(10),
   },
   content: {
     flex: 1,
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(20),
+    paddingHorizontal: scale(28),
+    paddingTop: verticalScale(32),
+    justifyContent: 'flex-start',
   },
-  titleContainer: {
-    alignItems: 'center',
-    width: '100%',
-  },
-  titleOverride: {
+  slideTitle: {
     color: '#1a1a1a',
+    fontSize: moderateScale(28, 0.4),
+    lineHeight: moderateScale(36, 0.4),
+    textAlign: 'center',
+    marginBottom: verticalScale(12),
+  },
+  slideSubtitle: {
+    color: '#6b6b6b',
+    fontSize: moderateScale(16, 0.4),
+    lineHeight: moderateScale(24, 0.4),
     textAlign: 'center',
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  highlightWrapper: {
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  highlightStripe: {
+  bottomGradient: {
     position: 'absolute',
-    bottom: moderateScale(2, 0.3),
-    left: scale(-2),
-    right: scale(-2),
-    height: moderateScale(10, 0.3),
-    borderRadius: scale(2),
-    zIndex: -1,
+    bottom: verticalScale(70),
+    left: 0,
+    right: 0,
+    height: verticalScale(80),
+    zIndex: 1,
   },
-  imageContainer: {
-    flex: 2.2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: verticalScale(-15),
-  },
-  illustrationStandard: {
-    width: '85%',
-    maxWidth: scale(320),
-    aspectRatio: 320 / 380,
-  },
-  illustrationMedium: {
-    width: '88%',
-    maxWidth: scale(340),
-    aspectRatio: 340 / 410,
-  },
-  bottomBar: {
-    flexDirection: 'row',
+  imageWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    top: 0,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(35),
-    position: 'relative',
-    height: verticalScale(75),
   },
-  button3DContainer: {
-    width: moderateScale(52, 0.3),
-    height: moderateScale(52, 0.3),
-    position: 'absolute',
-    right: scale(20),
-    bottom: verticalScale(32),
-  },
-  pressableArea: {
+  portraitImage: {
     width: '100%',
     height: '100%',
-    position: 'relative',
+    maxHeight: '100%',
   },
-  buttonShadow: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(26, 0.3),
+  imageOverlay: {
     position: 'absolute',
-    top: 0,
+    bottom: 0,
     left: 0,
+    right: 0,
+    height: '42%',
+    paddingHorizontal: scale(28),
+    paddingBottom: verticalScale(110),
+    justifyContent: 'flex-end',
   },
-  buttonMid: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(26, 0.3),
+  imageSlideTitleText: {
+    color: '#1a1a1a',
+    fontSize: moderateScale(28, 0.4),
+    lineHeight: moderateScale(36, 0.4),
+    textAlign: 'center',
+    marginBottom: verticalScale(8),
+  },
+  imageSlideSubtitleText: {
+    color: '#6b6b6b',
+    fontSize: moderateScale(15, 0.4),
+    lineHeight: moderateScale(22, 0.4),
+    textAlign: 'center',
+  },
+  bottomBar: {
     position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: scale(28),
+    zIndex: 2,
   },
-  nextButton: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(26, 0.3),
+  ctaButton: {
+    backgroundColor: primaryColor,
+    height: 54,
+    borderRadius: 999,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'absolute',
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    elevation: 8,
   },
-  wideButton3DContainer: {
-    width: '75%',
-    height: moderateScale(48, 0.3),
-    position: 'absolute',
-    alignSelf: 'center',
-    bottom: verticalScale(35),
+  ctaButtonPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.985 }],
   },
-  wideButtonShadow: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(24, 0.3),
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  wideButtonMid: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(24, 0.3),
-    position: 'absolute',
-  },
-  wideNextButton: {
-    width: '100%',
-    height: '100%',
-    borderRadius: moderateScale(24, 0.3),
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'absolute',
-    paddingHorizontal: scale(14),
+  ctaText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.2,
   },
 });
 

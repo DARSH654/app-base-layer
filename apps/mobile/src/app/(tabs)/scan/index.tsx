@@ -22,12 +22,14 @@ import Header from '@/components/layout/Header';
 import { Colors } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScanStore } from '@/store/scanStore';
+import * as Haptics from 'expo-haptics';
 import { 
   AlertCircle, 
   ChevronRight, 
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
+  Trash2,
   Calendar,
   X,
   Check,
@@ -154,6 +156,12 @@ export default function ScanLandingScreen() {
 
   // Read saved user photos from store
   const savedPhotos = useScanStore((s) => s.savedPhotos);
+  const deleteSavedPhotos = useScanStore((s) => s.deleteSavedPhotos);
+
+  // Multi-select & Delete Modal state
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const isSelectionMode = selectedIds.length > 0;
 
   // Combine real user photos with any mock scans
   const allScans = [
@@ -380,28 +388,49 @@ export default function ScanLandingScreen() {
             {/* Scans Render (Always 2-Column Grid Layout) */}
             {filteredScans.length > 0 ? (
               <View style={styles.scansGrid}>
-                {filteredScans.map((scan, idx) => (
-                  <Pressable
-                    key={scan.id}
-                    onPress={() => setSelectedPhotoIndex(idx)}
-                    style={[
-                      styles.scanBoxGrid,
-                      {
-                        borderColor: isDark ? '#27272a' : '#e4e4e7',
-                        borderWidth: 1.5,
-                      },
-                    ]}
-                  >
-                    <View style={styles.scanBoxGridImageWrapper}>
-                      <Image source={scan.image} style={styles.scanBoxGridImage} resizeMode="cover" />
+                {filteredScans.map((scan, idx) => {
+                  const isSelected = selectedIds.includes(scan.id);
+                  return (
+                    <Pressable
+                      key={scan.id}
+                      onLongPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                        setSelectedIds((prev) => (prev.includes(scan.id) ? prev : [...prev, scan.id]));
+                      }}
+                      onPress={() => {
+                        if (isSelectionMode) {
+                          setSelectedIds((prev) =>
+                            prev.includes(scan.id) ? prev.filter((id) => id !== scan.id) : [...prev, scan.id]
+                          );
+                        } else {
+                          setSelectedPhotoIndex(idx);
+                        }
+                      }}
+                      style={[
+                        styles.scanBoxGrid,
+                        {
+                          borderColor: isSelected ? (isDark ? Colors.dark.primary : Colors.light.primary) : isDark ? '#27272a' : '#e4e4e7',
+                          borderWidth: isSelected ? 2 : 1.5,
+                        },
+                      ]}
+                    >
+                      <View style={styles.scanBoxGridImageWrapper}>
+                        <Image source={scan.image} style={styles.scanBoxGridImage} resizeMode="cover" />
 
-                      {/* Date Pill at bottom left — clean pill shape */}
-                      <View style={styles.datePillBottomLeft}>
-                        <Text style={styles.datePillText}>{scan.date}</Text>
+                        {isSelected && (
+                          <View style={[styles.selectTickCircle, { backgroundColor: isDark ? Colors.dark.primary : Colors.light.primary }]}>
+                            <Check size={14} color="#ffffff" strokeWidth={3} />
+                          </View>
+                        )}
+
+                        {/* Date Pill at bottom left — clean pill shape */}
+                        <View style={styles.datePillBottomLeft}>
+                          <Text style={styles.datePillText}>{scan.date}</Text>
+                        </View>
                       </View>
-                    </View>
-                  </Pressable>
-                ))}
+                    </Pressable>
+                  );
+                })}
               </View>
             ) : (
               /* Empty state if filtering yields no scans */
@@ -562,6 +591,86 @@ export default function ScanLandingScreen() {
           onNext={() => setSelectedPhotoIndex(selectedPhotoIndex + 1)}
         />
       )}
+
+      {/* Floating Delete Photo Pill */}
+      {isSelectionMode && (
+        <View style={[styles.floatingDeleteWrapper, { bottom: Math.max(insets.bottom + 84, 96) }]}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setDeleteModalVisible(true)}
+            style={[
+              styles.floatingDeletePill,
+              {
+                backgroundColor: isDark ? '#18181b' : '#ffffff',
+                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)',
+              },
+            ]}
+          >
+            <Trash2 size={18} color="#ef4444" strokeWidth={2.2} />
+            <Text style={[styles.floatingDeleteText, { color: isDark ? '#ffffff' : '#111827' }]}>
+              Delete Photo
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Delete Confirmation Warning Modal */}
+      <Modal
+        visible={deleteModalVisible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setDeleteModalVisible(false)}
+      >
+        <View style={styles.deleteModalOverlay}>
+          <View
+            style={[
+              styles.deleteModalCard,
+              isDark
+                ? { backgroundColor: '#121212', borderColor: '#2b2b30' }
+                : { backgroundColor: '#FAF8F6', borderColor: '#e5e7eb' },
+            ]}
+          >
+            <View style={[styles.deleteIconCircle, { backgroundColor: isDark ? '#450a0a' : '#fee2e2' }]}>
+              <Trash2 size={32} color="#dc2626" strokeWidth={2} />
+            </View>
+            <Text style={[styles.deleteModalTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
+              Delete Photo?
+            </Text>
+            <Text style={[styles.deleteModalSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
+              This will permanently delete {selectedIds.length === 1 ? 'this photo' : `these ${selectedIds.length} photos`} from Your Photos and Select Photo.
+            </Text>
+            <View style={styles.deleteModalActions}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => setDeleteModalVisible(false)}
+                style={[
+                  styles.deleteModalCancelBtn,
+                  {
+                    backgroundColor: isDark ? '#27272a' : '#f3f4f6',
+                    borderColor: isDark ? '#3f3f46' : '#e5e7eb',
+                  },
+                ]}
+              >
+                <Text style={[styles.deleteModalCancelText, { color: isDark ? '#ffffff' : '#111827' }]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => {
+                  deleteSavedPhotos(selectedIds);
+                  setSelectedIds([]);
+                  setDeleteModalVisible(false);
+                }}
+                style={styles.deleteModalConfirmBtn}
+              >
+                <Text style={styles.deleteModalConfirmText}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -1346,6 +1455,118 @@ const styles = StyleSheet.create({
   modalBtnPrimaryText: {
     color: '#ffffff',
     fontSize: 14,
+    fontWeight: '700',
+  },
+  selectTickCircle: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+  },
+  floatingDeleteWrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 50,
+  },
+  floatingDeletePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 14,
+    borderRadius: 100,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.16,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  floatingDeleteText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  deleteModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  deleteModalCard: {
+    width: '100%',
+    maxWidth: 340,
+    borderRadius: 24,
+    padding: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+  deleteIconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  deleteModalTitle: {
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  deleteModalSubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  deleteModalActions: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  deleteModalCancelBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 100,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deleteModalCancelText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  deleteModalConfirmBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 100,
+    backgroundColor: '#ef4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#ef4444',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  deleteModalConfirmText: {
+    color: '#ffffff',
+    fontSize: 15,
     fontWeight: '700',
   },
 });
