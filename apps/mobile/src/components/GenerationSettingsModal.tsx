@@ -10,8 +10,15 @@ import {
   Image,
   Platform,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  Easing,
+  cancelAnimation,
+} from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/AppText';
 import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -60,7 +67,6 @@ export function GenerationSettingsModal({
   onTestInsufficientCredits,
 }: GenerationSettingsModalProps) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [internalResolution, setInternalResolution] = useState('High Quality');
   const [internalIntensity, setInternalIntensity] = useState<'Low' | 'Normal' | 'High'>('Normal');
   const [internalSkinTone, setInternalSkinTone] = useState(true);
@@ -76,16 +82,32 @@ export function GenerationSettingsModal({
     'Just a second...',
   ];
 
+  const spin = useSharedValue(0);
+
   useEffect(() => {
     if (!isGenerating) {
       setLoadingStep(0);
+      cancelAnimation(spin);
+      spin.value = 0;
       return;
     }
+    spin.value = withRepeat(
+      withTiming(360, { duration: 900, easing: Easing.linear }),
+      -1,
+      false,
+    );
     const interval = setInterval(() => {
       setLoadingStep((prev) => (prev + 1) % LOADING_MESSAGES.length);
     }, 900);
-    return () => clearInterval(interval);
-  }, [isGenerating]);
+    return () => {
+      clearInterval(interval);
+      cancelAnimation(spin);
+    };
+  }, [isGenerating, spin]);
+
+  const spinnerAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spin.value}deg` }],
+  }));
 
   const resolution = (selectedResolution && RESOLUTION_COSTS[selectedResolution] ? selectedResolution : null) ?? internalResolution;
   const setResolution = onSelectResolution ?? setInternalResolution;
@@ -125,11 +147,8 @@ export function GenerationSettingsModal({
       }
       const requiredCredits = RESOLUTION_COSTS[resolution];
 
-      // 1. If user does NOT have enough credits for this resolution:
-      // - If they have no subscription AND 0 credits -> redirect to Paywall
-      // - If they have credits (e.g. 1 or 2) or a subscription but need more for this resolution -> Insufficient Credits modal
-      if (userTokens < requiredCredits) {
-        if (!isPro && userTokens === 0) {
+      const handleInsufficientCredits = () => {
+        if (!isPro) {
           onClose();
           if (onRequirePaywall) {
             onRequirePaywall();
@@ -139,6 +158,13 @@ export function GenerationSettingsModal({
         } else {
           setInsufficientCreditsModalVisible(true);
         }
+      };
+
+      // 1. If user does NOT have enough credits for this resolution:
+      // - If they do not have an active Pro subscription (!isPro) -> redirect straight to Paywall
+      // - If they have an active Pro subscription (isPro) -> show Insufficient Credits modal to top up
+      if (userTokens < requiredCredits) {
+        handleInsufficientCredits();
         return;
       }
 
@@ -147,7 +173,7 @@ export function GenerationSettingsModal({
       // they cannot steal free generations without paying!
       const reserved = reserveTokens(requiredCredits);
       if (!reserved) {
-        setInsufficientCreditsModalVisible(true);
+        handleInsufficientCredits();
         return;
       }
 
@@ -166,10 +192,6 @@ export function GenerationSettingsModal({
             'Could not complete generation. Your credits have been returned to your wallet.',
           );
           return;
-        }
-
-        if (genResult.rateLimited429 && genResult.message) {
-          Alert.alert('Temporary Preview (429)', genResult.message);
         }
 
         // Succeeded: deduction is committed!
@@ -202,22 +224,35 @@ export function GenerationSettingsModal({
     >
       {isGenerating ? (
         <BlurView
-          intensity={Platform.OS === 'ios' ? 65 : 90}
+          intensity={Platform.OS === 'ios' ? 75 : 40}
           tint={isDark ? 'dark' : 'light'}
+          experimentalBlurMethod="dimezisBlurView"
           style={styles.blurOverlay}
         >
-          <View style={[styles.blurTopBrand, { paddingTop: insets.top + 18 }]}>
-            <Image
-              source={require('../../assets/images/app_logo.webp')}
-              style={styles.blurLogo}
-              resizeMode="contain"
-            />
-            <Text style={[styles.blurBrandText, { color: isDark ? '#ffffff' : '#09090b' }]}>
-              Glamly AI
-            </Text>
-          </View>
           <View style={styles.blurCenter}>
-            <ActivityIndicator size="large" color={primaryColor} />
+            <View style={styles.blurTopBrand}>
+              <Image
+                source={require('../../assets/images/app_logo.webp')}
+                style={styles.blurLogo}
+                resizeMode="contain"
+              />
+              <Text style={[styles.blurBrandText, { color: isDark ? '#ffffff' : '#09090b' }]}>
+                Glamly AI
+              </Text>
+            </View>
+
+            <Animated.View
+              style={[
+                styles.thickLoader,
+                {
+                  borderColor: isDark ? 'rgba(167,139,250,0.22)' : 'rgba(147,122,189,0.22)',
+                  borderTopColor: primaryColor,
+                  borderRightColor: primaryColor,
+                },
+                spinnerAnimatedStyle,
+              ]}
+            />
+
             <Text style={[styles.blurStatusText, { color: isDark ? '#e4e4e7' : '#1f2937' }]}>
               {LOADING_MESSAGES[loadingStep]}
             </Text>
@@ -606,31 +641,35 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+  },
+  blurCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 22,
   },
   blurTopBrand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   blurLogo: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 46,
+    height: 46,
+    borderRadius: 12,
   },
   blurBrandText: {
-    fontSize: 20,
+    fontSize: 30,
     fontWeight: '800',
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
-  blurCenter: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-    paddingBottom: 60,
+  thickLoader: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 5.5,
   },
   blurStatusText: {
     fontSize: 18,

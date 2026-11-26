@@ -208,8 +208,9 @@ export default function PaywallScreen() {
       }
 
       if (result && ((result as any).type === 'purchased' || (result as any).type === 'restored')) {
+        const isFreshPurchase = (result as any).type === 'purchased';
         const trustedNow = await getTrustedNetworkTime();
-        setIsPro(true, planAtPurchase, undefined, trustedNow ?? undefined);
+        setIsPro(true, planAtPurchase, undefined, trustedNow ?? undefined, isFreshPurchase);
         router.back();
         return;
       } else if (result && result.type === 'failed') {

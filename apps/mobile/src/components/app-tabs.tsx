@@ -158,21 +158,12 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 ? options.title
                 : route.name;
 
-            if (!['index', 'progress', 'scan', 'photos'].includes(route.name)) return null;
+            if (!['index', 'scan', 'photos'].includes(route.name)) return null;
 
             // Pure navigation focus: Home or Photos
             const isFocused = route.name === currentRouteName;
 
             const onPress = () => {
-              if (route.name === 'progress') {
-                if (!isPro && purchasedCredits <= 0) {
-                  showCompareToast();
-                  return;
-                }
-                compareSheetRef.current?.present();
-                return;
-              }
-
               if (route.name === 'scan') {
                 scanSheetRef.current?.present();
                 return;
@@ -192,12 +183,11 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
           let Icon = null;
           if (route.name === 'index') Icon = CustomHomeIcon;
-          else if (route.name === 'progress') Icon = GitCompare;
           else if (route.name === 'scan') Icon = ScanFace;
           else if (route.name === 'photos') Icon = Images;
           else Icon = CustomHomeIcon;
 
-            return (
+            const tabItem = (
               <TabItem
                 key={route.name}
                 routeName={route.name}
@@ -208,6 +198,31 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 Icon={Icon}
               />
             );
+
+            if (route.name === 'scan') {
+              return (
+                <React.Fragment key={route.key}>
+                  {tabItem}
+                  <TabItem
+                    key="progress"
+                    routeName="progress"
+                    isFocused={false}
+                    isDark={isDark}
+                    onPress={() => {
+                      if (!isPro && purchasedCredits <= 0) {
+                        showCompareToast();
+                        return;
+                      }
+                      compareSheetRef.current?.present();
+                    }}
+                    label="Compare"
+                    Icon={GitCompare}
+                  />
+                </React.Fragment>
+              );
+            }
+
+            return tabItem;
           })}
         </View>
       </View>
@@ -345,7 +360,6 @@ export default function AppTabs() {
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="scan" options={{ title: 'Scan' }} />
-      <Tabs.Screen name="progress" options={{ title: 'Compare' }} />
       <Tabs.Screen name="photos" options={{ title: 'Photos' }} />
 
     </Tabs>

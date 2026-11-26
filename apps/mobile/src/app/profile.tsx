@@ -50,26 +50,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 
 const AVATAR_SIZE = 148;
 const EDIT_SIZE = 36;
 
-// Clean vector avatar placeholder fitting 100% of the ring with zero whitespace
+// Clean vector avatar placeholder matching Home page aesthetic, fitting 100% of the ring
 function AvatarPlaceholder({ size, isDark, primaryColor }: { size: number; isDark: boolean; primaryColor: string }) {
-  const bg = isDark ? '#27272a' : '#f0eef5';
-  const personColor = isDark ? '#52525b' : '#94a3b8';
-
   return (
     <Svg width="100%" height="100%" viewBox="0 0 100 100" style={{ width: '100%', height: '100%' }}>
-      {/* Background fill */}
-      <Circle cx="50" cy="50" r="50" fill={bg} />
-      {/* Head circle - radius 18 */}
-      <Circle cx="50" cy="41" r="18" fill={personColor} />
-      {/* Shoulder dome path touching bottom and sides seamlessly */}
+      <Defs>
+        <SvgLinearGradient id="profileAvatarBg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={isDark ? '#2e2545' : '#ede7f6'} />
+          <Stop offset="100%" stopColor={isDark ? '#1c1826' : '#f7f5fc'} />
+        </SvgLinearGradient>
+      </Defs>
+      <Circle cx="50" cy="50" r="52" fill="url(#profileAvatarBg)" />
+      <Circle cx="50" cy="39" r="17" fill={isDark ? '#b79fe0' : '#937abd'} />
       <Path
-        d="M 5 105 C 5 72, 24 67, 50 67 C 76 67, 95 72, 95 105 Z"
-        fill={personColor}
+        d="M 14 102 C 14 70, 30 63, 50 63 C 70 63, 86 70, 86 102 Z"
+        fill={isDark ? '#b79fe0' : '#937abd'}
       />
     </Svg>
   );
@@ -489,12 +489,29 @@ export default function ProfileScreen() {
         {/* ── Avatar ── */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrap}>
-            <View style={[styles.avatarRing, { borderColor: primary }]}>
+            <Pressable
+              onPress={handlePickImage}
+              style={({ pressed }) => [
+                styles.avatarRing,
+                { borderWidth: 0, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
               {avatarUri
                 ? <Image source={{ uri: avatarUri }} style={styles.avatarImg} />
                 : <AvatarPlaceholder size={AVATAR_SIZE} isDark={isDark} primaryColor={primary} />
               }
-            </View>
+              <View
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  {
+                    borderRadius: AVATAR_SIZE / 2,
+                    borderWidth: 3.5,
+                    borderColor: primary,
+                  },
+                ]}
+              />
+            </Pressable>
             <Pressable style={[styles.editBtn, { backgroundColor: primary }]} onPress={handlePickImage} hitSlop={10}>
               <Pencil size={15} color="#fff" strokeWidth={2.5} />
             </Pressable>

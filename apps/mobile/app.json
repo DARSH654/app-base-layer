@@ -32,7 +32,7 @@
         {
           "backgroundColor": "#FFFFFF",
           "android": {
-            "image": "./assets/images/app_logo.webp",
+            "image": "./assets/images/app_logo.png",
             "imageWidth": 120
           }
         }

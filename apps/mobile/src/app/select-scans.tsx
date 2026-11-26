@@ -29,6 +29,7 @@ import {
 } from 'lucide-react-native';
 import { MOCK_SCANS } from '@/constants/mockScans';
 import { useScanStore } from '@/store/scanStore';
+import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { formatSmartDate } from '@/utils/dateUtils';
 
 export default function SelectScansScreen() {
@@ -217,10 +218,11 @@ export default function SelectScansScreen() {
 
   const handleCompare = () => {
     if (selectedIds.length !== 2) return;
-    router.navigate({
-      pathname: '/(tabs)/progress',
-      params: { compareScanIds: JSON.stringify(selectedIds) },
-    });
+    const ids = [...selectedIds];
+    router.back();
+    setTimeout(() => {
+      globalCompareSheetRef.current?.present(ids);
+    }, 120);
   };
 
   const beforeScan = selectedIds[0] ? allScans.find((s) => s.id === selectedIds[0]) : null;

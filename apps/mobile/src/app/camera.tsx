@@ -121,23 +121,7 @@ export default function CameraScreen() {
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
-        setCapturedPhotoUri(asset.uri);
-        setIsCaptured(true);
-
-        Animated.parallel([
-          Animated.timing(captureAnim, {
-            toValue: 1,
-            duration: 400,
-            useNativeDriver: true,
-          }),
-          Animated.spring(continueBtnAnim, {
-            toValue: 1,
-            friction: 7,
-            tension: 65,
-            useNativeDriver: true,
-          }),
-        ]).start();
+        completeWithPhoto(result.assets[0].uri);
       }
     } catch {
       // ignore
@@ -155,49 +139,30 @@ export default function CameraScreen() {
     } catch {}
 
     try {
-      // 1. Take picture first
       const photo = await cameraRef.current.takePictureAsync({
         quality: 0.85,
         base64: false,
       });
 
       if (photo?.uri) {
-        setCapturedPhotoUri(photo.uri);
-        setIsCaptured(true);
-
-        // 2. AFTER clicking image, expand the frame outwards and reveal Continue button
-        Animated.parallel([
-          Animated.timing(captureAnim, {
-            toValue: 1,
-            duration: 420,
-            useNativeDriver: true,
-          }),
-          Animated.spring(continueBtnAnim, {
-            toValue: 1,
-            friction: 7,
-            tension: 65,
-            useNativeDriver: true,
-          }),
-        ]).start();
+        completeWithPhoto(photo.uri);
+      } else {
+        setIsCapturing(false);
       }
     } catch {
       setIsCapturing(false);
-      captureAnim.setValue(0);
-      continueBtnAnim.setValue(0);
     }
   };
 
-  const handleContinue = async () => {
-    if (!capturedPhotoUri) return;
-
+  const completeWithPhoto = (uri: string) => {
     // Home flow: save photo to scanStore for Screen 1 and go back
     if (isHomeFlow) {
-      useScanStore.getState().setSelectedPhotoForHome(capturedPhotoUri);
+      useScanStore.getState().setSelectedPhotoForHome(uri);
       router.back();
       return;
     }
 
-    useScanStore.getState().setImage(capturedPhotoUri);
+    useScanStore.getState().setImage(uri);
     useScanStore.getState().runAnalysis();
     router.replace('/insight');
   };
@@ -497,36 +462,6 @@ export default function CameraScreen() {
           >
             <HelpCircle size={28} color="#ffffff" strokeWidth={2.2} />
             <Text style={styles.howToText}>How To</Text>
-          </Pressable>
-        </Animated.View>
-      )}
-
-      {/* Continue Button (Revealed after Capture & Expansion) */}
-      {isCaptured && (
-        <Animated.View
-          style={[
-            styles.continueContainer,
-            {
-              paddingBottom: Math.max(insets.bottom + 16, 28),
-              opacity: continueBtnAnim,
-              transform: [
-                {
-                  translateY: continueBtnAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [60, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          <Pressable
-            style={styles.continueButton}
-            onPress={handleContinue}
-            accessibilityLabel="Continue to Skin Analysis"
-          >
-            <Text style={styles.continueButtonText}>Continue</Text>
-            <ArrowRight size={20} color="#ffffff" strokeWidth={2.4} />
           </Pressable>
         </Animated.View>
       )}

@@ -2,147 +2,133 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
-  ScrollView,
   Pressable,
-  Image,
+  Image as RNImage,
   useWindowDimensions,
   Animated,
   Easing,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
+import { Image } from 'expo-image';
+import { FlashList } from '@shopify/flash-list';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Check, Sparkles, User, ArrowRight, Zap } from 'lucide-react-native';
+import { Check, ArrowRight, Zap } from 'lucide-react-native';
+import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { Colors } from '@/constants/theme';
-import { useThemeStore } from '@/store/themeStore';
 import { useScanStore } from '@/store/scanStore';
 import { globalScanSheetRef } from '@/utils/globalRefs';
 import { useRouter, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  fetchMakeupStylesPage,
+  MakeupStyleItem,
+  PAGE_SIZE,
+} from '@/services/makeupStylesService';
+import { createSessionSeed } from '@/services/feedAlgorithm';
 
-// ── 24 makeup / fashion styles ────────────────────────────────────────────────
-const MAKEUP_STYLES = [
-  {
-    id: 'clean-girl',
-    name: 'Fresh & Bare',
-    image: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'soft-glam',
-    name: 'Soft Glam',
-    image: 'https://images.unsplash.com/photo-1512361436605-a484bdb34b5f?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'old-money',
-    name: 'Quiet Luxury',
-    image: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'mob-wife',
-    name: 'Bold & Fierce',
-    image: 'https://images.unsplash.com/photo-1524502397800-2eeaad7c3fe5?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'coquette',
-    name: 'Romantic Rose',
-    image: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'dark-academia',
-    name: 'Dark Academia',
-    image: 'https://images.unsplash.com/photo-1519244703995-f4e0f30006d5?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'french-girl',
-    name: 'Parisian Chic',
-    image: 'https://images.unsplash.com/photo-1491349174775-aaaefdd81942?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'glazed-donut',
-    name: 'Glass Glow',
-    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'smoky-eye',
-    name: 'Smoky Eye',
-    image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'bold-lip',
-    name: 'Bold Lip',
-    image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'glass-skin',
-    name: 'Glass Skin',
-    image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'editorial',
-    name: 'Editorial',
-    image: 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'vintage-hollywood',
-    name: 'Golden Era',
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'y2k',
-    name: 'Y2K Revival',
-    image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'italian-riviera',
-    name: 'Sun-Kissed',
-    image: 'https://images.unsplash.com/photo-1468971050039-be99497410af?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'nyc-street',
-    name: 'Urban Edge',
-    image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'la-soft-wave',
-    name: 'West Coast Glow',
-    image: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'swedish-minimal',
-    name: 'Nordic Minimal',
-    image: 'https://images.unsplash.com/photo-1573461160327-9f4a5ba57a24?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'boho-festival',
-    name: 'Boho Festival',
-    image: 'https://images.unsplash.com/photo-1464863979621-258859e62245?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'classic-red-lip',
-    name: 'Classic Red Lip',
-    image: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: '90s-supermodel',
-    name: '90s Supermodel',
-    image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'monochromatic',
-    name: 'Monochromatic',
-    image: 'https://images.unsplash.com/photo-1479936343636-73cdc5aae0c3?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'power-corporate',
-    name: 'Power Look',
-    image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    id: 'cottagecore',
-    name: 'Cottagecore',
-    image: 'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?auto=format&fit=crop&w=600&q=80',
-  },
-];
+function ThickSpinner({ color, size = 40, strokeWidth = 4.5 }: { color: string; size?: number; strokeWidth?: number }) {
+  const spin = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(spin, {
+        toValue: 1,
+        duration: 750,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+
+  const rotate = spin.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  return (
+    <Animated.View style={{ width: size, height: size, transform: [{ rotate }] }}>
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeOpacity={0.18}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          strokeDasharray={`${circumference * 0.72} ${circumference * 0.28}`}
+          strokeLinecap="round"
+          fill="none"
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+interface StyleCardProps {
+  item: MakeupStyleItem;
+  isSelected: boolean;
+  isDark: boolean;
+  primaryColor: string;
+  onPress: (item: MakeupStyleItem) => void;
+}
+
+const StyleCard = React.memo(function StyleCard({
+  item,
+  isSelected,
+  isDark,
+  primaryColor,
+  onPress,
+}: StyleCardProps) {
+  return (
+    <Pressable
+      onPress={() => onPress(item)}
+      style={[
+        styles.styleCard,
+        {
+          height: item.height,
+          backgroundColor: isDark ? '#1e1e24' : '#e5e7eb',
+          borderColor: isSelected ? primaryColor : isDark ? '#27272a' : '#e4e4e7',
+          borderWidth: isSelected ? 2.5 : 1,
+        },
+      ]}
+    >
+      <Image
+        source={typeof item.image === 'string' ? { uri: item.image } : item.image}
+        style={styles.cardImage}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+        recyclingKey={item.id}
+        transition={180}
+      />
+      {isSelected && (
+        <View style={[styles.tickCircle, { backgroundColor: primaryColor }]}>
+          <Check size={13} color="#ffffff" strokeWidth={3} />
+        </View>
+      )}
+      <View style={styles.styleNamePill}>
+        <Text style={styles.styleNameText} numberOfLines={1}>
+          {item.name}
+        </Text>
+      </View>
+    </Pressable>
+  );
+});
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -170,23 +156,72 @@ export default function HomeScreen() {
     }, [])
   );
 
+  // ── Paginated Feed State ───────────────────────────────────────────────
+  const [stylesList, setStylesList] = useState<MakeupStyleItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<number | null>(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const isFetchingRef = useRef(false);
+  const sessionSeedRef = useRef<number>(createSessionSeed());
+
+  const loadInitial = useCallback(async (refresh = false) => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    if (refresh) {
+      sessionSeedRef.current = createSessionSeed();
+      setIsRefreshing(true);
+    } else {
+      setIsInitialLoading(true);
+    }
+
+    try {
+      const page = await fetchMakeupStylesPage(0, PAGE_SIZE, sessionSeedRef.current);
+      setStylesList(page.items);
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore);
+    } finally {
+      isFetchingRef.current = false;
+      setIsInitialLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  const loadMore = useCallback(async () => {
+    if (isFetchingRef.current || !hasMore || nextCursor === null) return;
+    isFetchingRef.current = true;
+    setIsLoadingMore(true);
+
+    try {
+      const page = await fetchMakeupStylesPage(nextCursor, PAGE_SIZE, sessionSeedRef.current);
+      setStylesList((prev) => {
+        if (page.items.length === 0) return prev;
+        const existingIds = new Set(prev.map((item) => item.id));
+        const uniqueNew = page.items.filter((item) => !existingIds.has(item.id));
+        return uniqueNew.length > 0 ? [...prev, ...uniqueNew] : prev;
+      });
+      setNextCursor(page.nextCursor);
+      setHasMore(page.hasMore);
+    } finally {
+      isFetchingRef.current = false;
+      setIsLoadingMore(false);
+    }
+  }, [hasMore, nextCursor]);
+
+  useEffect(() => {
+    loadInitial(false);
+  }, [loadInitial]);
+
   // null = nothing selected by default; clicking a selected card unselects it
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(null);
 
   const PRIMARY_COLOR = isDark ? Colors.dark.primary : Colors.light.primary;
   const contentMaxWidth = Math.min(SCREEN_WIDTH, 960);
-  const colGap = 8;
-  const sidePad = 20;
-  const cardWidth = Math.floor((contentMaxWidth - sidePad * 2 - colGap) / 2);
-
-  // Pre-compute portrait heights so each card feels naturally different (masonry)
-  // Heights cycle through a set of portrait ratios: tall, medium-tall, medium
-  const PORTRAIT_HEIGHTS = [220, 170, 200, 240, 180, 210, 190, 230, 165, 215, 185, 205, 175, 225, 195, 235, 168, 212];
-  const getCardHeight = (index: number) => PORTRAIT_HEIGHTS[index % PORTRAIT_HEIGHTS.length];
-
-  // Split styles into two columns for masonry
-  const leftCol = MAKEUP_STYLES.filter((_, i) => i % 2 === 0);
-  const rightCol = MAKEUP_STYLES.filter((_, i) => i % 2 === 1);
+  const horizontalInset = Math.max(20, Math.floor((SCREEN_WIDTH - contentMaxWidth) / 2) + 20);
+  // Subtract 4px because each masonry card wrapper applies paddingHorizontal: 4 for an 8px gap
+  const listHorizontalPadding = Math.max(16, horizontalInset - 4);
 
   // ── Continue button entrance / exit animation ──────────────────────────
   const btnAnim = useRef(new Animated.Value(0)).current;
@@ -198,7 +233,7 @@ export default function HomeScreen() {
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [selectedStyleId]);
+  }, [selectedStyleId, btnAnim]);
 
   const btnAnimStyle = {
     opacity: btnAnim,
@@ -212,29 +247,72 @@ export default function HomeScreen() {
     ],
   };
 
-  const handleCardPress = (id: string) => {
-    setSelectedStyleId(prev => {
-      const next = prev === id ? null : id;
-      // If the style changed or was unselected, clear any previously chosen photo
+  const handleCardPress = useCallback((item: MakeupStyleItem) => {
+    setSelectedStyleId((prev) => {
+      const next = prev === item.id ? null : item.id;
       if (prev !== next) {
         useScanStore.getState().setSelectedPhotoForHome(null);
         useScanStore.getState().setGeneratedPhotoUri(null);
       }
-      const styleObj = MAKEUP_STYLES.find(s => s.id === next);
-      useScanStore.getState().setSelectedStyle(styleObj ? styleObj.name : null, styleObj ? styleObj.image : null);
+      const selectedObj = next ? item : null;
+      useScanStore
+        .getState()
+        .setSelectedStyle(selectedObj ? selectedObj.name : null, selectedObj ? String(selectedObj.image) : null);
       return next;
     });
-  };
+  }, []);
 
   const isPro = useScanStore((s) => s.isPro);
   const userTokens = useScanStore((s) => s.userTokens);
+
+  const renderItem = useCallback(
+    ({ item }: { item: MakeupStyleItem }) => (
+      <View style={styles.masonryItemWrapper}>
+        <StyleCard
+          item={item}
+          isSelected={selectedStyleId === item.id}
+          isDark={isDark}
+          primaryColor={PRIMARY_COLOR}
+          onPress={handleCardPress}
+        />
+      </View>
+    ),
+    [selectedStyleId, isDark, PRIMARY_COLOR, handleCardPress]
+  );
+
+  const keyExtractor = useCallback((item: MakeupStyleItem) => item.id, []);
+
+  const ListHeader = useCallback(
+    () => (
+      <Text
+        style={[
+          styles.sectionHeading,
+          { color: isDark ? '#ffffff' : '#09090b' },
+        ]}
+      >
+        Pick Your Makeup Style
+      </Text>
+    ),
+    [isDark]
+  );
+
+  const ListFooter = useCallback(() => {
+    if (isLoadingMore) {
+      return (
+        <View style={styles.footerLoader}>
+          <ThickSpinner color={PRIMARY_COLOR} size={40} strokeWidth={4.5} />
+        </View>
+      );
+    }
+    return <View style={styles.footerSpacer} />;
+  }, [isLoadingMore, PRIMARY_COLOR]);
 
   return (
     <View style={[styles.root, { backgroundColor: isDark ? '#121212' : '#f8fafc', paddingTop: insets.top }]}>
       {/* ── Top Nav Bar ── */}
       <View style={styles.navBar}>
         <View style={styles.brandRow}>
-          <Image
+          <RNImage
             source={require('@/assets/images/app_logo.webp')}
             style={styles.logoImage}
             resizeMode="contain"
@@ -286,111 +364,86 @@ export default function HomeScreen() {
           <Pressable
             onPress={() => router.push('/profile')}
             style={({ pressed }) => [
-              styles.themeBtn,
-              isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight,
-              { opacity: pressed ? 0.75 : 1 },
+              styles.profileAvatarBtn,
+              {
+                borderWidth: 0,
+                backgroundColor: isDark ? '#1e1b29' : '#f3eefc',
+                opacity: pressed ? 0.78 : 1,
+              },
             ]}
           >
             {avatarUri ? (
-              <Image
+              <RNImage
                 source={{ uri: avatarUri }}
                 style={styles.navAvatarImg}
+                resizeMode="cover"
               />
             ) : (
-              <User size={18} color={isDark ? '#e4e4e7' : '#374151'} strokeWidth={2.2} />
+              <Svg width="100%" height="100%" viewBox="0 0 100 100">
+                <Defs>
+                  <SvgLinearGradient id="homeAvatarBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0%" stopColor={isDark ? '#2e2545' : '#ede7f6'} />
+                    <Stop offset="100%" stopColor={isDark ? '#1c1826' : '#f7f5fc'} />
+                  </SvgLinearGradient>
+                </Defs>
+                <Circle cx="50" cy="50" r="52" fill="url(#homeAvatarBg)" />
+                <Circle cx="50" cy="39" r="17" fill={isDark ? '#b79fe0' : '#937abd'} />
+                <Path
+                  d="M 14 102 C 14 70, 30 63, 50 63 C 70 63, 86 70, 86 102 Z"
+                  fill={isDark ? '#b79fe0' : '#937abd'}
+                />
+              </Svg>
             )}
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  borderRadius: 19,
+                  borderWidth: 2,
+                  borderColor: PRIMARY_COLOR,
+                },
+              ]}
+            />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom + 12, 20) + 64 + 16 },
-        ]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* ── Section Title — centered ── */}
-        <Text
-          style={[
-            styles.sectionHeading,
-            { color: isDark ? '#ffffff' : '#09090b' },
-          ]}
-        >
-          Pick Your Makeup Style
-        </Text>
-
-        {/* ── Masonry 2-column layout ── */}
-        <View style={styles.masonryRow}>
-          {/* Left column */}
-          <View style={[styles.masonryCol, { width: cardWidth }]}>
-            {leftCol.map((style, colIdx) => {
-              const globalIdx = colIdx * 2;
-              const isSelected = selectedStyleId === style.id;
-              const h = getCardHeight(globalIdx);
-              return (
-                <Pressable
-                  key={style.id}
-                  onPress={() => handleCardPress(style.id)}
-                  style={[
-                    styles.styleCard,
-                    {
-                      width: cardWidth,
-                      height: h,
-                      borderColor: isSelected ? PRIMARY_COLOR : (isDark ? '#27272a' : '#e4e4e7'),
-                      borderWidth: isSelected ? 2.5 : 1,
-                    },
-                  ]}
-                >
-                  <Image source={{ uri: style.image }} style={styles.cardImage} resizeMode="cover" />
-                  {isSelected && (
-                    <View style={[styles.tickCircle, { backgroundColor: PRIMARY_COLOR }]}>
-                      <Check size={13} color="#ffffff" strokeWidth={3} />
-                    </View>
-                  )}
-                  <View style={styles.styleNamePill}>
-                    <Text style={styles.styleNameText}>{style.name}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Right column */}
-          <View style={[styles.masonryCol, { width: cardWidth }]}>
-            {rightCol.map((style, colIdx) => {
-              const globalIdx = colIdx * 2 + 1;
-              const isSelected = selectedStyleId === style.id;
-              const h = getCardHeight(globalIdx);
-              return (
-                <Pressable
-                  key={style.id}
-                  onPress={() => handleCardPress(style.id)}
-                  style={[
-                    styles.styleCard,
-                    {
-                      width: cardWidth,
-                      height: h,
-                      borderColor: isSelected ? PRIMARY_COLOR : (isDark ? '#27272a' : '#e4e4e7'),
-                      borderWidth: isSelected ? 2.5 : 1,
-                    },
-                  ]}
-                >
-                  <Image source={{ uri: style.image }} style={styles.cardImage} resizeMode="cover" />
-                  {isSelected && (
-                    <View style={[styles.tickCircle, { backgroundColor: PRIMARY_COLOR }]}>
-                      <Check size={13} color="#ffffff" strokeWidth={3} />
-                    </View>
-                  )}
-                  <View style={styles.styleNamePill}>
-                    <Text style={styles.styleNameText}>{style.name}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+      {/* ── Virtualized Masonry Infinite-Scroll Grid ── */}
+      {isInitialLoading ? (
+        <View style={styles.initialLoader}>
+          <ActivityIndicator size="large" color={PRIMARY_COLOR} />
         </View>
-      </ScrollView>
+      ) : (
+        <FlashList
+          data={stylesList}
+          masonry
+          optimizeItemArrangement
+          numColumns={2}
+          drawDistance={600}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          extraData={selectedStyleId}
+          ListHeaderComponent={ListHeader}
+          ListFooterComponent={ListFooter}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: listHorizontalPadding,
+            paddingTop: 6,
+            paddingBottom: Math.max(insets.bottom + 12, 20) + 64 + 16,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => loadInitial(true)}
+              tintColor={PRIMARY_COLOR}
+              colors={[PRIMARY_COLOR]}
+            />
+          }
+        />
+      )}
 
       {/* ── Floating "Continue" button — above tab bar pill, only when style selected ── */}
       <Animated.View
@@ -467,49 +520,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.2,
   },
-  themeBtn: {
+  profileAvatarBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
+    borderWidth: 2,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#937abd',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    elevation: 3,
   },
   navAvatarImg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-  },
-  navCircleBtnLight: {
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  navCircleBtnDark: {
-    backgroundColor: '#18181b',
-    borderWidth: 1,
-    borderColor: '#27272a',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 3,
+    width: '100%',
+    height: '100%',
   },
   actionBtnLight: { backgroundColor: '#f3f4f6' },
   actionBtnDark: { backgroundColor: '#27272a' },
 
-  // ── Scroll & Section ─────────────────────────────────────────────────────
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    width: '100%',
-    maxWidth: 960,
-    alignSelf: 'center',
-  },
+  // ── Section & Feed ───────────────────────────────────────────────────────
   sectionHeading: {
     fontSize: 22,
     fontWeight: '800',
@@ -517,18 +549,27 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-
-  // ── Masonry Layout ───────────────────────────────────────────────────────
-  masonryRow: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'flex-start',
+  initialLoader: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  masonryCol: {
-    flexDirection: 'column',
-    gap: 8,
+  footerLoader: {
+    paddingVertical: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerSpacer: {
+    height: 20,
+  },
+
+  // ── Masonry Card ─────────────────────────────────────────────────────────
+  masonryItemWrapper: {
+    paddingHorizontal: 4,
+    paddingBottom: 8,
   },
   styleCard: {
+    width: '100%',
     borderRadius: 18,
     overflow: 'hidden',
     position: 'relative',
@@ -554,6 +595,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 12,
+    maxWidth: '85%',
   },
   styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
 

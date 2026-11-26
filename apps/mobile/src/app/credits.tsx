@@ -344,8 +344,9 @@ export default function CreditsScreen() {
           </View>
         </View>
 
-        {/* ── Buy Extra Credits Section ── */}
-        <View style={styles.buyCreditsSection}>
+        {/* ── Buy Extra Credits Section (Active Pro Only) ── */}
+        {isPro && (
+          <View style={styles.buyCreditsSection}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
             Buy Extra Credits
           </Text>
@@ -487,7 +488,8 @@ export default function CreditsScreen() {
               </View>
             </Pressable>
           </View>
-        </View>
+          </View>
+        )}
 
         {/* ── Credit Rate Calculator Section ── */}
         <View style={styles.calculatorSection}>
@@ -654,8 +656,8 @@ export default function CreditsScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ── Sticky Floating Buy Button at Bottom (Shows only when a pack is selected) ── */}
-      {selectedPack && (
+      {/* ── Sticky Floating Buy Button at Bottom (Shows only when Pro and a pack is selected) ── */}
+      {isPro && selectedPack && (
         <View
           style={[
             styles.floatingBarContainer,

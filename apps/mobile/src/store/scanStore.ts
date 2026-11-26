@@ -158,6 +158,7 @@ interface ScanState {
     plan?: 'yearly' | 'weekly',
     cloudTimestamp?: number,
     trustedServerNow?: number,
+    isFreshPurchase?: boolean,
   ) => void;
   setLastRefillTimestamp: (ts: number | null) => void;
   setUserTokens: (val: number) => void;
@@ -205,7 +206,7 @@ export const useScanStore = create<ScanState>()(
 
       setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
 
-      setIsPro: (val, plan, cloudTimestamp, trustedServerNow) => {
+      setIsPro: (val, plan, cloudTimestamp, trustedServerNow, isFreshPurchase) => {
         set((state) => {
           if (val) {
             const selectedPlan = plan || state.activePlan || 'yearly';
@@ -219,8 +220,23 @@ export const useScanStore = create<ScanState>()(
             const alreadyGranted =
               state.hasGrantedInitialProAllowance || Boolean(effectiveTimestamp);
 
-            // ── ANTI-EXPLOIT 1 & 7: Subscribe Once / Restore / Cancel / Reinstall Loop ──
-            if (alreadyGranted) {
+            // Prefer trusted server timestamp; only accept device clock if > Nov 2024
+            const validTrustedNow =
+              typeof trustedServerNow === 'number' &&
+              Number.isFinite(trustedServerNow) &&
+              trustedServerNow > 1730000000000
+                ? trustedServerNow
+                : null;
+            const localNow = Date.now();
+            const safeInitialTs =
+              validTrustedNow || (localNow > 1730000000000 ? localNow : null);
+
+            // ── ANTI-EXPLOIT 1 & 7: Restore / Reinstall / App-Launch Sync ──
+            // Only preserve existing weeklyAllowance (e.g. 0 if already spent this week)
+            // when this is NOT a brand-new purchase (e.g. restore or app-launch sync).
+            // If isFreshPurchase === true (user just paid for a new sub, renewal, or plan switch),
+            // always grant a fresh 20-credit weekly pool and start a new 7-day cycle.
+            if (alreadyGranted && !isFreshPurchase) {
               const currentWeekly = state.weeklyAllowance ?? 0;
               return {
                 isPro: true,
@@ -232,17 +248,7 @@ export const useScanStore = create<ScanState>()(
               };
             }
 
-            // Genuine brand new first-time subscription:
-            // Prefer trusted server timestamp; only accept device clock if > Nov 2024
-            const validTrustedNow =
-              typeof trustedServerNow === 'number' &&
-              Number.isFinite(trustedServerNow) &&
-              trustedServerNow > 1730000000000
-                ? trustedServerNow
-                : null;
-            const localNow = Date.now();
-            const safeInitialTs =
-              validTrustedNow || (localNow > 1730000000000 ? localNow : null);
+            // Genuine brand-new purchase, re-subscription after expiry, or plan upgrade/switch:
             const initialAllowance = 20;
             return {
               isPro: true,
@@ -250,7 +256,7 @@ export const useScanStore = create<ScanState>()(
               hasGrantedInitialProAllowance: true,
               weeklyAllowance: initialAllowance,
               maxWeeklyPool: 20,
-              lastRefillTimestamp: safeInitialTs,
+              lastRefillTimestamp: safeInitialTs || effectiveTimestamp,
               userTokens: initialAllowance + (state.purchasedCredits || 0),
             };
           } else {

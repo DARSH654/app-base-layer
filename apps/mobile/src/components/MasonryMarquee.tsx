@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Image, StyleSheet, Animated, Easing, ImageSourcePropType } from 'react-native';
+import React, { useEffect } from 'react';
+import { View, Image, StyleSheet, ImageSourcePropType } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withTiming,
+  Easing,
+  cancelAnimation,
+} from 'react-native-reanimated';
 
 const COLUMN_WIDTH = 132;
 const GAP = 10;
@@ -14,71 +22,70 @@ type ColumnData = {
   tiles: Tile[];
 };
 
-// 7 diverse columns with interlocking random heights
+// 7 diverse columns with interlocking portrait-rectangle heights (height > COLUMN_WIDTH)
 // Each column stacks cards vertically so there are no horizontal rows.
-// Small cards are directly followed by other cards to tightly fill gaps.
 const BASE_COLUMNS: ColumnData[] = [
-  // Column 1: starts tall, then small, then medium
+  // Column 1: tall, short-portrait, medium-tall, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 215 },
-      { src: require('../../assets/images/onboarding3.png'), height: 125 },
-      { src: require('../../assets/images/avatar2.webp'), height: 170 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 150 },
+      { src: require('../../assets/images/avatar1.webp'), height: 240 },
+      { src: require('../../assets/images/onboarding3.png'), height: 170 },
+      { src: require('../../assets/images/avatar2.webp'), height: 210 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 185 },
     ],
   },
-  // Column 2: starts small, then tall, then small, then medium
+  // Column 2: short-portrait, tall, short-portrait, medium-tall
   {
     tiles: [
-      { src: require('../../assets/images/onboarding3.png'), height: 120 },
-      { src: require('../../assets/images/avatar3.webp'), height: 230 },
-      { src: require('../../assets/images/avatar1.webp'), height: 135 },
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
+      { src: require('../../assets/images/onboarding3.png'), height: 172 },
+      { src: require('../../assets/images/avatar3.webp'), height: 252 },
+      { src: require('../../assets/images/avatar1.webp'), height: 180 },
+      { src: require('../../assets/images/avatar2.webp'), height: 215 },
     ],
   },
-  // Column 3: starts medium, then medium, then tall
+  // Column 3: medium-tall, medium, tall, short-portrait
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 140 },
-      { src: require('../../assets/images/onboarding3.png'), height: 210 },
-      { src: require('../../assets/images/avatar1.webp'), height: 135 },
+      { src: require('../../assets/images/avatar2.webp'), height: 215 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 182 },
+      { src: require('../../assets/images/onboarding3.png'), height: 245 },
+      { src: require('../../assets/images/avatar1.webp'), height: 175 },
     ],
   },
-  // Column 4: starts very tall, then small, then small
+  // Column 4: very tall, short-portrait, medium, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar3.webp'), height: 240 },
-      { src: require('../../assets/images/avatar1.webp'), height: 120 },
-      { src: require('../../assets/images/avatar2.webp'), height: 155 },
-      { src: require('../../assets/images/onboarding3.png'), height: 145 },
+      { src: require('../../assets/images/avatar3.webp'), height: 255 },
+      { src: require('../../assets/images/avatar1.webp'), height: 168 },
+      { src: require('../../assets/images/avatar2.webp'), height: 200 },
+      { src: require('../../assets/images/onboarding3.png'), height: 190 },
     ],
   },
-  // Column 5: starts small, then medium, then tall
+  // Column 5: short-portrait, medium-tall, tall, medium
   {
     tiles: [
-      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
-      { src: require('../../assets/images/avatar1.webp'), height: 210 },
-      { src: require('../../assets/images/avatar3.webp'), height: 145 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 175 },
+      { src: require('../../assets/images/avatar2.webp'), height: 220 },
+      { src: require('../../assets/images/avatar1.webp'), height: 248 },
+      { src: require('../../assets/images/avatar3.webp'), height: 185 },
     ],
   },
-  // Column 6: starts medium, then tall, then small
+  // Column 6: medium, tall, short-portrait, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 165 },
-      { src: require('../../assets/images/onboarding3.png'), height: 220 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
-      { src: require('../../assets/images/avatar2.webp'), height: 145 },
+      { src: require('../../assets/images/avatar1.webp'), height: 205 },
+      { src: require('../../assets/images/onboarding3.png'), height: 250 },
+      { src: require('../../assets/images/onboarding1.webp'), height: 172 },
+      { src: require('../../assets/images/avatar2.webp'), height: 195 },
     ],
   },
-  // Column 7: starts small, then small, then tall
+  // Column 7: short-portrait, medium, tall, short-portrait
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 135 },
-      { src: require('../../assets/images/avatar3.webp'), height: 140 },
-      { src: require('../../assets/images/avatar1.webp'), height: 235 },
-      { src: require('../../assets/images/onboarding3.png'), height: 150 },
+      { src: require('../../assets/images/avatar2.webp'), height: 180 },
+      { src: require('../../assets/images/avatar3.webp'), height: 192 },
+      { src: require('../../assets/images/avatar1.webp'), height: 252 },
+      { src: require('../../assets/images/onboarding3.png'), height: 170 },
     ],
   },
 ];
@@ -86,39 +93,31 @@ const BASE_COLUMNS: ColumnData[] = [
 const SINGLE_SET_WIDTH = BASE_COLUMNS.length * (COLUMN_WIDTH + GAP);
 const DURATION = (SINGLE_SET_WIDTH / SPEED_PX_PER_SEC) * 1000;
 
-export default function MasonryMarquee({ isActive = true }: { isActive?: boolean }) {
-  const translateX = useRef(new Animated.Value(0)).current;
+export default function MasonryMarquee() {
+  const translateX = useSharedValue(0);
 
   useEffect(() => {
-    if (!isActive) {
-      return;
-    }
-    translateX.setValue(0);
-    const animation = Animated.loop(
-      Animated.timing(translateX, {
-        toValue: -SINGLE_SET_WIDTH,
+    translateX.value = withRepeat(
+      withTiming(-SINGLE_SET_WIDTH, {
         duration: DURATION,
         easing: Easing.linear,
-        useNativeDriver: true,
       }),
+      -1,
+      false,
     );
-    animation.start();
-    return () => animation.stop();
-  }, [translateX, isActive]);
+    return () => cancelAnimation(translateX);
+  }, [translateX]);
 
-  // Double repeat (2 x 7 = 14 columns = ~1988px) guarantees seamless looping with 33% fewer views
+  const trackAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  // Double repeat (2 x 7 = 14 columns = ~1988px) guarantees seamless looping
   const allColumns = [...BASE_COLUMNS, ...BASE_COLUMNS];
 
   return (
     <View style={styles.container}>
-      <Animated.View
-        style={[
-          styles.marqueeTrack,
-          {
-            transform: [{ translateX }],
-          },
-        ]}
-      >
+      <Animated.View style={[styles.marqueeTrack, trackAnimatedStyle]}>
         {allColumns.map((col, colIdx) => (
           <View key={colIdx} style={styles.column}>
             {col.tiles.map((tile, tileIdx) => (

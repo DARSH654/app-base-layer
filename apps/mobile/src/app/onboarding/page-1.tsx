@@ -163,7 +163,7 @@ export default function OnboardingFlow() {
                 {item.hasMarquee ? (
                   // Slide 2 — masonry marquee background + light fade overlay
                   <View style={StyleSheet.absoluteFill}>
-                    <MasonryMarquee isActive={activeIndex === 1} />
+                    <MasonryMarquee />
                     <LinearGradient
                       colors={['transparent', 'rgba(245,245,247,0.7)', 'rgba(245,245,247,0.95)', '#f8fafc']}
                       locations={[0, 0.45, 0.72, 1]}

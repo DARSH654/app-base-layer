@@ -27,7 +27,7 @@ import ZoomableImageModal from '@/components/ui/ZoomableImageModal';
 import { useScanStore } from '@/store/scanStore';
 
 export interface CompareSheetRef {
-  present: () => void;
+  present: (ids?: string[]) => void;
   dismiss: () => void;
 }
 
@@ -105,6 +105,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
     ).current;
 
     const [compareIds, setCompareIds] = useState<string[]>(['1', '2']);
+    const [useCustomCompareIds, setUseCustomCompareIds] = useState(false);
     const [sliderPercentage, setSliderPercentage] = useState(50);
     const [containerWidth, setContainerWidth] = useState(Math.min(SCREEN_WIDTH, 600) - 60);
 
@@ -120,17 +121,44 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
 
     const userSelectedPhoto = useScanStore((s) => s.selectedPhotoForHome);
     const generatedPhoto = useScanStore((s) => s.generatedPhotoUri);
+    const savedPhotos = useScanStore((s) => s.savedPhotos);
 
-    // Left (Before): Uploaded photo; Right (After): Generated photo
-    const beforeImageSource = userSelectedPhoto
-      ? { uri: userSelectedPhoto }
-      : (MOCK_SCANS[0]?.image || null);
-    const afterImageSource = generatedPhoto
-      ? { uri: generatedPhoto }
-      : (MOCK_SCANS[1]?.image || beforeImageSource || null);
+    const allScans = [
+      ...savedPhotos.map((p) => ({
+        id: p.id,
+        image: { uri: p.uri },
+        uri: p.uri,
+      })),
+      ...MOCK_SCANS.map((m) => ({
+        id: m.id,
+        image: m.image,
+        uri: null as string | null,
+      })),
+    ];
+
+    const customBeforeScan = useCustomCompareIds
+      ? allScans.find((s) => s.id === compareIds[0])
+      : null;
+    const customAfterScan = useCustomCompareIds
+      ? allScans.find((s) => s.id === compareIds[1])
+      : null;
+
+    // Left (Before) & Right (After) image sources
+    const beforeImageSource = useCustomCompareIds
+      ? (customBeforeScan?.image || MOCK_SCANS[0]?.image || null)
+      : (userSelectedPhoto ? { uri: userSelectedPhoto } : (MOCK_SCANS[0]?.image || null));
+    const afterImageSource = useCustomCompareIds
+      ? (customAfterScan?.image || MOCK_SCANS[1]?.image || beforeImageSource || null)
+      : (generatedPhoto ? { uri: generatedPhoto } : (MOCK_SCANS[1]?.image || beforeImageSource || null));
 
     useImperativeHandle(ref, () => ({
-      present: () => {
+      present: (ids?: string[]) => {
+        if (Array.isArray(ids) && ids.length === 2) {
+          setCompareIds(ids);
+          setUseCustomCompareIds(true);
+        } else {
+          setUseCustomCompareIds(false);
+        }
         setCompareCardHeight(MAX_CARD_H);
         compareCardHeightRef.current = MAX_CARD_H;
         cardHeightAnim.setValue(MAX_CARD_H);

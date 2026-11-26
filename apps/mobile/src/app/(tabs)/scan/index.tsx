@@ -337,9 +337,9 @@ export default function ScanLandingScreen() {
                         {getTimelineLabel()}
                       </Text>
                       {isTimelineDropdownOpen ? (
-                        <ChevronUp size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
+                        <ChevronUp size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={3.5} />
                       ) : (
-                        <ChevronDown size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={2.4} />
+                        <ChevronDown size={15} color={isDark ? '#ffffff' : '#111827'} strokeWidth={3.5} />
                       )}
                     </Pressable>
 
@@ -406,13 +406,7 @@ export default function ScanLandingScreen() {
                           setSelectedPhotoIndex(idx);
                         }
                       }}
-                      style={[
-                        styles.scanBoxGrid,
-                        {
-                          borderColor: isSelected ? (isDark ? Colors.dark.primary : Colors.light.primary) : isDark ? '#27272a' : '#e4e4e7',
-                          borderWidth: isSelected ? 2 : 1.5,
-                        },
-                      ]}
+                      style={styles.scanBoxGrid}
                     >
                       <View style={styles.scanBoxGridImageWrapper}>
                         <Image source={scan.image} style={styles.scanBoxGridImage} resizeMode="cover" />
@@ -427,6 +421,23 @@ export default function ScanLandingScreen() {
                         <View style={styles.datePillBottomLeft}>
                           <Text style={styles.datePillText}>{scan.date}</Text>
                         </View>
+
+                        {/* Crisp flush border overlay — zero gap between image and border */}
+                        <View
+                          pointerEvents="none"
+                          style={[
+                            StyleSheet.absoluteFill,
+                            {
+                              borderRadius: 20,
+                              borderColor: isSelected
+                                ? (isDark ? Colors.dark.primary : Colors.light.primary)
+                                : isDark
+                                ? '#27272a'
+                                : '#e4e4e7',
+                              borderWidth: isSelected ? 2.5 : 1.5,
+                            },
+                          ]}
+                        />
                       </View>
                     </Pressable>
                   );
@@ -592,29 +603,45 @@ export default function ScanLandingScreen() {
         />
       )}
 
-      {/* Floating Delete Photo Pill */}
+      {/* Floating Selection Action Bar (Cancel + Delete Photo) */}
       {isSelectionMode && (
         <View style={[styles.floatingDeleteWrapper, { bottom: Math.max(insets.bottom + 84, 96) }]}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setSelectedIds([])}
+            style={[
+              styles.floatingDeletePill,
+              {
+                backgroundColor: '#ffffff',
+                borderColor: 'rgba(0,0,0,0.08)',
+              },
+            ]}
+          >
+            <Text style={[styles.floatingDeleteText, { color: '#111827' }]}>
+              Cancel
+            </Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => setDeleteModalVisible(true)}
             style={[
               styles.floatingDeletePill,
               {
-                backgroundColor: isDark ? '#18181b' : '#ffffff',
-                borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)',
+                backgroundColor: '#000000',
+                borderColor: 'rgba(255,255,255,0.12)',
               },
             ]}
           >
-            <Trash2 size={18} color="#ef4444" strokeWidth={2.2} />
-            <Text style={[styles.floatingDeleteText, { color: isDark ? '#ffffff' : '#111827' }]}>
+            <Trash2 size={18} color="#ffffff" strokeWidth={2.2} />
+            <Text style={[styles.floatingDeleteText, { color: '#ffffff' }]}>
               Delete Photo
             </Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Delete Confirmation Warning Modal */}
+      {/* Delete Confirmation Warning Modal (matches Restore Purchases modal UI) */}
       <Modal
         visible={deleteModalVisible}
         transparent
@@ -622,14 +649,18 @@ export default function ScanLandingScreen() {
         statusBarTranslucent
         onRequestClose={() => setDeleteModalVisible(false)}
       >
-        <View style={styles.deleteModalOverlay}>
-          <View
+        <Pressable
+          style={styles.deleteModalOverlay}
+          onPress={() => setDeleteModalVisible(false)}
+        >
+          <Pressable
             style={[
               styles.deleteModalCard,
               isDark
                 ? { backgroundColor: '#121212', borderColor: '#2b2b30' }
                 : { backgroundColor: '#FAF8F6', borderColor: '#e5e7eb' },
             ]}
+            onPress={(e) => e.stopPropagation()}
           >
             <View style={[styles.deleteIconCircle, { backgroundColor: isDark ? '#450a0a' : '#fee2e2' }]}>
               <Trash2 size={32} color="#dc2626" strokeWidth={2} />
@@ -638,7 +669,7 @@ export default function ScanLandingScreen() {
               Delete Photo?
             </Text>
             <Text style={[styles.deleteModalSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>
-              This will permanently delete {selectedIds.length === 1 ? 'this photo' : `these ${selectedIds.length} photos`} from Your Photos and Select Photo.
+              This will permanently delete {selectedIds.length === 1 ? 'this photo' : `these ${selectedIds.length} photos`} from your account.
             </Text>
             <View style={styles.deleteModalActions}>
               <TouchableOpacity
@@ -647,7 +678,7 @@ export default function ScanLandingScreen() {
                 style={[
                   styles.deleteModalCancelBtn,
                   {
-                    backgroundColor: isDark ? '#27272a' : '#f3f4f6',
+                    backgroundColor: isDark ? '#27272a' : '#ffffff',
                     borderColor: isDark ? '#3f3f46' : '#e5e7eb',
                   },
                 ]}
@@ -668,8 +699,8 @@ export default function ScanLandingScreen() {
                 <Text style={styles.deleteModalConfirmText}>Delete</Text>
               </TouchableOpacity>
             </View>
-          </View>
-        </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -1005,7 +1036,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   historyTitle: {
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
@@ -1101,7 +1132,7 @@ const styles = StyleSheet.create({
     borderColor: '#27272a',
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
   },
 
@@ -1117,7 +1148,7 @@ const styles = StyleSheet.create({
   dropdownMenu: {
     position: 'absolute',
     top: 44,
-    minWidth: 124,
+    minWidth: 155,
     borderRadius: 16,
     padding: 4,
     borderWidth: 1,
@@ -1151,8 +1182,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#27272a',
   },
   dropdownItemText: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: '700',
     textAlign: 'center',
   },
 
@@ -1472,7 +1503,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
     zIndex: 50,
   },
   floatingDeletePill: {
@@ -1498,7 +1532,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.55)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
   },
   deleteModalCard: {
     width: '100%',
@@ -1532,6 +1566,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     textAlign: 'center',
+    width: '100%',
     marginBottom: 24,
   },
   deleteModalActions: {
@@ -1546,6 +1581,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
   },
   deleteModalCancelText: {
     fontSize: 15,
