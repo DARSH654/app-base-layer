@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { View, Image, StyleSheet, ImageSourcePropType } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Image, ImageSource } from 'expo-image';
+import { getMakeupStyleImageUrl } from '@/lib/glamlySupabase';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -14,7 +16,7 @@ const GAP = 10;
 const SPEED_PX_PER_SEC = 38; // px per second scroll speed to the left
 
 type Tile = {
-  src: ImageSourcePropType;
+  src: ImageSource;
   height: number;
 };
 
@@ -22,70 +24,73 @@ type ColumnData = {
   tiles: Tile[];
 };
 
-// 7 diverse columns with interlocking portrait-rectangle heights (height > COLUMN_WIDTH)
-// Each column stacks cards vertically so there are no horizontal rows.
+const look = (num: string): ImageSource => ({
+  uri: getMakeupStyleImageUrl(`look-${num}.jpg`),
+});
+
+// 7 diverse columns looping strictly the 10 free curated looks
 const BASE_COLUMNS: ColumnData[] = [
   // Column 1: tall, short-portrait, medium-tall, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 240 },
-      { src: require('../../assets/images/onboarding3.png'), height: 170 },
-      { src: require('../../assets/images/avatar2.webp'), height: 210 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 185 },
+      { src: look('203'), height: 240 },
+      { src: look('009'), height: 170 },
+      { src: look('132'), height: 210 },
+      { src: look('037'), height: 185 },
     ],
   },
   // Column 2: short-portrait, tall, short-portrait, medium-tall
   {
     tiles: [
-      { src: require('../../assets/images/onboarding3.png'), height: 172 },
-      { src: require('../../assets/images/avatar3.webp'), height: 252 },
-      { src: require('../../assets/images/avatar1.webp'), height: 180 },
-      { src: require('../../assets/images/avatar2.webp'), height: 215 },
+      { src: look('209'), height: 172 },
+      { src: look('145'), height: 252 },
+      { src: look('196'), height: 180 },
+      { src: look('073'), height: 215 },
     ],
   },
   // Column 3: medium-tall, medium, tall, short-portrait
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 215 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 182 },
-      { src: require('../../assets/images/onboarding3.png'), height: 245 },
-      { src: require('../../assets/images/avatar1.webp'), height: 175 },
+      { src: look('155'), height: 215 },
+      { src: look('184'), height: 182 },
+      { src: look('203'), height: 245 },
+      { src: look('009'), height: 175 },
     ],
   },
   // Column 4: very tall, short-portrait, medium, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar3.webp'), height: 255 },
-      { src: require('../../assets/images/avatar1.webp'), height: 168 },
-      { src: require('../../assets/images/avatar2.webp'), height: 200 },
-      { src: require('../../assets/images/onboarding3.png'), height: 190 },
+      { src: look('132'), height: 255 },
+      { src: look('037'), height: 168 },
+      { src: look('209'), height: 200 },
+      { src: look('145'), height: 190 },
     ],
   },
   // Column 5: short-portrait, medium-tall, tall, medium
   {
     tiles: [
-      { src: require('../../assets/images/onboarding1.webp'), height: 175 },
-      { src: require('../../assets/images/avatar2.webp'), height: 220 },
-      { src: require('../../assets/images/avatar1.webp'), height: 248 },
-      { src: require('../../assets/images/avatar3.webp'), height: 185 },
+      { src: look('196'), height: 175 },
+      { src: look('073'), height: 220 },
+      { src: look('155'), height: 248 },
+      { src: look('184'), height: 185 },
     ],
   },
   // Column 6: medium, tall, short-portrait, medium
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 205 },
-      { src: require('../../assets/images/onboarding3.png'), height: 250 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 172 },
-      { src: require('../../assets/images/avatar2.webp'), height: 195 },
+      { src: look('203'), height: 205 },
+      { src: look('009'), height: 250 },
+      { src: look('132'), height: 172 },
+      { src: look('037'), height: 195 },
     ],
   },
   // Column 7: short-portrait, medium, tall, short-portrait
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 180 },
-      { src: require('../../assets/images/avatar3.webp'), height: 192 },
-      { src: require('../../assets/images/avatar1.webp'), height: 252 },
-      { src: require('../../assets/images/onboarding3.png'), height: 170 },
+      { src: look('209'), height: 180 },
+      { src: look('145'), height: 192 },
+      { src: look('196'), height: 252 },
+      { src: look('073'), height: 170 },
     ],
   },
 ];
@@ -134,7 +139,8 @@ export default function MasonryMarquee() {
                 <Image
                   source={tile.src}
                   style={styles.cardImage}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
                 />
               </View>
             ))}

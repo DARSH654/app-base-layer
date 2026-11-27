@@ -14,6 +14,8 @@ import {
   TouchableWithoutFeedback
 } from 'react-native';
 import { Text } from '@/components/AppText';
+import { EmptyStateView } from '@/components/EmptyStateView';
+import { setTabBarVisibleRef } from '@/utils/globalRefs';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useRouter } from 'expo-router';
 import { useNavigationGuard } from '@/hooks/useNavigationGuard';
@@ -297,10 +299,37 @@ export default function ScanLandingScreen() {
     }
   };
 
+  const lastScrollYRef = useRef(0);
+  const isTabBarHiddenRef = useRef(false);
+
+  const handlePhotosScroll = (event: any) => {
+    const currentY = event.nativeEvent.contentOffset.y;
+    if (currentY <= 12) {
+      if (isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = false;
+        setTabBarVisibleRef.current?.(true);
+      }
+      lastScrollYRef.current = currentY;
+      return;
+    }
+    const delta = currentY - lastScrollYRef.current;
+    if (Math.abs(delta) > 10) {
+      if (delta > 0 && currentY > 60 && !isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = true;
+        setTabBarVisibleRef.current?.(false);
+      } else if (delta < 0 && isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = false;
+        setTabBarVisibleRef.current?.(true);
+      }
+      lastScrollYRef.current = currentY;
+    }
+  };
 
   return (
     <View style={[styles.container, isDark ? styles.bgDark : styles.bgLight, { paddingTop: insets.top }]}>
       <ScrollView 
+        onScroll={handlePhotosScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={[
           styles.scrollContent, 
           { 
@@ -445,18 +474,7 @@ export default function ScanLandingScreen() {
               </View>
             ) : (
               /* Empty state if filtering yields no scans */
-              <View style={styles.emptyScansContainer}>
-                <Images size={64} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
-                <Text style={[styles.emptyScansTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
-                  No photo found
-                </Text>
-                <Text
-                  style={[styles.emptyScansSubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}
-                  numberOfLines={0}
-                >
-                  No available photos
-                </Text>
-              </View>
+              <EmptyStateView Icon={Images} title="No photo found" compactTopPadding />
             )}
           </View>
       </ScrollView>

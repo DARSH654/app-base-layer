@@ -18,9 +18,11 @@ const PACK_CONFIG: Record<
   },
 };
 
-// Module-level synchronous lock prevents concurrent purchases across
-// CreditsScreen and CreditPackSheet simultaneously.
+// Module-level synchronous lock & cooldown prevents concurrent or double-tap purchases
+// across CreditsScreen and CreditPackSheet simultaneously.
 let isCreditPurchaseInFlight = false;
+let lastCreditPurchaseAt = 0;
+const PURCHASE_COOLDOWN_MS = 1_500;
 
 export async function executeCreditPackPurchase({
   packId,
@@ -33,7 +35,10 @@ export async function executeCreditPackPurchase({
   addTokens: (amount: number) => void;
   onSuccess?: (packId: CreditPackId, addedCredits: number) => void;
 }): Promise<boolean> {
-  if (isCreditPurchaseInFlight) return false;
+  const now = Date.now();
+  if (isCreditPurchaseInFlight || now - lastCreditPurchaseAt < PURCHASE_COOLDOWN_MS) {
+    return false;
+  }
   isCreditPurchaseInFlight = true;
 
   // Capture immutable pack config BEFORE any async boundary (prevents TOCTOU pack-swap)
@@ -47,12 +52,22 @@ export async function executeCreditPackPurchase({
     let result: any = null;
     try {
       result = await purchase(config.primaryId);
-    } catch {
+    } catch (primaryErr: any) {
+      const msg = String(primaryErr?.message || '').toLowerCase();
+      // Only fall back to base product ID if the primary ID was not found / unavailable
+      if (msg.includes('cancel')) {
+        return false;
+      }
+      result = await purchase(config.fallbackId);
+    }
+
+    if (result?.type === 'failed' && String(result?.error || '').toLowerCase().includes('product')) {
       result = await purchase(config.fallbackId);
     }
 
     // Consumables must strictly be 'purchased'. Never allow 'restored'.
     if (result && result.type === 'purchased') {
+      lastCreditPurchaseAt = Date.now();
       addTokens(config.credits);
       Alert.alert(
         'Credits Added!',
@@ -60,6 +75,11 @@ export async function executeCreditPackPurchase({
       );
       onSuccess?.(packId, config.credits);
       return true;
+    } else if (result && result.type === 'pending') {
+      Alert.alert(
+        'Payment Pending',
+        'Your payment is still processing. Credits will be added once Play Store confirms it.'
+      );
     } else if (result && result.type === 'failed') {
       Alert.alert('Purchase', result.error || 'Payment could not be completed.');
     }

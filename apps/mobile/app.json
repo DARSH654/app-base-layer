@@ -2,7 +2,7 @@
   "expo": {
     "name": "Glamly",
     "slug": "mobile",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/images/glamup-icon.png",
     "scheme": "mobile",
@@ -17,6 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.skinstory.app",
+      "versionCode": 2,
       "permissions": [
         "com.android.vending.BILLING"
       ]

@@ -163,8 +163,8 @@ export default function CameraScreen() {
     }
 
     useScanStore.getState().setImage(uri);
-    useScanStore.getState().runAnalysis();
-    router.replace('/insight');
+    useScanStore.getState().addSavedPhoto(uri, 'captured');
+    router.replace('/(tabs)/photos');
   };
 
   const openHowToSheet = () => {

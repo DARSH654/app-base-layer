@@ -135,10 +135,17 @@ export function GenerationSettingsModal({
       const {
         isPro,
         userTokens,
+        selectedPhotoForHome,
+        selectedStyle,
         generateMakeupImage,
         reserveTokens,
         refundTokens,
       } = useScanStore.getState();
+
+      if (!selectedPhotoForHome || !selectedStyle) {
+        Alert.alert('Missing Selection', 'Please select a photo and a makeup style first.');
+        return;
+      }
       // ── ANTI-EXPLOIT 9: Strict Resolution Whitelist Gate ──
       // Strictly enforces known resolution tiers and prevents tampering or cheap fallback undercharging
       if (!(resolution in RESOLUTION_COSTS)) {
@@ -327,7 +334,7 @@ export function GenerationSettingsModal({
           {/* Intensity Selector */}
           <View style={styles.settingFieldWrapper}>
             <Text style={[styles.fieldLabel, isDark ? styles.fieldLabelDark : styles.fieldLabelLight]}>
-              Select your intensity
+              Select Style Intensity
             </Text>
             <View style={styles.intensityRow}>
               {(['Low', 'Normal', 'High'] as const).map((level) => {

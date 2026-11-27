@@ -20,6 +20,8 @@ import { Platform, ActivityIndicator, Animated } from 'react-native';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { GenerationSettingsModal } from './GenerationSettingsModal';
+import { FavoriteToast } from '@/components/FavoriteToast';
+import * as FileSystem from 'expo-file-system/legacy';
 
 export interface ScanOptionSheetRef {
   present: () => void;
@@ -49,6 +51,31 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [lightboxVisible, setLightboxVisible] = useState(false);
 
     const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+    const [sizeToast, setSizeToast] = useState<{ visible: boolean; key: number }>({
+      visible: false,
+      key: 0,
+    });
+
+    const MAX_INPUT_PHOTO_BYTES = 2 * 1024 * 1024; // 2 MB strict input selfie cap
+
+    const showHugeSizeToast = useCallback(() => {
+      setSizeToast((prev) => ({ visible: true, key: prev.key + 1 }));
+    }, []);
+
+    const isPhotoWithin2MB = useCallback(async (uri: string, pickerFileSize?: number) => {
+      if (typeof pickerFileSize === 'number' && pickerFileSize > MAX_INPUT_PHOTO_BYTES) {
+        return false;
+      }
+      try {
+        const info = await FileSystem.getInfoAsync(uri);
+        if (info.exists && typeof info.size === 'number' && info.size > MAX_INPUT_PHOTO_BYTES) {
+          return false;
+        }
+      } catch {
+        // Ignore stat errors on unsupported URIs; base64 check in scanStore still enforces 2MB
+      }
+      return true;
+    }, []);
 
     // Available width inside sheet content (responsive max on tablets)
     const availableWidth = Math.min(SCREEN_WIDTH, 600);
@@ -104,25 +131,44 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const prevPhotoRef = useRef<string | null>(selectedPhotoForHome);
 
     useEffect(() => {
+      let cancelled = false;
       if (selectedPhotoForHome) {
-        Image.getSize(
-          selectedPhotoForHome,
-          (w, h) => { if (h > 0) setAspectRatio(w / h); },
-          () => setAspectRatio(null),
-        );
-        setSelectedUri(selectedPhotoForHome);
+        const isFreshCapture = prevPhotoRef.current !== selectedPhotoForHome;
+        isPhotoWithin2MB(selectedPhotoForHome).then((ok) => {
+          if (cancelled) return;
+          if (!ok) {
+            setSelectedUri(null);
+            setAspectRatio(null);
+            useScanStore.getState().setSelectedPhotoForHome(null);
+            if (isFreshCapture) {
+              sheetRef.current?.show();
+            }
+            showHugeSizeToast();
+            return;
+          }
 
-        // Only auto-open if a genuinely NEW photo arrived (e.g. freshly captured from camera).
-        // Never auto-open on initial mount or tab re-mount when returning from profile!
-        if (prevPhotoRef.current !== selectedPhotoForHome) {
-          sheetRef.current?.show();
-        }
+          Image.getSize(
+            selectedPhotoForHome,
+            (w, h) => { if (h > 0) setAspectRatio(w / h); },
+            () => setAspectRatio(null),
+          );
+          setSelectedUri(selectedPhotoForHome);
+
+          // Only auto-open if a genuinely NEW photo arrived (e.g. freshly captured from camera).
+          // Never auto-open on initial mount or tab re-mount when returning from profile!
+          if (isFreshCapture) {
+            sheetRef.current?.show();
+          }
+        });
       } else {
         setSelectedUri(null);
         setAspectRatio(null);
       }
       prevPhotoRef.current = selectedPhotoForHome;
-    }, [selectedPhotoForHome]);
+      return () => {
+        cancelled = true;
+      };
+    }, [selectedPhotoForHome, isPhotoWithin2MB, showHugeSizeToast]);
 
     const resolveAspectRatio = useCallback((uri: string) => {
       Image.getSize(
@@ -141,8 +187,14 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
         quality: 0.92,
       });
       if (!result.canceled && result.assets?.[0]?.uri) {
-        const uri = result.assets[0].uri;
-        const { width: w, height: h } = result.assets[0];
+        const asset = result.assets[0];
+        const ok = await isPhotoWithin2MB(asset.uri, asset.fileSize);
+        if (!ok) {
+          showHugeSizeToast();
+          return;
+        }
+        const uri = asset.uri;
+        const { width: w, height: h } = asset;
         if (w && h) {
           setAspectRatio(w / h);
         } else {
@@ -350,6 +402,15 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           onClose={() => setSettingsModalVisible(false)}
           onSuccess={handleGenerationSuccess}
           onRequirePaywall={handleRequirePaywall}
+        />
+
+        <FavoriteToast
+          visible={sizeToast.visible}
+          added={false}
+          triggerKey={sizeToast.key}
+          message="Photo too large. Reduce size under 2 MB."
+          hideIcon
+          onHide={() => setSizeToast((prev) => ({ ...prev, visible: false }))}
         />
 
         {/* ── Full-screen Lightbox Modal ───────────────────────────────────── */}

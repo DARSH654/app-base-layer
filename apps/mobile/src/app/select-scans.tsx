@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Text } from '@/components/AppText';
+import { EmptyStateView } from '@/components/EmptyStateView';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -361,18 +362,7 @@ export default function SelectScansScreen() {
             })}
           </View>
         ) : (
-          <View style={styles.emptyContainer}>
-            <Images size={96} color={isDark ? '#71717a' : '#9ca3af'} strokeWidth={1.6} />
-            <Text style={[styles.emptyTitle, { color: isDark ? '#ffffff' : '#111827' }]}>
-              No photo found
-            </Text>
-            <Text
-              style={[styles.emptySubtitle, { color: isDark ? '#a1a1aa' : '#6b7280' }]}
-              numberOfLines={0}
-            >
-              No available photos
-            </Text>
-          </View>
+          <EmptyStateView Icon={Images} title="No photo found" compactTopPadding />
         )}
       </ScrollView>
 

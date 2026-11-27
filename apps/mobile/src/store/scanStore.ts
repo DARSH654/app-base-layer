@@ -60,10 +60,23 @@ export interface UserPhotoRecord {
   type?: 'uploaded' | 'captured' | 'generated';
 }
 
-// ── Gemini Vision API ──────────────────────────────────────────────────────
+// ── Gemini Vision API & Anti-Cost-Bleed Guards ──────────────────────────────
 const getGeminiApiKey = () => process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
+const getGeminiProxyUrl = () =>
+  process.env.EXPO_PUBLIC_GEMINI_PROXY_URL ||
+  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/generate-makeup';
+const getSupabaseAnonKey = () =>
+  process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_KEY ||
+  'sb_publishable_V3gaveAM52MVmkEB2dtnIA_gSxbhpnH';
 const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
+
+const MAX_BASE64_IMAGE_CHARS = 2_800_000; // ~2 MB raw input selfie cap (does NOT limit 4K output)
+const GEMINI_TIMEOUT_MS = 35_000;
+const MIN_GENERATION_COOLDOWN_MS = 2_500;
+
+let isGenerationInFlight = false;
+let lastGenerationCompletedAt = 0;
 
 const SKIN_ANALYSIS_PROMPT = `You are an expert dermatologist and skin analysis AI. Analyze this face photo and provide a structured JSON skin analysis report.
 
@@ -113,24 +126,27 @@ export function buildOptimizedMakeupPrompt(
   options?: GenerationOptions,
 ): string {
   const style = styleName || 'Natural Glam';
+  const intensity = options?.intensity ?? 'Normal';
   const intensityMap = {
-    Low: 'subtle, sheer',
-    Normal: 'balanced, natural-looking',
-    High: 'bold, editorial',
+    Low: 'soft, sheer, subtle makeup intensity',
+    Normal: 'balanced, natural editorial makeup intensity',
+    High: 'bold, high-impact, heavily pigmented makeup intensity',
   } as const;
-  const intensityDesc = intensityMap[options?.intensity ?? 'Normal'];
+  const intensityDesc = intensityMap[intensity];
+
   const skinInstruction =
     options?.preserveSkinTone === false
-      ? 'Allow warm studio tone adjustment.'
-      : 'Strictly preserve original skin tone, undertone, and identity.';
+      ? 'Adapt and harmonize the skin tone to match the reference makeup aesthetic and lighting while preserving facial identity.'
+      : 'Strictly preserve the exact natural skin tone, undertone, facial structure, and lighting of the uploaded person.';
+
   const detailHint =
     options?.resolution === 'Cinema 4K Ultra'
-      ? 'Ultra-crisp skin texture and fine cosmetic detail.'
+      ? 'Render at ultra-sharp 4K studio detail with hyper-realistic skin texture and fine cosmetic finish.'
       : options?.resolution === 'Full HD Quality'
-      ? 'Sharp, clean portrait finish.'
-      : 'Clean realistic finish.';
+      ? 'Render at sharp 2K Full HD portrait quality with refined cosmetic detail.'
+      : 'Render at crisp 1K high quality with clean realistic detail.';
 
-  return `Apply ${intensityDesc} "${style}" makeup to this portrait (eyes, lips, cheeks). ${skinInstruction} ${detailHint} Photorealistic, no artifacts.`;
+  return `Edit this exact photo by applying "${style}" makeup (eyes, lips, cheeks, brows, colors) with ${intensityDesc}, allowing subtle heroine-style hair/expression polish only if it naturally complements the look. Keep the exact same person, face, body pose/position, clothing, lighting, and background completely unchanged—do not crop or replace the background or person. ${skinInstruction} ${detailHint} Photorealistic editorial beauty photography, no artifacts.`;
 }
 
 interface ScanState {
@@ -330,7 +346,7 @@ export const useScanStore = create<ScanState>()(
           };
         }),
 
-      // ── ANTI-EXPLOIT 3 & 8: Atomic Upfront Reservation & Sanitization ──
+      // ── ANTI-EXPLOIT 3 & 8: Atomic Single-Transaction Upfront Reservation & Sanitization ──
       reserveTokens: (amount) => {
         const cleanAmount =
           typeof amount === 'number' && Number.isFinite(amount)
@@ -338,19 +354,29 @@ export const useScanStore = create<ScanState>()(
             : 0;
         if (cleanAmount <= 0) return false;
 
-        const state = get();
-        const curWeekly = Math.max(0, state.weeklyAllowance || 0);
-        const curPurchased = Math.max(0, state.purchasedCredits || 0);
-        const available = curWeekly + curPurchased;
-        if (available < cleanAmount) {
-          return false;
-        }
+        let didReserve = false;
+        set((state) => {
+          const curWeekly = Math.max(0, state.weeklyAllowance || 0);
+          const curPurchased = Math.max(0, state.purchasedCredits || 0);
+          const available = curWeekly + curPurchased;
+          if (available < cleanAmount) {
+            return state;
+          }
 
-        const usedWeekly = Math.min(curWeekly, cleanAmount);
-        const usedPurchased = cleanAmount - usedWeekly;
-        set({ lastReservedBreakdown: { weekly: usedWeekly, purchased: usedPurchased } });
-        get().deductTokens(cleanAmount);
-        return true;
+          const usedWeekly = Math.min(curWeekly, cleanAmount);
+          const usedPurchased = cleanAmount - usedWeekly;
+          const newWeekly = curWeekly - usedWeekly;
+          const newPurchased = curPurchased - usedPurchased;
+          didReserve = true;
+
+          return {
+            weeklyAllowance: newWeekly,
+            purchasedCredits: newPurchased,
+            userTokens: newWeekly + newPurchased,
+            lastReservedBreakdown: { weekly: usedWeekly, purchased: usedPurchased },
+          };
+        });
+        return didReserve;
       },
 
       // ── ANTI-EXPLOIT 4 & 8: Atomic Bucket-Safe Refund Engine ──
@@ -497,28 +523,33 @@ export const useScanStore = create<ScanState>()(
         set({ selectedStyle: style, selectedStyleImage: imageUri }),
 
       generateMakeupImage: async (options) => {
-        const { selectedPhotoForHome, selectedStyle, selectedStyleImage } = get();
-        if (!selectedPhotoForHome) {
-          set({ isGenerating: false });
-          return { success: false, message: 'No photo selected.' };
+        // ── ANTI-EXPLOIT: Synchronous In-Flight Mutex & Rapid-Fire Cooldown ──
+        if (isGenerationInFlight || get().isGenerating) {
+          return { success: false, message: 'Generation already in progress.' };
+        }
+        const now = Date.now();
+        if (lastGenerationCompletedAt > 0 && now - lastGenerationCompletedAt < MIN_GENERATION_COOLDOWN_MS) {
+          return { success: false, message: 'Please wait a moment before generating again.' };
         }
 
+        const { selectedPhotoForHome, selectedStyle, selectedStyleImage, isPro, lastReservedBreakdown } = get();
+        if (!selectedPhotoForHome || !selectedStyle) {
+          set({ isGenerating: false });
+          return { success: false, message: 'No photo or style selected.' };
+        }
+
+        // ── ANTI-EXPLOIT: Strict Entitlement / Reservation Gate ──
+        if (!isPro && !lastReservedBreakdown) {
+          return { success: false, message: 'Insufficient credits or active subscription required.' };
+        }
+
+        isGenerationInFlight = true;
         set({ isGenerating: true, error: null });
         try {
+          const proxyUrl = getGeminiProxyUrl();
           const apiKey = getGeminiApiKey();
-          if (!apiKey) {
-            await new Promise((r) => setTimeout(r, 1200));
-            const fallback = selectedStyleImage || selectedPhotoForHome;
-            await get().setGeneratedPhotoUri(fallback);
-            set({ isGenerating: false });
-            return {
-              success: true,
-              rateLimited429: true,
-              message: '429 Simulation: API billing not active. Loaded placeholder preview.',
-            };
-          }
 
-          // Read image as base64
+          // Read input selfie as base64
           let base64: string;
           if (
             selectedPhotoForHome.startsWith('http://') ||
@@ -536,55 +567,96 @@ export const useScanStore = create<ScanState>()(
           }
           base64 = base64.replace(/^data:image\/\w+;base64,/, '').trim();
 
-          const prompt = buildOptimizedMakeupPrompt(selectedStyle, options);
-
-          const requestBody = {
-            contents: [
-              {
-                parts: [
-                  { text: prompt },
-                  { inline_data: { mime_type: 'image/jpeg', data: base64 } },
-                ],
-              },
-            ],
-          };
-
-          const response = await fetch(getGeminiEndpoint(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            const candidate = data?.candidates?.[0]?.content?.parts?.[0];
-            if (candidate?.inlineData?.data) {
-              // ── Write generated image directly into permanent documentDirectory ──
-              await ensurePhotosDir();
-              const ts = Date.now();
-              const permanentPath = `${PHOTOS_DIR}generated_${ts}.jpg`;
-              await FileSystem.writeAsStringAsync(permanentPath, candidate.inlineData.data, {
-                encoding: FileSystem.EncodingType.Base64,
-              });
-              set({ generatedPhotoUri: permanentPath, isGenerating: false });
-              await get().addSavedPhoto(permanentPath, 'generated');
-              return { success: true };
-            }
+          // ── ANTI-EXPLOIT: Hard Input Size Cap (prevents giant-selfie token drain) ──
+          if (!base64 || base64.length > MAX_BASE64_IMAGE_CHARS) {
+            set({ isGenerating: false });
+            return { success: false, message: 'Image is too large or invalid.' };
           }
 
-          // ── Temporary Placeholder Generation Logic (429 / Free Plan) ──
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+          let outBase64: string | null = null;
+          let wasRateLimited = false;
+
+          try {
+            if (proxyUrl) {
+              // Primary path: secure Supabase Edge Function proxy (keeps GEMINI_API_KEY off APK)
+              const proxyRes = await fetch(proxyUrl, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  apikey: getSupabaseAnonKey(),
+                  'x-device-id': 'glamly-android-client',
+                },
+                body: JSON.stringify({
+                  style: selectedStyle,
+                  resolution: options?.resolution || 'High Quality',
+                  intensity: options?.intensity || 'Normal',
+                  preserveSkinTone: options?.preserveSkinTone ?? true,
+                  imageBase64: base64,
+                }),
+                signal: controller.signal,
+              });
+              if (proxyRes.ok) {
+                const proxyData = await proxyRes.json();
+                outBase64 = proxyData?.imageBase64 || null;
+              } else {
+                wasRateLimited = proxyRes.status === 429 || proxyRes.status === 503;
+              }
+            } else if (apiKey) {
+              const prompt = buildOptimizedMakeupPrompt(selectedStyle, options);
+              const response = await fetch(getGeminiEndpoint(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [
+                    {
+                      parts: [
+                        { text: prompt },
+                        { inline_data: { mime_type: 'image/jpeg', data: base64 } },
+                      ],
+                    },
+                  ],
+                }),
+                signal: controller.signal,
+              });
+              if (response.ok) {
+                const data = await response.json();
+                outBase64 = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || null;
+              } else {
+                wasRateLimited = response.status === 429;
+              }
+            }
+          } finally {
+            clearTimeout(timeoutId);
+          }
+
+          if (outBase64) {
+            await ensurePhotosDir();
+            const ts = Date.now();
+            const permanentPath = `${PHOTOS_DIR}generated_${ts}.jpg`;
+            await FileSystem.writeAsStringAsync(permanentPath, outBase64, {
+              encoding: FileSystem.EncodingType.Base64,
+            });
+            set({ generatedPhotoUri: permanentPath, isGenerating: false, lastReservedBreakdown: null });
+            await get().addSavedPhoto(permanentPath, 'generated');
+            lastGenerationCompletedAt = Date.now();
+            return { success: true };
+          }
+
+          // ── Temporary Placeholder Generation Logic (429 / Free Plan / Unconfigured) ──
           await new Promise((r) => setTimeout(r, 1200));
           const fallback = selectedStyleImage || selectedPhotoForHome;
           if (fallback) {
             await get().setGeneratedPhotoUri(fallback);
-            set({ isGenerating: false });
+            set({ isGenerating: false, lastReservedBreakdown: null });
+            lastGenerationCompletedAt = Date.now();
             return {
               success: true,
-              rateLimited429: response.status === 429 || !response.ok,
-              message:
-                response.status === 429
-                  ? '429 Error: API rate/quota limit reached on free plan. Loaded placeholder preview.'
-                  : 'API preview unavailable. Loaded placeholder preview.',
+              rateLimited429: wasRateLimited,
+              message: wasRateLimited
+                ? '429 Error: API rate/quota limit reached on free plan. Loaded placeholder preview.'
+                : 'API preview unavailable. Loaded placeholder preview.',
             };
           }
           set({ isGenerating: false });
@@ -595,7 +667,8 @@ export const useScanStore = create<ScanState>()(
           const fallback = selectedStyleImage || selectedPhotoForHome;
           if (fallback) {
             await get().setGeneratedPhotoUri(fallback);
-            set({ isGenerating: false });
+            set({ isGenerating: false, lastReservedBreakdown: null });
+            lastGenerationCompletedAt = Date.now();
             return {
               success: true,
               rateLimited429: true,
@@ -604,6 +677,8 @@ export const useScanStore = create<ScanState>()(
           }
           set({ isGenerating: false });
           return { success: false };
+        } finally {
+          isGenerationInFlight = false;
         }
       },
 

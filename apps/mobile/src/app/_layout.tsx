@@ -99,10 +99,11 @@ function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: bool
       <Stack.Protected guard={isCompleted}>
         <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
         <Stack.Screen name="profile" />
+        <Stack.Screen name="favorites" />
+        <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="camera" />
         <Stack.Screen name="select-scans" />
         <Stack.Screen name="credits" />
-        <Stack.Screen name="scan/[id]" />
         <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack.Protected>
 

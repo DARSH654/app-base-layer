@@ -42,14 +42,18 @@ import {
   Zap,
   Check,
   CreditCard,
+  Search,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Constants from 'expo-constants';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { useSearchStore } from '@/store/searchStore';
+import { FavoriteToast } from '@/components/FavoriteToast';
 import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 
 const AVATAR_SIZE = 148;
@@ -201,6 +205,21 @@ export default function ProfileScreen() {
   const [isPublic, setIsPublic] = React.useState(false);
   const [notificationsOn, setNotificationsOn] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);
+  const [showClearSearchModal, setShowClearSearchModal] = React.useState(false);
+  const [profileToast, setProfileToast] = React.useState<{
+    visible: boolean;
+    message: string;
+    key: number;
+  }>({ visible: false, message: '', key: 0 });
+
+  const showProfileToast = React.useCallback((message: string) => {
+    setProfileToast((prev) => ({ visible: true, message, key: prev.key + 1 }));
+  }, []);
+
+  const loadSearchHistory = useSearchStore((s) => s.loadHistory);
+  React.useEffect(() => {
+    loadSearchHistory();
+  }, [loadSearchHistory]);
   const [restoreModal, setRestoreModal] = React.useState<{
     visible: boolean;
     title: string;
@@ -483,7 +502,7 @@ export default function ProfileScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: 0, paddingBottom: insets.bottom + 16, paddingHorizontal: 24 }}
+        contentContainerStyle={{ paddingTop: 0, paddingBottom: insets.bottom + 14, paddingHorizontal: 24 }}
       >
 
         {/* ── Avatar ── */}
@@ -588,9 +607,9 @@ export default function ProfileScreen() {
 
                 <View style={{ marginTop: 16, gap: 11 }}>
                   {[
-                    'Unlock all premium makeup styles',
-                    'No watermark and fast download',
-                    'Ultra HD export up to 4K resolution',
+                    'Unlock all viral makeup styles',
+                    'Instant access to every global look',
+                    'Ultra HD export, zero watermark',
                   ].map((benefit, idx) => (
                     <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                       <View
@@ -601,11 +620,22 @@ export default function ProfileScreen() {
                           backgroundColor: PRIMARY_COLOR,
                           alignItems: 'center',
                           justifyContent: 'center',
+                          flexShrink: 0,
                         }}
                       >
                         <Check size={13} color="#ffffff" strokeWidth={3.5} />
                       </View>
-                      <Text style={{ flex: 1, fontSize: 15.5, color: isDark ? '#e4e4e7' : '#27272a', fontWeight: '700' }}>
+                      <Text
+                        numberOfLines={0}
+                        style={{
+                          flex: 1,
+                          fontSize: 16,
+                          fontWeight: '700',
+                          lineHeight: 22,
+                          letterSpacing: -0.1,
+                          color: isDark ? '#ffffff' : '#09090b',
+                        }}
+                      >
                         {benefit}
                       </Text>
                     </View>
@@ -778,6 +808,43 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          {/* ── Search & Data ── */}
+          <View style={[styles.section, { marginBottom: 20 }]}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
+              Search &amp; Data
+            </Text>
+            <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
+              <Pressable
+                style={styles.option}
+                onPress={async () => {
+                  await useSearchStore.getState().loadHistory();
+                  if (useSearchStore.getState().history.length === 0) {
+                    showProfileToast('Already cleared');
+                  } else {
+                    setShowClearSearchModal(true);
+                  }
+                }}
+              >
+                <View style={styles.optionLeft}>
+                  <Search size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
+                  <Text style={[styles.optionText, isDark ? styles.textDark : styles.textLight]}>
+                    Clear search history
+                  </Text>
+                </View>
+                <View
+                  style={[
+                    styles.clearPillBtn,
+                    isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight,
+                  ]}
+                >
+                  <Text style={[styles.clearPillText, { color: isDark ? '#ffffff' : '#09090b' }]}>
+                    Clear
+                  </Text>
+                </View>
+              </Pressable>
+            </View>
+          </View>
+
           {/* ── About & Legal ── */}
           <View style={[styles.section, { marginBottom: 20 }]}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
@@ -911,7 +978,16 @@ export default function ProfileScreen() {
 
           {/* ── App Version Footer ── */}
           <Text style={[styles.versionText, isDark ? styles.versionDark : styles.versionLight]}>
-            Glamly · Version 2.0.1 (Build 42)
+            {(() => {
+              const version = Constants.expoConfig?.version ?? '1.0.0';
+              const build =
+                Platform.OS === 'ios'
+                  ? Constants.expoConfig?.ios?.buildNumber
+                  : Constants.expoConfig?.android?.versionCode;
+              return build
+                ? `Glamly · Version ${version} (Build ${build})`
+                : `Glamly · Version ${version}`;
+            })()}
           </Text>
 
         </View>
@@ -1023,6 +1099,156 @@ export default function ProfileScreen() {
                 </Text>
               )}
             </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* ── Clear Search History Modal (matching Restore Purchases Modal UI) ── */}
+      <Modal
+        visible={showClearSearchModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowClearSearchModal(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 28,
+          }}
+          onPress={() => setShowClearSearchModal(false)}
+        >
+          <Pressable
+            style={[
+              {
+                width: '100%',
+                maxWidth: 340,
+                borderRadius: 24,
+                padding: 24,
+                alignItems: 'center',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.25,
+                shadowRadius: 16,
+                elevation: 10,
+              },
+              isDark
+                ? { backgroundColor: '#121212', borderWidth: 1, borderColor: '#2b2b30' }
+                : { backgroundColor: '#FAF8F6', borderWidth: 1, borderColor: '#e5e7eb' },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {/* Warning Triangle Icon */}
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+                backgroundColor: isDark ? '#450a0a' : '#fee2e2',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 16,
+              }}
+            >
+              <AlertTriangle size={32} color="#ef4444" strokeWidth={2} />
+            </View>
+
+            <Text
+              style={{
+                fontSize: 21,
+                fontWeight: '800',
+                letterSpacing: -0.3,
+                textAlign: 'center',
+                marginBottom: 8,
+                color: isDark ? '#ffffff' : '#111827',
+              }}
+            >
+              Clear Search History
+            </Text>
+            <Text
+              numberOfLines={0}
+              style={{
+                width: '100%',
+                flexShrink: 1,
+                fontSize: 14,
+                textAlign: 'center',
+                lineHeight: 21,
+                marginBottom: 24,
+                color: isDark ? '#a1a1aa' : '#6b7280',
+              }}
+            >
+              Do you really want to delete your search history?
+            </Text>
+
+            <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
+              <Pressable
+                onPress={() => setShowClearSearchModal(false)}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    paddingVertical: 15,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isDark ? '#27272a' : '#ffffff',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#3f3f46' : '#e5e7eb',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.08,
+                    shadowRadius: 4,
+                    elevation: 3,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '700',
+                    color: isDark ? '#ffffff' : '#111827',
+                  }}
+                >
+                  Cancel
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={async () => {
+                  await useSearchStore.getState().clearHistory();
+                  setShowClearSearchModal(false);
+                }}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    paddingVertical: 15,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: PRIMARY_COLOR,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.16,
+                    shadowRadius: 5,
+                    elevation: 3,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '800',
+                    color: '#ffffff',
+                  }}
+                >
+                  Delete
+                </Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1267,7 +1493,7 @@ export default function ProfileScreen() {
                     supportEmailRef.current = '';
                     supportIssueRef.current = '';
                     setShowSupportModal(false);
-                    Alert.alert('Request Sent', "We've received your message. Our team will get back to you soon!");
+                    showProfileToast('Thanks for reaching out!');
                   }}
                 />
               </View>
@@ -1350,7 +1576,7 @@ export default function ProfileScreen() {
                   onPress={() => {
                     feedbackTextRef.current = '';
                     setShowFeedbackModal(false);
-                    Alert.alert('Feedback Received', 'Thank you for helping us improve Glamly!');
+                    showProfileToast('Thank you for your feedback!');
                   }}
                 />
               </View>
@@ -1358,6 +1584,15 @@ export default function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <FavoriteToast
+        visible={profileToast.visible}
+        added={false}
+        triggerKey={profileToast.key}
+        message={profileToast.message}
+        hideIcon
+        onHide={() => setProfileToast((prev) => ({ ...prev, visible: false }))}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -1696,8 +1931,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '500',
-    marginTop: 12,
-    marginBottom: 8,
+    marginTop: 14,
+    marginBottom: 0,
   },
   versionLight: { color: '#9ca3af' },
   versionDark: { color: '#52525b' },
@@ -1829,6 +2064,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
+  },
+  clearPillBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearPillText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
 
   /* Support & Feedback Form Modal Inputs (legacy — kept for feedback modal) */

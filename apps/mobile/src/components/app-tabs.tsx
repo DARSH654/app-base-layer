@@ -10,7 +10,12 @@ import { CustomProgressIcon, CustomHomeIcon } from './custom-icons';
 import { Colors } from '@/constants/theme';
 import { ScanOptionSheet, ScanOptionSheetRef } from './ScanOptionSheet';
 import { CompareSheet, CompareSheetRef } from './CompareSheet';
-import { globalScanSheetRef, globalCompareSheetRef } from '@/utils/globalRefs';
+import {
+  globalScanSheetRef,
+  globalCompareSheetRef,
+  setTabBarVisibleRef,
+  notifyTabBarVisibility,
+} from '@/utils/globalRefs';
 import { useScanStore } from '@/store/scanStore';
 
 function TabItem({ routeName, isFocused, isDark, onPress, label, Icon }: any) {
@@ -84,6 +89,30 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const isPro = useScanStore((s) => s.isPro);
   const purchasedCredits = useScanStore((s) => s.purchasedCredits);
 
+  // ── YouTube-style auto-hide bottom tab bar on scroll ────────────────────
+  const tabBarTranslateY = useSharedValue(0);
+  const hideOffset = Math.max(insets.bottom + 12, 20) + 64 + 28;
+
+  useEffect(() => {
+    setTabBarVisibleRef.current = (visible: boolean) => {
+      tabBarTranslateY.value = withTiming(visible ? 0 : hideOffset, { duration: 220 });
+      notifyTabBarVisibility(visible);
+    };
+    return () => {
+      setTabBarVisibleRef.current = null;
+    };
+  }, [tabBarTranslateY, hideOffset]);
+
+  // Always show tab bar when switching tabs
+  useEffect(() => {
+    tabBarTranslateY.value = withTiming(0, { duration: 220 });
+    notifyTabBarVisibility(true);
+  }, [currentRouteName, tabBarTranslateY]);
+
+  const animatedTabBarStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: tabBarTranslateY.value }],
+  }));
+
   const [toastVisible, setToastVisible] = useState(false);
   const toastTranslateX = useRef(new RNAnimated.Value(SCREEN_WIDTH)).current;
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,13 +165,14 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
   return (
     <>
-      <View 
+      <Animated.View
         pointerEvents="box-none"
         style={[
-          styles.container, 
-          { 
+          styles.container,
+          {
             bottom: Math.max(insets.bottom + 12, 20),
           },
+          animatedTabBarStyle,
         ]}
       >
         <View style={[
@@ -225,7 +255,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
             return tabItem;
           })}
         </View>
-      </View>
+      </Animated.View>
       <ScanOptionSheet
         ref={scanSheetRef}
         isDark={isDark}

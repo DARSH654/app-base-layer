@@ -21,6 +21,7 @@ import { useScanStore } from '@/store/scanStore';
 import { Colors } from '@/constants/theme';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { getTrustedNetworkTime } from '@/utils/trustedTime';
+import { getMakeupStyleImageUrl } from '@/lib/glamlySupabase';
 
 const MARQUEE_COLUMN_WIDTH = 132;
 const MARQUEE_GAP = 10;
@@ -35,61 +36,66 @@ type MarqueeColumnData = {
   tiles: MarqueeTile[];
 };
 
+const look = (num: string): ImageSourcePropType => ({
+  uri: getMakeupStyleImageUrl(`look-${num}.jpg`),
+});
+
+// All portrait heights (height > MARQUEE_COLUMN_WIDTH) looping strictly the 10 free curated looks
 const MARQUEE_BASE_COLUMNS: MarqueeColumnData[] = [
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 215 },
-      { src: require('../../assets/images/onboarding3.png'), height: 125 },
-      { src: require('../../assets/images/avatar2.webp'), height: 170 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 150 },
+      { src: look('203'), height: 240 },
+      { src: look('009'), height: 170 },
+      { src: look('132'), height: 210 },
+      { src: look('037'), height: 185 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/onboarding3.png'), height: 120 },
-      { src: require('../../assets/images/avatar3.webp'), height: 230 },
-      { src: require('../../assets/images/avatar1.webp'), height: 135 },
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
+      { src: look('209'), height: 172 },
+      { src: look('145'), height: 252 },
+      { src: look('196'), height: 180 },
+      { src: look('073'), height: 215 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 140 },
-      { src: require('../../assets/images/onboarding3.png'), height: 210 },
-      { src: require('../../assets/images/avatar1.webp'), height: 135 },
+      { src: look('155'), height: 215 },
+      { src: look('184'), height: 182 },
+      { src: look('203'), height: 245 },
+      { src: look('009'), height: 175 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/avatar3.webp'), height: 240 },
-      { src: require('../../assets/images/avatar1.webp'), height: 120 },
-      { src: require('../../assets/images/avatar2.webp'), height: 155 },
-      { src: require('../../assets/images/onboarding3.png'), height: 145 },
+      { src: look('132'), height: 255 },
+      { src: look('037'), height: 168 },
+      { src: look('209'), height: 200 },
+      { src: look('145'), height: 190 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
-      { src: require('../../assets/images/avatar2.webp'), height: 175 },
-      { src: require('../../assets/images/avatar1.webp'), height: 210 },
-      { src: require('../../assets/images/avatar3.webp'), height: 145 },
+      { src: look('196'), height: 175 },
+      { src: look('073'), height: 220 },
+      { src: look('155'), height: 248 },
+      { src: look('184'), height: 185 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/avatar1.webp'), height: 165 },
-      { src: require('../../assets/images/onboarding3.png'), height: 220 },
-      { src: require('../../assets/images/onboarding1.webp'), height: 130 },
-      { src: require('../../assets/images/avatar2.webp'), height: 145 },
+      { src: look('203'), height: 205 },
+      { src: look('009'), height: 250 },
+      { src: look('132'), height: 172 },
+      { src: look('037'), height: 195 },
     ],
   },
   {
     tiles: [
-      { src: require('../../assets/images/avatar2.webp'), height: 135 },
-      { src: require('../../assets/images/avatar3.webp'), height: 140 },
-      { src: require('../../assets/images/avatar1.webp'), height: 235 },
-      { src: require('../../assets/images/onboarding3.png'), height: 150 },
+      { src: look('209'), height: 180 },
+      { src: look('145'), height: 192 },
+      { src: look('196'), height: 252 },
+      { src: look('073'), height: 170 },
     ],
   },
 ];

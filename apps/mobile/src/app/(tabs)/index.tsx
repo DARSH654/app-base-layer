@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,25 +7,31 @@ import {
   useWindowDimensions,
   Animated,
   Easing,
-  ActivityIndicator,
   RefreshControl,
+  ScrollView,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { FlashList } from '@shopify/flash-list';
 import { Text } from '@/components/AppText';
+import { FavoriteToast } from '@/components/FavoriteToast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Check, ArrowRight, Zap } from 'lucide-react-native';
+import { Check, ArrowRight, Zap, Star, Search } from 'lucide-react-native';
 import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { Colors } from '@/constants/theme';
 import { useScanStore } from '@/store/scanStore';
-import { globalScanSheetRef } from '@/utils/globalRefs';
-import { useRouter, useFocusEffect } from 'expo-router';
+import { useFavoritesStore } from '@/store/favoritesStore';
+import { globalScanSheetRef, setTabBarVisibleRef, subscribeTabBarVisibility } from '@/utils/globalRefs';
+import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   fetchMakeupStylesPage,
+  getDeterministicCardHeight,
+  getFreeCuratedStyles,
   MakeupStyleItem,
   PAGE_SIZE,
+  TOTAL_STYLES_COUNT,
 } from '@/services/makeupStylesService';
 import { createSessionSeed } from '@/services/feedAlgorithm';
 
@@ -80,31 +86,75 @@ function ThickSpinner({ color, size = 40, strokeWidth = 4.5 }: { color: string; 
   );
 }
 
+interface SkeletonItem {
+  id: string;
+  height: number;
+}
+
+const SKELETON_DATA: SkeletonItem[] = Array.from({ length: TOTAL_STYLES_COUNT }, (_, i) => ({
+  id: `skeleton-${i}`,
+  height: getDeterministicCardHeight(i),
+}));
+
+const SkeletonCard = React.memo(function SkeletonCard({
+  height,
+  isDark,
+}: {
+  height: number;
+  isDark: boolean;
+}) {
+  return (
+    <View
+      style={[
+        styles.styleCard,
+        {
+          height,
+          backgroundColor: isDark ? '#1e1e24' : '#e5e7eb',
+          borderColor: isDark ? '#27272a' : '#e4e4e7',
+          borderWidth: 1,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.skeletonPill,
+          { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)' },
+        ]}
+      />
+    </View>
+  );
+});
+
 interface StyleCardProps {
   item: MakeupStyleItem;
   isSelected: boolean;
+  isFavorited: boolean;
   isDark: boolean;
   primaryColor: string;
   onPress: (item: MakeupStyleItem) => void;
+  onToggleFavorite: (item: MakeupStyleItem) => void;
 }
 
 const StyleCard = React.memo(function StyleCard({
   item,
   isSelected,
+  isFavorited,
   isDark,
   primaryColor,
   onPress,
+  onToggleFavorite,
 }: StyleCardProps) {
   return (
     <Pressable
       onPress={() => onPress(item)}
-      style={[
+      style={({ pressed }) => [
         styles.styleCard,
         {
           height: item.height,
           backgroundColor: isDark ? '#1e1e24' : '#e5e7eb',
           borderColor: isSelected ? primaryColor : isDark ? '#27272a' : '#e4e4e7',
           borderWidth: isSelected ? 2.5 : 1,
+          opacity: pressed ? 0.92 : 1,
         },
       ]}
     >
@@ -114,13 +164,27 @@ const StyleCard = React.memo(function StyleCard({
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={item.id}
-        transition={180}
       />
       {isSelected && (
         <View style={[styles.tickCircle, { backgroundColor: primaryColor }]}>
-          <Check size={13} color="#ffffff" strokeWidth={3} />
+          <Check size={16} color="#ffffff" strokeWidth={3} />
         </View>
       )}
+      <Pressable
+        onPress={(e) => {
+          e.stopPropagation();
+          onToggleFavorite(item);
+        }}
+        hitSlop={8}
+        style={styles.starBtn}
+      >
+        <Star
+          size={24}
+          color="#ffffff"
+          fill={isFavorited ? primaryColor : 'transparent'}
+          strokeWidth={2.2}
+        />
+      </Pressable>
       <View style={styles.styleNamePill}>
         <Text style={styles.styleNameText} numberOfLines={1}>
           {item.name}
@@ -133,6 +197,7 @@ const StyleCard = React.memo(function StyleCard({
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const navigation = useNavigation();
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const { width: SCREEN_WIDTH } = useWindowDimensions();
@@ -142,6 +207,13 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      if (isInPaywallZoneRef.current && !isPro) {
+        isTabBarHiddenRef.current = true;
+        setTabBarVisibleRef.current?.(false);
+      } else {
+        isTabBarHiddenRef.current = false;
+        setTabBarVisibleRef.current?.(true);
+      }
       AsyncStorage.getItem('user_profile').then((stored) => {
         if (stored) {
           try {
@@ -166,13 +238,26 @@ export default function HomeScreen() {
 
   const isFetchingRef = useRef(false);
   const sessionSeedRef = useRef<number>(createSessionSeed());
+  const feedListRef = useRef<any>(null);
+  const skeletonListRef = useRef<any>(null);
+  const isPro = useScanStore((s) => s.isPro);
+  const userTokens = useScanStore((s) => s.userTokens);
 
-  const loadInitial = useCallback(async (refresh = false) => {
+  const loadInitial = useCallback(async (refresh = false, silent = false) => {
+    if (!isPro) {
+      setStylesList(getFreeCuratedStyles());
+      setNextCursor(null);
+      setHasMore(false);
+      setIsInitialLoading(false);
+      setIsRefreshing(false);
+      return;
+    }
+
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     if (refresh) {
       sessionSeedRef.current = createSessionSeed();
-      setIsRefreshing(true);
+      if (!silent) setIsRefreshing(true);
     } else {
       setIsInitialLoading(true);
     }
@@ -187,7 +272,7 @@ export default function HomeScreen() {
       setIsInitialLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [isPro]);
 
   const loadMore = useCallback(async () => {
     if (isFetchingRef.current || !hasMore || nextCursor === null) return;
@@ -214,6 +299,92 @@ export default function HomeScreen() {
     loadInitial(false);
   }, [loadInitial]);
 
+  // YouTube-style Home tab re-tap: smoothly scroll back to top
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('tabPress' as any, () => {
+      if (!navigation.isFocused()) return;
+      isTabBarHiddenRef.current = false;
+      setTabBarVisibleRef.current?.(true);
+      if (feedListRef.current?.scrollToOffset) {
+        feedListRef.current.scrollToOffset({ offset: 0, animated: true });
+      } else if (feedListRef.current?.scrollTo) {
+        feedListRef.current.scrollTo({ y: 0, animated: true });
+      }
+      skeletonListRef.current?.scrollToOffset?.({ offset: 0, animated: true });
+    });
+    return unsubscribe;
+  }, [navigation]);
+
+  // YouTube-style scroll-to-hide bottom tab bar + paywall-zone hiding
+  const lastScrollYRef = useRef(0);
+  const isTabBarHiddenRef = useRef(false);
+  const freeWrapperTopRef = useRef(0);
+  const paywallGradientTopRef = useRef(0);
+  const isInPaywallZoneRef = useRef(false);
+  const paywallHideAnim = useRef(new Animated.Value(0)).current;
+
+  const setInPaywallZone = useCallback(
+    (inZone: boolean) => {
+      if (isInPaywallZoneRef.current === inZone) return;
+      isInPaywallZoneRef.current = inZone;
+      Animated.timing(paywallHideAnim, {
+        toValue: inZone ? 1 : 0,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+      if (inZone) {
+        isTabBarHiddenRef.current = true;
+        setTabBarVisibleRef.current?.(false);
+      }
+    },
+    [paywallHideAnim]
+  );
+
+  const handleFeedScroll = useCallback((event: any) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const currentY = contentOffset.y;
+
+    if (!isPro) {
+      const gradientAbsY = freeWrapperTopRef.current + paywallGradientTopRef.current;
+      const viewportBottom = currentY + layoutMeasurement.height;
+      const enteredPaywallZone =
+        gradientAbsY > 0
+          ? viewportBottom >= gradientAbsY + 36
+          : contentSize.height > layoutMeasurement.height &&
+            viewportBottom >= contentSize.height - 220;
+
+      if (enteredPaywallZone) {
+        setInPaywallZone(true);
+        lastScrollYRef.current = currentY;
+        return;
+      }
+      if (isInPaywallZoneRef.current) {
+        setInPaywallZone(false);
+      }
+    }
+
+    if (currentY <= 12) {
+      if (isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = false;
+        setTabBarVisibleRef.current?.(true);
+      }
+      lastScrollYRef.current = currentY;
+      return;
+    }
+    const delta = currentY - lastScrollYRef.current;
+    if (Math.abs(delta) > 10) {
+      if (delta > 0 && currentY > 60 && !isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = true;
+        setTabBarVisibleRef.current?.(false);
+      } else if (delta < 0 && isTabBarHiddenRef.current) {
+        isTabBarHiddenRef.current = false;
+        setTabBarVisibleRef.current?.(true);
+      }
+      lastScrollYRef.current = currentY;
+    }
+  }, [isPro, setInPaywallZone]);
+
   // null = nothing selected by default; clicking a selected card unselects it
   const [selectedStyleId, setSelectedStyleId] = useState<string | null>(null);
 
@@ -223,8 +394,21 @@ export default function HomeScreen() {
   // Subtract 4px because each masonry card wrapper applies paddingHorizontal: 4 for an 8px gap
   const listHorizontalPadding = Math.max(16, horizontalInset - 4);
 
-  // ── Continue button entrance / exit animation ──────────────────────────
+  // ── Continue button entrance / exit + tab-bar-sync animation ───────────
   const btnAnim = useRef(new Animated.Value(0)).current;
+  const tabBarShiftAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const unsubscribe = subscribeTabBarVisibility((visible) => {
+      Animated.timing(tabBarShiftAnim, {
+        toValue: visible ? 0 : 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    });
+    return unsubscribe;
+  }, [tabBarShiftAnim]);
 
   useEffect(() => {
     Animated.timing(btnAnim, {
@@ -236,13 +420,31 @@ export default function HomeScreen() {
   }, [selectedStyleId, btnAnim]);
 
   const btnAnimStyle = {
-    opacity: btnAnim,
+    opacity: Animated.multiply(
+      btnAnim,
+      paywallHideAnim.interpolate({
+        inputRange: [0, 1],
+        outputRange: [1, 0],
+      })
+    ),
     transform: [
       {
-        translateY: btnAnim.interpolate({
-          inputRange: [0, 1],
-          outputRange: [24, 0],
-        }),
+        translateY: Animated.add(
+          Animated.add(
+            btnAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [24, 0],
+            }),
+            tabBarShiftAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 76],
+            })
+          ),
+          paywallHideAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 160],
+          })
+        ),
       },
     ],
   };
@@ -262,8 +464,49 @@ export default function HomeScreen() {
     });
   }, []);
 
-  const isPro = useScanStore((s) => s.isPro);
-  const userTokens = useScanStore((s) => s.userTokens);
+  const visibleStyles = useMemo(
+    () => (isPro ? stylesList : stylesList.slice(0, 12)),
+    [isPro, stylesList]
+  );
+
+  // ── Favorites & "Added to favorites" Toast (matching Compare toast UI) ─
+  const favorites = useFavoritesStore((s) => s.favorites);
+  const loadFavorites = useFavoritesStore((s) => s.loadFavorites);
+  const toggleFavorite = useFavoritesStore((s) => s.toggleFavorite);
+
+  useEffect(() => {
+    loadFavorites();
+  }, [loadFavorites]);
+
+  const favoriteIds = useMemo(() => new Set(favorites.map((f) => f.id)), [favorites]);
+
+  const [favToastVisible, setFavToastVisible] = useState(false);
+  const [favToastAdded, setFavToastAdded] = useState(true);
+  const [favToastKey, setFavToastKey] = useState(0);
+
+  const handleToggleFavorite = useCallback(
+    (item: MakeupStyleItem) => {
+      const added = toggleFavorite(item);
+      setFavToastAdded(added);
+      setFavToastVisible(true);
+      setFavToastKey((k) => k + 1);
+    },
+    [toggleFavorite]
+  );
+
+  const feedExtraData = useMemo(
+    () => ({ selectedStyleId, favoriteIds }),
+    [selectedStyleId, favoriteIds]
+  );
+
+  const freeLeftColumn = useMemo(
+    () => visibleStyles.filter((_, idx) => idx % 2 === 0),
+    [visibleStyles]
+  );
+  const freeRightColumn = useMemo(
+    () => visibleStyles.filter((_, idx) => idx % 2 === 1),
+    [visibleStyles]
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: MakeupStyleItem }) => (
@@ -271,29 +514,84 @@ export default function HomeScreen() {
         <StyleCard
           item={item}
           isSelected={selectedStyleId === item.id}
+          isFavorited={favoriteIds.has(item.id)}
           isDark={isDark}
           primaryColor={PRIMARY_COLOR}
           onPress={handleCardPress}
+          onToggleFavorite={handleToggleFavorite}
         />
       </View>
     ),
-    [selectedStyleId, isDark, PRIMARY_COLOR, handleCardPress]
+    [selectedStyleId, favoriteIds, isDark, PRIMARY_COLOR, handleCardPress, handleToggleFavorite]
+  );
+
+  const renderSkeletonItem = useCallback(
+    ({ item }: { item: SkeletonItem }) => (
+      <View style={styles.masonryItemWrapper}>
+        <SkeletonCard
+          height={item.height}
+          isDark={isDark}
+        />
+      </View>
+    ),
+    [isDark]
   );
 
   const keyExtractor = useCallback((item: MakeupStyleItem) => item.id, []);
+  const skeletonKeyExtractor = useCallback((item: SkeletonItem) => item.id, []);
 
   const ListHeader = useCallback(
     () => (
-      <Text
-        style={[
-          styles.sectionHeading,
-          { color: isDark ? '#ffffff' : '#09090b' },
-        ]}
-      >
-        Pick Your Makeup Style
-      </Text>
+      <View style={styles.sectionHeaderRow}>
+        <Text
+          style={[
+            styles.sectionHeading,
+            { color: isDark ? '#ffffff' : '#09090b' },
+          ]}
+        >
+          Explore Your Style
+        </Text>
+        <View style={styles.sectionHeaderActions}>
+          <Pressable
+            onPress={() => router.push('/favorites')}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.headerFavoritesPill,
+              isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight,
+              { opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Star
+              size={15}
+              color={isDark ? '#ffffff' : '#09090b'}
+              fill="transparent"
+              strokeWidth={2.3}
+            />
+            <Text style={[styles.headerFavoritesText, { color: isDark ? '#ffffff' : '#09090b' }]}>
+              Favs
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              if (!isPro) {
+                router.push('/paywall');
+                return;
+              }
+              router.push('/search');
+            }}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.headerIconCircle,
+              isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight,
+              { opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Search size={18} color={isDark ? '#ffffff' : '#09090b'} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+      </View>
     ),
-    [isDark]
+    [isDark, router, isPro]
   );
 
   const ListFooter = useCallback(() => {
@@ -323,19 +621,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.rightNavActions}>
-          {/* Quick preview button to visit the credit page anytime */}
-          <Pressable
-            onPress={() => router.push('/credits')}
-            style={({ pressed }) => [
-              styles.creditPagePreviewBtn,
-              isDark ? styles.actionBtnDark : styles.actionBtnLight,
-              { opacity: pressed ? 0.75 : 1 },
-            ]}
-          >
-            <Zap size={16} color={PRIMARY_COLOR} fill={PRIMARY_COLOR} />
-          </Pressable>
-
-          {/* Upgrade / Credits Pill */}
+          {/* Upgrade / Credits Pill — right-aligned next to Profile icon */}
           {isPro || userTokens > 0 ? (
             <Pressable
               onPress={() => router.push('/credits')}
@@ -409,25 +695,184 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* ── Virtualized Masonry Infinite-Scroll Grid ── */}
+      {/* ── Virtualized Masonry Infinite-Scroll Grid (Pro) / Clipped 2-Column Gate (Free) ── */}
       {isInitialLoading ? (
-        <View style={styles.initialLoader}>
-          <ActivityIndicator size="large" color={PRIMARY_COLOR} />
-        </View>
-      ) : (
         <FlashList
-          data={stylesList}
+          ref={skeletonListRef}
+          data={SKELETON_DATA}
           masonry
           optimizeItemArrangement
           numColumns={2}
           drawDistance={600}
+          keyExtractor={skeletonKeyExtractor}
+          renderItem={renderSkeletonItem}
+          ListHeaderComponent={ListHeader}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: listHorizontalPadding,
+            paddingTop: 6,
+            paddingBottom: Math.max(insets.bottom + 12, 20) + 64 + 16,
+          }}
+        />
+      ) : !isPro ? (
+        <ScrollView
+          ref={feedListRef}
+          onScroll={handleFeedScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: listHorizontalPadding,
+            paddingTop: 6,
+            paddingBottom: insets.bottom + 8,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={() => {
+                router.push('/paywall');
+              }}
+              tintColor={PRIMARY_COLOR}
+              colors={[PRIMARY_COLOR]}
+            />
+          }
+        >
+          <ListHeader />
+          <View
+            style={styles.freeGridClippedWrapper}
+            onLayout={(e) => {
+              freeWrapperTopRef.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <View style={styles.freeGridColumnsRow}>
+              <View style={styles.freeGridColumn}>
+                {freeLeftColumn.map((item) => (
+                  <View key={item.id} style={styles.masonryItemWrapper}>
+                    <StyleCard
+                      item={item}
+                      isSelected={selectedStyleId === item.id}
+                      isFavorited={favoriteIds.has(item.id)}
+                      isDark={isDark}
+                      primaryColor={PRIMARY_COLOR}
+                      onPress={handleCardPress}
+                      onToggleFavorite={handleToggleFavorite}
+                    />
+                  </View>
+                ))}
+              </View>
+              <View style={styles.freeGridColumn}>
+                {freeRightColumn.map((item) => (
+                  <View key={item.id} style={styles.masonryItemWrapper}>
+                    <StyleCard
+                      item={item}
+                      isSelected={selectedStyleId === item.id}
+                      isFavorited={favoriteIds.has(item.id)}
+                      isDark={isDark}
+                      primaryColor={PRIMARY_COLOR}
+                      onPress={handleCardPress}
+                      onToggleFavorite={handleToggleFavorite}
+                    />
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <LinearGradient
+              colors={
+                isDark
+                  ? [
+                      'rgba(18,18,18,0)',
+                      'rgba(18,18,18,0.18)',
+                      'rgba(18,18,18,0.52)',
+                      'rgba(18,18,18,0.84)',
+                      'rgba(18,18,18,0.97)',
+                      '#121212',
+                    ]
+                  : [
+                      'rgba(248,250,252,0)',
+                      'rgba(248,250,252,0.18)',
+                      'rgba(248,250,252,0.52)',
+                      'rgba(248,250,252,0.84)',
+                      'rgba(248,250,252,0.97)',
+                      '#f8fafc',
+                    ]
+              }
+              locations={[0, 0.14, 0.28, 0.42, 0.52, 0.6]}
+              style={styles.paywallOverlayGradient}
+              onLayout={(e) => {
+                paywallGradientTopRef.current = e.nativeEvent.layout.y;
+              }}
+            >
+              <Text
+                style={[
+                  styles.paywallFooterTitle,
+                  { color: isDark ? '#ffffff' : '#111827' },
+                ]}
+              >
+                Unlock Full Access
+              </Text>
+
+              <View style={styles.paywallBulletsList}>
+                {[
+                  'Unlock all viral makeup styles',
+                  'Instant access to every global look',
+                  'Ultra HD export, zero watermark',
+                ].map((label) => (
+                  <View key={label} style={styles.paywallBulletRow}>
+                    <View style={[styles.paywallBulletCheck, { backgroundColor: PRIMARY_COLOR }]}>
+                      <Check size={13} color="#ffffff" strokeWidth={3.5} />
+                    </View>
+                    <Text
+                      numberOfLines={0}
+                      style={[
+                        styles.paywallBulletText,
+                        { color: isDark ? '#e4e4e7' : '#374151' },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <Pressable
+                onPress={() => router.push('/paywall')}
+                style={({ pressed }) => [
+                  styles.paywallFooterBtn,
+                  { backgroundColor: PRIMARY_COLOR, opacity: pressed ? 0.88 : 1 },
+                ]}
+              >
+                <Zap size={17} color="#ffffff" fill="#ffffff" />
+                <Text style={styles.paywallFooterBtnText}>Upgrade to Glamly Pro</Text>
+              </Pressable>
+
+              <Text
+                style={[
+                  styles.paywallCancelNotice,
+                  { color: isDark ? '#a1a1aa' : '#6b7280' },
+                ]}
+              >
+                No commitment, cancel anytime.
+              </Text>
+            </LinearGradient>
+          </View>
+        </ScrollView>
+      ) : (
+        <FlashList
+          ref={feedListRef}
+          data={visibleStyles}
+          masonry
+          optimizeItemArrangement={isPro}
+          numColumns={2}
+          drawDistance={600}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
-          extraData={selectedStyleId}
+          extraData={feedExtraData}
           ListHeaderComponent={ListHeader}
           ListFooterComponent={ListFooter}
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
+          onScroll={handleFeedScroll}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             paddingHorizontal: listHorizontalPadding,
@@ -466,6 +911,13 @@ export default function HomeScreen() {
           <ArrowRight size={18} color="#ffffff" strokeWidth={2.5} />
         </Pressable>
       </Animated.View>
+
+      <FavoriteToast
+        visible={favToastVisible}
+        added={favToastAdded}
+        triggerKey={favToastKey}
+        onHide={() => setFavToastVisible(false)}
+      />
     </View>
   );
 }
@@ -542,12 +994,64 @@ const styles = StyleSheet.create({
   actionBtnDark: { backgroundColor: '#27272a' },
 
   // ── Section & Feed ───────────────────────────────────────────────────────
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    marginBottom: 16,
+  },
   sectionHeading: {
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.4,
-    textAlign: 'center',
-    marginBottom: 16,
+    textAlign: 'left',
+    flex: 1,
+  },
+  sectionHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerFavoritesPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    height: 36,
+    borderRadius: 18,
+  },
+  headerFavoritesText: {
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  navCircleBtnLight: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  navCircleBtnDark: {
+    backgroundColor: '#18181b',
+    borderWidth: 1,
+    borderColor: '#27272a',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
   initialLoader: {
     flex: 1,
@@ -561,6 +1065,93 @@ const styles = StyleSheet.create({
   },
   footerSpacer: {
     height: 20,
+  },
+  freeGridClippedWrapper: {
+    position: 'relative',
+    height: 1635,
+    overflow: 'hidden',
+  },
+  freeGridColumnsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  freeGridColumn: {
+    flex: 1,
+  },
+  paywallOverlayGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingTop: 120,
+    paddingBottom: 0,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+  },
+  paywallFooterTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  paywallBulletsList: {
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    gap: 11,
+    marginBottom: 18,
+  },
+  paywallBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    maxWidth: '100%',
+  },
+  paywallBulletCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  paywallBulletText: {
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 22,
+    letterSpacing: -0.1,
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+  paywallFooterBtn: {
+    width: '100%',
+    maxWidth: 340,
+    height: 54,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 8,
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  paywallFooterBtnText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  paywallCancelNotice: {
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '500',
+    letterSpacing: -0.1,
   },
 
   // ── Masonry Card ─────────────────────────────────────────────────────────
@@ -578,14 +1169,21 @@ const styles = StyleSheet.create({
   tickCircle: {
     position: 'absolute',
     top: 8,
-    right: 8,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    left: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
+  },
+  starBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   styleNamePill: {
     position: 'absolute',
@@ -596,6 +1194,14 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
     maxWidth: '85%',
+  },
+  skeletonPill: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    width: 72,
+    height: 20,
+    borderRadius: 12,
   },
   styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
 
