@@ -62,7 +62,7 @@ export default function CreditsScreen() {
     checkAndRefillWeeklyPool();
   }, [checkAndRefillWeeklyPool]);
 
-  const { purchase } = useSuperwall();
+  const { purchase, queryInAppPurchases, consume } = useSuperwall();
   const [selectedPack, setSelectedPack] = useState<'pack_starter' | 'pack_pro' | null>(null);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [expandedFaqIndex, setExpandedFaqIndex] = useState<number | null>(null);
@@ -154,6 +154,8 @@ export default function CreditsScreen() {
       await executeCreditPackPurchase({
         packId: selectedPack,
         purchase,
+        queryInAppPurchases,
+        consume,
         addTokens,
         onSuccess: () => {
           setSelectedPack(null);

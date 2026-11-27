@@ -35,7 +35,7 @@ export function CreditPackSheet({
   const [selectedPack, setSelectedPack] = useState<'pack_pro' | 'pack_starter'>('pack_pro');
   const [isPurchasing, setIsPurchasing] = useState(false);
 
-  const { purchase } = useSuperwall();
+  const { purchase, queryInAppPurchases, consume } = useSuperwall();
   const addTokens = useScanStore((s) => s.addTokens);
 
   useEffect(() => {
@@ -57,6 +57,8 @@ export function CreditPackSheet({
       await executeCreditPackPurchase({
         packId: selectedPack,
         purchase,
+        queryInAppPurchases,
+        consume,
         addTokens,
         onSuccess: (packId) => {
           onContinue?.(packId);

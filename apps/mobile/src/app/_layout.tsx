@@ -29,6 +29,7 @@ const CustomDarkTheme = {
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SuperwallProvider, useSuperwall, useUser } from 'expo-superwall';
+import { detectActivePlanFromCustomerInfo } from '@/utils/purchaseCredits';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScanStore } from '@/store/scanStore';
@@ -42,6 +43,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function SubscriptionSync() {
   const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
+  const customerInfo = useSuperwall((s) => s.customerInfo);
   const { user, update } = useUser();
   const setIsPro = useScanStore((s) => s.setIsPro);
   const checkAndRefillWeeklyPool = useScanStore((s) => s.checkAndRefillWeeklyPool);
@@ -54,13 +56,14 @@ function SubscriptionSync() {
   useEffect(() => {
     if (subscriptionStatus.status === 'ACTIVE') {
       const hasPro = subscriptionStatus.entitlements.some((e) => e.id === 'pro');
+      const detectedPlan = detectActivePlanFromCustomerInfo(customerInfo);
       // ── ANTI-EXPLOIT 7: Reinstall & Cache Clear Cloud Timestamp Sync ──
       // Reads cloud timestamp if local storage was wiped on reinstall
       const cloudTimestamp = user?.attributes?.last_refill_timestamp
         ? Number(user.attributes.last_refill_timestamp)
         : undefined;
 
-      setIsPro(hasPro, undefined, cloudTimestamp);
+      setIsPro(hasPro, detectedPlan, cloudTimestamp);
       checkAndRefillWeeklyPool();
 
       // Ensure cloud attributes stay synced with the current refill timestamp
@@ -71,7 +74,7 @@ function SubscriptionSync() {
     } else if (subscriptionStatus.status === 'INACTIVE') {
       setIsPro(false);
     }
-  }, [subscriptionStatus, user, update, setIsPro, checkAndRefillWeeklyPool]);
+  }, [subscriptionStatus, customerInfo, user, update, setIsPro, checkAndRefillWeeklyPool]);
 
   return null;
 }

@@ -50,6 +50,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import { useSuperwall } from 'expo-superwall';
+import { detectActivePlanFromCustomerInfo } from '@/utils/purchaseCredits';
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useSearchStore } from '@/store/searchStore';
@@ -193,6 +194,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { restorePurchases } = useSuperwall();
   const subscriptionStatus = useSuperwall((s) => s.subscriptionStatus);
+  const customerInfo = useSuperwall((s) => s.customerInfo);
   const isPro = useScanStore((s) => s.isPro);
   const setIsPro = useScanStore((s) => s.setIsPro);
   const isRestoringRef = React.useRef(false);
@@ -409,7 +411,8 @@ export default function ProfileScreen() {
         subscriptionStatus.entitlements?.some((e) => e.id === 'pro');
 
       if (response && response.result === 'restored' && hasActivePro) {
-        setIsPro(true);
+        const detectedPlan = detectActivePlanFromCustomerInfo(customerInfo);
+        setIsPro(true, detectedPlan);
         const currentPlan = useScanStore.getState().activePlan;
         const planLabel =
           currentPlan === 'yearly'
