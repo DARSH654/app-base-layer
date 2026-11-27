@@ -314,7 +314,7 @@ const FREE_CURATED_LOOKS: Array<{ num: string; height: number }> = [
   { num: '009', height: 310 }, // 3. Scarlet Silk
   { num: '184', height: 260 }, // 4. Jade Obsidian
   { num: '206', height: 260 }, // 5. Sapphire Espresso
-  { num: '204', height: 285 }, // 6. Greige Editorial
+  { num: '150', height: 285 }, // 6. Lilac Magenta
   { num: '201', height: 310 }, // 7. Plum Persimmon
   { num: '198', height: 285 }, // 8. Cyber Lilac
   { num: '141', height: 255 }, // 9. Look 141

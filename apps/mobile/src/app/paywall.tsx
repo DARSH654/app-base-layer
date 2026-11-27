@@ -53,7 +53,7 @@ const MARQUEE_BASE_COLUMNS: MarqueeColumnData[] = [
   {
     tiles: [
       { src: look('206'), height: 172 },
-      { src: look('204'), height: 252 },
+      { src: look('150'), height: 252 },
       { src: look('201'), height: 180 },
       { src: look('198'), height: 215 },
     ],
@@ -76,7 +76,7 @@ const MARQUEE_BASE_COLUMNS: MarqueeColumnData[] = [
   },
   {
     tiles: [
-      { src: look('204'), height: 175 },
+      { src: look('150'), height: 175 },
       { src: look('201'), height: 220 },
       { src: look('198'), height: 248 },
       { src: look('141'), height: 185 },
