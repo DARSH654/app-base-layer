@@ -309,18 +309,18 @@ export function getAllMakeupStyles(): MakeupStyleItem[] {
 // Left [0,3,5,7,9] = 318+268+293+293+258 = 1430px
 // Right [1,2,4,6,8] = 263+318+268+318+263 = 1430px
 const FREE_CURATED_LOOKS: Array<{ num: string; height: number }> = [
-  { num: '203', height: 310 }, // Molten Gold
-  { num: '009', height: 255 }, // Scarlet Silk
-  { num: '132', height: 310 }, // Royal Amethyst
-  { num: '037', height: 260 }, // Espresso Gold
-  { num: '209', height: 260 }, // Periwinkle Frost
-  { num: '145', height: 285 }, // Gold Leaf Crimson
-  { num: '196', height: 310 }, // Matcha Tangerine
-  { num: '073', height: 285 }, // Peacock Gold
-  { num: '155', height: 255 }, // Aurora Berry
-  { num: '184', height: 250 }, // Jade Obsidian
-  { num: '173', height: 260 }, // Crystal Wing (11th — covered by Unlock Full Access gradient)
-  { num: '062', height: 260 }, // Neon Coral (12th — covered by Unlock Full Access gradient)
+  { num: '203', height: 310 }, // 1. Molten Gold
+  { num: '132', height: 255 }, // 2. Royal Amethyst
+  { num: '009', height: 310 }, // 3. Scarlet Silk
+  { num: '184', height: 260 }, // 4. Jade Obsidian
+  { num: '206', height: 260 }, // 5. Sapphire Espresso
+  { num: '204', height: 285 }, // 6. Greige Editorial
+  { num: '201', height: 310 }, // 7. Plum Persimmon
+  { num: '198', height: 285 }, // 8. Cyber Lilac
+  { num: '141', height: 255 }, // 9. Look 141
+  { num: '097', height: 250 }, // 10. Look 097
+  { num: '144', height: 260 }, // 11. Look 144 (covered by Unlock Full Access gradient)
+  { num: '140', height: 260 }, // 12. Look 140 (covered by Unlock Full Access gradient)
 ];
 
 export function getFreeCuratedStyles(): MakeupStyleItem[] {

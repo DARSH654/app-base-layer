@@ -40,62 +40,62 @@ const look = (num: string): ImageSourcePropType => ({
   uri: getMakeupStyleImageUrl(`look-${num}.jpg`),
 });
 
-// All portrait heights (height > MARQUEE_COLUMN_WIDTH) looping strictly the 10 free curated looks
+// All portrait heights (height > MARQUEE_COLUMN_WIDTH) looping the 11 curated looks
 const MARQUEE_BASE_COLUMNS: MarqueeColumnData[] = [
   {
     tiles: [
       { src: look('203'), height: 240 },
-      { src: look('009'), height: 170 },
-      { src: look('132'), height: 210 },
-      { src: look('037'), height: 185 },
-    ],
-  },
-  {
-    tiles: [
-      { src: look('209'), height: 172 },
-      { src: look('145'), height: 252 },
-      { src: look('196'), height: 180 },
-      { src: look('073'), height: 215 },
-    ],
-  },
-  {
-    tiles: [
-      { src: look('155'), height: 215 },
-      { src: look('184'), height: 182 },
-      { src: look('203'), height: 245 },
-      { src: look('009'), height: 175 },
-    ],
-  },
-  {
-    tiles: [
-      { src: look('132'), height: 255 },
-      { src: look('037'), height: 168 },
-      { src: look('209'), height: 200 },
-      { src: look('145'), height: 190 },
-    ],
-  },
-  {
-    tiles: [
-      { src: look('196'), height: 175 },
-      { src: look('073'), height: 220 },
-      { src: look('155'), height: 248 },
+      { src: look('132'), height: 170 },
+      { src: look('009'), height: 210 },
       { src: look('184'), height: 185 },
     ],
   },
   {
     tiles: [
-      { src: look('203'), height: 205 },
-      { src: look('009'), height: 250 },
-      { src: look('132'), height: 172 },
-      { src: look('037'), height: 195 },
+      { src: look('206'), height: 172 },
+      { src: look('204'), height: 252 },
+      { src: look('201'), height: 180 },
+      { src: look('198'), height: 215 },
     ],
   },
   {
     tiles: [
-      { src: look('209'), height: 180 },
-      { src: look('145'), height: 192 },
-      { src: look('196'), height: 252 },
-      { src: look('073'), height: 170 },
+      { src: look('141'), height: 215 },
+      { src: look('097'), height: 182 },
+      { src: look('144'), height: 245 },
+      { src: look('203'), height: 175 },
+    ],
+  },
+  {
+    tiles: [
+      { src: look('132'), height: 255 },
+      { src: look('009'), height: 168 },
+      { src: look('184'), height: 200 },
+      { src: look('206'), height: 190 },
+    ],
+  },
+  {
+    tiles: [
+      { src: look('204'), height: 175 },
+      { src: look('201'), height: 220 },
+      { src: look('198'), height: 248 },
+      { src: look('141'), height: 185 },
+    ],
+  },
+  {
+    tiles: [
+      { src: look('097'), height: 205 },
+      { src: look('144'), height: 250 },
+      { src: look('203'), height: 172 },
+      { src: look('132'), height: 195 },
+    ],
+  },
+  {
+    tiles: [
+      { src: look('009'), height: 180 },
+      { src: look('184'), height: 192 },
+      { src: look('206'), height: 252 },
+      { src: look('201'), height: 170 },
     ],
   },
 ];

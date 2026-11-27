@@ -67,12 +67,10 @@ export default function RefundCancellationScreen() {
         </Text>
 
         <Text style={[styles.sectionHeading, isDark ? styles.textDark : styles.textLight]}>
-          4. Google Play Standard Refund Procedure
+          4. Finality of Digital Purchases
         </Text>
         <Text style={[styles.bodyText, isDark ? styles.subDark : styles.subLight]}>
-          Because transactions occur through Google Play, all refund assessments and disbursements are governed by Google Play’s official commercial refund policies:
-          {'\n\n'}• Within 48 Hours of Purchase: You can file for an immediate automated refund directly through Google Play by navigating to play.google.com/store/account/orderhistory, locating your Glamly transaction, selecting &quot;Report a problem&quot;, and picking the appropriate reason.
-          {'\n\n'}• Beyond 48 Hours: Google Play handles exceptions according to their regional consumer protection guidelines. If you encounter issues, you may also contact Glamly support with your official purchase receipt for technical assistance.
+          Because digital subscriptions, aesthetic passes, and generation credit packs are provisioned immediately upon payment confirmation, all purchases are final and non-refundable regardless of usage. Cancelling a recurring subscription stops future renewals while your current billing period remains active. Any mandatory regional consumer exceptions are handled solely under Google Play’s platform terms.
         </Text>
 
         <Text style={[styles.sectionHeading, isDark ? styles.textDark : styles.textLight]}>
