@@ -221,7 +221,7 @@ export function GenerationSettingsModal({
 
   return (
     <Modal
-      visible={visible}
+      visible={visible && !isGenerating}
       transparent={true}
       animationType="fade"
       statusBarTranslucent
@@ -229,43 +229,6 @@ export function GenerationSettingsModal({
         if (!isGenerating) onClose();
       }}
     >
-      {isGenerating ? (
-        <BlurView
-          intensity={Platform.OS === 'ios' ? 75 : 40}
-          tint={isDark ? 'dark' : 'light'}
-          experimentalBlurMethod="dimezisBlurView"
-          style={styles.blurOverlay}
-        >
-          <View style={styles.blurCenter}>
-            <View style={styles.blurTopBrand}>
-              <Image
-                source={require('../../assets/images/app_logo.webp')}
-                style={styles.blurLogo}
-                resizeMode="contain"
-              />
-              <Text style={[styles.blurBrandText, { color: isDark ? '#ffffff' : '#09090b' }]}>
-                Glamly AI
-              </Text>
-            </View>
-
-            <Animated.View
-              style={[
-                styles.thickLoader,
-                {
-                  borderColor: isDark ? 'rgba(167,139,250,0.22)' : 'rgba(147,122,189,0.22)',
-                  borderTopColor: primaryColor,
-                  borderRightColor: primaryColor,
-                },
-                spinnerAnimatedStyle,
-              ]}
-            />
-
-            <Text style={[styles.blurStatusText, { color: isDark ? '#e4e4e7' : '#1f2937' }]}>
-              {LOADING_MESSAGES[loadingStep]}
-            </Text>
-          </View>
-        </BlurView>
-      ) : (
       <Pressable
         style={styles.modalBackdrop}
         onPress={() => {
@@ -419,7 +382,6 @@ export function GenerationSettingsModal({
           </View>
         </Pressable>
       </Pressable>
-      )}
 
       {/* Insufficient Credits Modal (self-contained) */}
       <InsufficientCreditsModal

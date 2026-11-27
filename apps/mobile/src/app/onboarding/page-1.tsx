@@ -64,9 +64,9 @@ export default function OnboardingFlow() {
     {
       id: '1',
       title: 'What Does Your Best Look Like?',
-      subtitle: "Most people never get it. You're about to!",
+      subtitle: 'Bare face to studio-grade glam in one tap.',
       cta: 'Find My Best Look',
-      image: require('../../../assets/images/onboarding1.webp'),
+      image: require('../../../assets/images/onboarding1.png'),
     },
     {
       id: '2',
@@ -77,8 +77,8 @@ export default function OnboardingFlow() {
     },
     {
       id: '3',
-      title: 'Meet the Best Version of Yourself!',
-      subtitle: "It's closer than you think.",
+      title: 'Try Any Look On Your Face.',
+      subtitle: 'Upload one selfie and see your glow in seconds.',
       cta: "Let's Do This Now",
       image: require('../../../assets/images/onboarding3.png'),
     },

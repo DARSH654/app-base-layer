@@ -20,6 +20,7 @@ import { ArrowLeftRight, ChevronDown, Maximize2, Download, Share2, Check } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as MediaLibrary from 'expo-media-library';
+import * as Sharing from 'expo-sharing';
 import { Colors } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { MOCK_SCANS } from '@/constants/mockScans';
@@ -366,7 +367,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     showToast('Select an image to download', 'downloading');
                     return;
                   }
-                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync();
+                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync(false, ['photo']);
                   if (status !== 'granted') {
                     if (!canAskAgain) {
                       Linking.openSettings();
@@ -413,11 +414,37 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                   },
                 ]}
                 onPress={async () => {
+                  if (!generatedPhoto) {
+                    showToast('Select an image to share', 'downloading');
+                    return;
+                  }
                   try {
-                    await Share.share({
-                      url: generatedPhoto || undefined,
-                      message: 'Check out my Glamly AI look!',
-                    });
+                    const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+                    let shareUri = generatedPhoto;
+                    if (baseDir) {
+                      const dest = `${baseDir}Glamly_Share_${Date.now()}.jpg`;
+                      if (generatedPhoto.startsWith('http://') || generatedPhoto.startsWith('https://')) {
+                        await FileSystem.downloadAsync(generatedPhoto, dest);
+                        shareUri = dest;
+                      } else if (generatedPhoto.startsWith('file://')) {
+                        await FileSystem.copyAsync({ from: generatedPhoto, to: dest });
+                        shareUri = dest;
+                      }
+                    }
+
+                    const canShareFile = await Sharing.isAvailableAsync();
+                    if (canShareFile && shareUri) {
+                      await Sharing.shareAsync(shareUri, {
+                        mimeType: 'image/jpeg',
+                        dialogTitle: 'Check out my Glamly AI look!',
+                        UTI: 'public.jpeg',
+                      });
+                    } else {
+                      await Share.share({
+                        url: shareUri || undefined,
+                        message: 'Check out my Glamly AI look!',
+                      });
+                    }
                   } catch {
                     // User cancelled or share unavailable
                   }

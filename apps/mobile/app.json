@@ -20,6 +20,9 @@
       "versionCode": 2,
       "permissions": [
         "com.android.vending.BILLING"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_AUDIO"
       ]
     },
     "web": {
@@ -46,6 +49,16 @@
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true
           }
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "granularPermissions": [
+            "photo"
+          ],
+          "isAccessMediaLocationEnabled": false
         }
       ]
     ],

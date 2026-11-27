@@ -313,9 +313,14 @@ export default function PaywallScreen() {
             style={[
               styles.planCard,
               {
-                opacity: isPro && activePlan === 'weekly' ? 0.55 : 1,
+                elevation: isPro && activePlan === 'weekly' ? 0 : 3,
+                shadowOpacity: isPro && activePlan === 'weekly' ? 0 : 0.08,
                 backgroundColor:
-                  selectedPlan === 'weekly'
+                  isPro && activePlan === 'weekly'
+                    ? isDark
+                      ? '#18181b'
+                      : '#f4f4f5'
+                    : selectedPlan === 'weekly'
                     ? isDark
                       ? '#27272a'
                       : '#ffffff'
@@ -323,16 +328,20 @@ export default function PaywallScreen() {
                     ? '#1f1f23'
                     : '#ffffff',
                 borderColor:
-                  selectedPlan === 'weekly'
+                  isPro && activePlan === 'weekly'
+                    ? isDark
+                      ? '#27272a'
+                      : '#e5e7eb'
+                    : selectedPlan === 'weekly'
                     ? PRIMARY_COLOR
                     : isDark
                     ? '#27272a'
                     : '#e5e7eb',
-                borderWidth: selectedPlan === 'weekly' ? 2.5 : 1,
+                borderWidth: selectedPlan === 'weekly' && !(isPro && activePlan === 'weekly') ? 2.5 : 1,
               },
             ]}
           >
-            <View style={styles.planCardInner}>
+            <View style={[styles.planCardInner, isPro && activePlan === 'weekly' && { opacity: 0.45 }]}>
               <View style={styles.planHeader}>
                 <Text
                   style={[
@@ -402,9 +411,14 @@ export default function PaywallScreen() {
             style={[
               styles.planCard,
               {
-                opacity: isPro && activePlan === 'yearly' ? 0.55 : 1,
+                elevation: isPro && activePlan === 'yearly' ? 0 : 3,
+                shadowOpacity: isPro && activePlan === 'yearly' ? 0 : 0.08,
                 backgroundColor:
-                  selectedPlan === 'yearly'
+                  isPro && activePlan === 'yearly'
+                    ? isDark
+                      ? '#18181b'
+                      : '#f4f4f5'
+                    : selectedPlan === 'yearly'
                     ? isDark
                       ? '#27272a'
                       : '#ffffff'
@@ -412,12 +426,16 @@ export default function PaywallScreen() {
                     ? '#1f1f23'
                     : '#ffffff',
                 borderColor:
-                  selectedPlan === 'yearly'
+                  isPro && activePlan === 'yearly'
+                    ? isDark
+                      ? '#27272a'
+                      : '#e5e7eb'
+                    : selectedPlan === 'yearly'
                     ? PRIMARY_COLOR
                     : isDark
                     ? '#27272a'
                     : '#e5e7eb',
-                borderWidth: selectedPlan === 'yearly' ? 2.5 : 1,
+                borderWidth: selectedPlan === 'yearly' && !(isPro && activePlan === 'yearly') ? 2.5 : 1,
               },
             ]}
           >
@@ -425,13 +443,20 @@ export default function PaywallScreen() {
             <View
               style={[
                 styles.saveBadge,
-                { backgroundColor: PRIMARY_COLOR },
+                {
+                  backgroundColor:
+                    isPro && activePlan === 'yearly'
+                      ? isDark
+                        ? '#4c3f6e'
+                        : '#cabee0'
+                      : PRIMARY_COLOR,
+                },
               ]}
             >
               <Text style={styles.saveBadgeText}>SAVE 92%</Text>
             </View>
 
-            <View style={styles.planCardInner}>
+            <View style={[styles.planCardInner, isPro && activePlan === 'yearly' && { opacity: 0.45 }]}>
               <View style={styles.planHeader}>
                 <Text
                   style={[
