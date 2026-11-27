@@ -86,15 +86,23 @@ export default function CameraScreen() {
     try {
       Haptics.selectionAsync();
       if (!isBrightnessBoosted) {
-        const current = await Brightness.getBrightnessAsync();
-        previousBrightnessRef.current = current;
+        try {
+          const current = await Brightness.getBrightnessAsync();
+          previousBrightnessRef.current = current;
+        } catch {
+          previousBrightnessRef.current = -1;
+        }
         await Brightness.setBrightnessAsync(1);
         setIsBrightnessBoosted(true);
       } else {
-        if (previousBrightnessRef.current !== null) {
-          await Brightness.setBrightnessAsync(previousBrightnessRef.current);
-          previousBrightnessRef.current = null;
+        try {
+          await Brightness.restoreSystemBrightnessAsync();
+        } catch {
+          if (previousBrightnessRef.current !== null && previousBrightnessRef.current >= 0) {
+            await Brightness.setBrightnessAsync(previousBrightnessRef.current);
+          }
         }
+        previousBrightnessRef.current = null;
         setIsBrightnessBoosted(false);
       }
     } catch {
@@ -104,9 +112,11 @@ export default function CameraScreen() {
 
   useEffect(() => {
     return () => {
-      if (previousBrightnessRef.current !== null) {
-        Brightness.setBrightnessAsync(previousBrightnessRef.current).catch(() => {});
-      }
+      Brightness.restoreSystemBrightnessAsync().catch(() => {
+        if (previousBrightnessRef.current !== null && previousBrightnessRef.current >= 0) {
+          Brightness.setBrightnessAsync(previousBrightnessRef.current).catch(() => {});
+        }
+      });
     };
   }, []);
 
@@ -496,7 +506,7 @@ export default function CameraScreen() {
                 <Text style={styles.instructionNumber}>1</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Center your face inside the white brackets.
+                Center your face inside brackets.
               </Text>
             </View>
 
@@ -505,7 +515,7 @@ export default function CameraScreen() {
                 <Text style={styles.instructionNumber}>2</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Use bright, even lighting with no shadows.
+                Use bright, even lighting.
               </Text>
             </View>
 
@@ -709,7 +719,7 @@ const styles = StyleSheet.create({
   instructionText: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 22,
   },
   instructionTextLight: {

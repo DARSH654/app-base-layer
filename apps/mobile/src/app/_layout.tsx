@@ -34,6 +34,7 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
+import { GeneratingOverlay } from '@/components/GeneratingOverlay';
 
 import React, { useEffect } from 'react';
 
@@ -167,6 +168,7 @@ export default function RootLayout() {
           <BottomSheetModalProvider>
             <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
               <RootStack isDark={isDark} isCompleted={hasCompletedOnboarding} />
+              <GeneratingOverlay />
             </ThemeProvider>
           </BottomSheetModalProvider>
         </GestureHandlerRootView>

@@ -190,21 +190,6 @@ export default function CreditsScreen() {
         </View>
 
         <View style={styles.rightNavActions}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => setShowCreditSheet(true)}
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: 8,
-              backgroundColor: PRIMARY_COLOR,
-              marginRight: 6,
-            }}
-          >
-            <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '700' }}>
-              Test Sheet
-            </Text>
-          </TouchableOpacity>
           <Pressable
             onPress={toggleTheme}
             style={[styles.themeBtn, isDark ? styles.navCircleBtnDark : styles.navCircleBtnLight]}

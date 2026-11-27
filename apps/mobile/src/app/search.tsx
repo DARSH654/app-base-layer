@@ -337,6 +337,7 @@ export default function SearchScreen() {
             autoFocus
             autoCorrect={false}
             autoCapitalize="none"
+            maxFontSizeMultiplier={1.0}
             style={[styles.searchInput, { color: isDark ? '#ffffff' : '#09090b' }]}
           />
           {hasQuery && (
@@ -520,7 +521,8 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '400',
+    fontFamily: 'Outfit_600SemiBold',
+    includeFontPadding: false,
     paddingVertical: 0,
   },
   clearQueryBtn: {

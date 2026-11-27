@@ -170,7 +170,7 @@ export default function OnboardingFlow() {
                       style={styles.imageOverlay}
                     >
                       <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
-                      <Text style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                      <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
                 ) : item.image ? (
@@ -189,7 +189,7 @@ export default function OnboardingFlow() {
                       style={styles.imageOverlay}
                     >
                       <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
-                      <Text style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                      <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
                 ) : (
@@ -240,6 +240,7 @@ const styles = StyleSheet.create({
   },
   slideTitle: {
     color: '#1a1a1a',
+    fontFamily: 'Montserrat_700Bold',
     fontSize: moderateScale(28, 0.4),
     lineHeight: moderateScale(36, 0.4),
     textAlign: 'center',
@@ -285,6 +286,7 @@ const styles = StyleSheet.create({
   },
   imageSlideTitleText: {
     color: '#1a1a1a',
+    fontFamily: 'Montserrat_700Bold',
     fontSize: moderateScale(28, 0.4),
     lineHeight: moderateScale(36, 0.4),
     textAlign: 'center',
@@ -292,9 +294,9 @@ const styles = StyleSheet.create({
   },
   imageSlideSubtitleText: {
     color: '#6b6b6b',
-    fontSize: moderateScale(15, 0.4),
-    lineHeight: moderateScale(22, 0.4),
+    fontSize: moderateScale(14.5, 0.4),
     textAlign: 'center',
+    paddingBottom: 2,
   },
   bottomBar: {
     position: 'absolute',

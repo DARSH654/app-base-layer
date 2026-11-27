@@ -109,6 +109,10 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
     const [useCustomCompareIds, setUseCustomCompareIds] = useState(false);
     const [sliderPercentage, setSliderPercentage] = useState(50);
     const [containerWidth, setContainerWidth] = useState(Math.min(SCREEN_WIDTH, 600) - 60);
+    const containerWidthRef = useRef(Math.min(SCREEN_WIDTH, 600) - 60);
+    const containerPageXRef = useRef(30);
+    const sliderBoxRef = useRef<View>(null);
+    const [isSlidingCompare, setIsSlidingCompare] = useState(false);
 
     const [compareCardHeight, setCompareCardHeight] = useState(DEFAULT_CARD_H);
     const compareCardHeightRef = useRef(DEFAULT_CARD_H);
@@ -168,16 +172,33 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
       dismiss: () => sheetRef.current?.hide(),
     }));
 
-    // Slider divider pan responder
+    // Slider divider pan responder — works by tapping or dragging ANYWHERE inside the compare box
     const panResponder = useRef(
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: (_evt, gs) => Math.abs(gs.dx) >= 2,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (evt) => {
+          setIsSlidingCompare(true);
+          const w = containerWidthRef.current || 1;
+          const x = evt.nativeEvent.locationX;
+          if (typeof x === 'number' && Number.isFinite(x)) {
+            setSliderPercentage(Math.max(0, Math.min(100, (x / w) * 100)));
+          }
+          sliderBoxRef.current?.measureInWindow((winX) => {
+            if (typeof winX === 'number' && Number.isFinite(winX)) {
+              containerPageXRef.current = winX;
+            }
+          });
+        },
         onPanResponderMove: (_evt, gs) => {
-          const moveX = gs.moveX - 30;
-          const percentage = Math.max(0, Math.min(100, (moveX / containerWidth) * 100));
+          const w = containerWidthRef.current || 1;
+          const moveX = gs.moveX - containerPageXRef.current;
+          const percentage = Math.max(0, Math.min(100, (moveX / w) * 100));
           setSliderPercentage(percentage);
         },
+        onPanResponderRelease: () => setIsSlidingCompare(false),
+        onPanResponderTerminate: () => setIsSlidingCompare(false),
       })
     ).current;
 
@@ -216,7 +237,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
         <ActionSheet
           ref={sheetRef}
           isModal={true}
-          gestureEnabled={!isDraggingHandle}
+          gestureEnabled={!isDraggingHandle && !isSlidingCompare}
           defaultOverlayOpacity={0.5}
           overlayColor="#000000"
           onOpen={onOpen}
@@ -291,12 +312,21 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                 />
               </View>
 
-              {/* Interactive slider image comparison */}
+              {/* Interactive slider image comparison — touch/drag anywhere in box */}
               <Animated.View
+                ref={sliderBoxRef}
                 style={[styles.sliderContainer, { height: cardHeightAnim }]}
                 onLayout={(e) => {
-                  setContainerWidth(e.nativeEvent.layout.width);
+                  const w = e.nativeEvent.layout.width;
+                  containerWidthRef.current = w;
+                  setContainerWidth(w);
+                  sliderBoxRef.current?.measureInWindow((winX) => {
+                    if (typeof winX === 'number' && Number.isFinite(winX)) {
+                      containerPageXRef.current = winX;
+                    }
+                  });
                 }}
+                {...panResponder.panHandlers}
               >
                 {/* After Image (Right / Background) */}
                 {afterImageSource ? (
@@ -306,7 +336,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                 )}
 
                 {/* Before Image (Left / Overlay clipped by width) */}
-                <View style={[styles.beforeImageWrapper, { width: `${sliderPercentage}%` }]}>
+                <View pointerEvents="none" style={[styles.beforeImageWrapper, { width: `${sliderPercentage}%` }]}>
                   {beforeImageSource ? (
                     <Image
                       source={beforeImageSource}
@@ -325,8 +355,8 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
 
                 {/* Draggable slider line + purple center handle */}
                 <View
+                  pointerEvents="none"
                   style={[styles.sliderLine, { left: `${sliderPercentage}%` }]}
-                  {...panResponder.panHandlers}
                 >
                   <View style={styles.sliderHandle}>
                     <ArrowLeftRight size={14} color="#ffffff" strokeWidth={2.5} />
@@ -363,11 +393,12 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                   },
                 ]}
                 onPress={async () => {
-                  if (!generatedPhoto) {
+                  const photoUri = (useCustomCompareIds ? customAfterScan?.uri : null) || generatedPhoto;
+                  if (!photoUri) {
                     showToast('Select an image to download', 'downloading');
                     return;
                   }
-                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync(false, ['photo']);
+                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
                   if (status !== 'granted') {
                     if (!canAskAgain) {
                       Linking.openSettings();
@@ -379,16 +410,25 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                   showToast('Downloading started...', 'downloading');
                   try {
                     const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
-                    if (baseDir) {
-                      const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
-                      if (generatedPhoto.startsWith('http://') || generatedPhoto.startsWith('https://')) {
-                        await FileSystem.downloadAsync(generatedPhoto, dest);
-                      } else {
-                        await FileSystem.copyAsync({ from: generatedPhoto, to: dest });
-                      }
-                      await MediaLibrary.saveToLibraryAsync(dest);
-                      showToast('Photo saved to your gallery', 'downloaded');
+                    if (!baseDir) {
+                      showToast('Failed to save photo', 'downloading');
+                      return;
                     }
+                    const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
+                    if (photoUri.startsWith('http://') || photoUri.startsWith('https://')) {
+                      const dl = await FileSystem.downloadAsync(photoUri, dest);
+                      if (dl.status < 200 || dl.status >= 300) {
+                        throw new Error(`HTTP ${dl.status}`);
+                      }
+                    } else {
+                      await FileSystem.copyAsync({ from: photoUri, to: dest });
+                    }
+                    try {
+                      await MediaLibrary.saveToLibraryAsync(dest);
+                    } catch {
+                      await MediaLibrary.createAssetAsync(dest);
+                    }
+                    showToast('Photo saved to your gallery', 'downloaded');
                   } catch {
                     showToast('Failed to save photo', 'downloading');
                   }

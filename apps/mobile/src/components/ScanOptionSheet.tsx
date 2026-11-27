@@ -16,7 +16,7 @@ import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Platform, ActivityIndicator, Animated, Easing as RNEasing } from 'react-native';
+import { Platform, ActivityIndicator, Animated } from 'react-native';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { GenerationSettingsModal } from './GenerationSettingsModal';
@@ -85,45 +85,12 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const slideAnim = useRef(new Animated.Value(0)).current;
     const isGenerating = useScanStore(s => s.isGenerating);
 
-    // Native blur overlay spinner & status text during generation
-    const [loadingStep, setLoadingStep] = useState(0);
-    const spinAnim = useRef(new Animated.Value(0)).current;
-    const LOADING_MESSAGES = [
-      'Analyzing your image...',
-      'Applying makeup style...',
-      'Creating your photo...',
-      'Just a second...',
-    ];
-
+    // Hide sheet while full-screen GeneratingOverlay blurs the entire page
     useEffect(() => {
-      if (!isGenerating) {
-        setLoadingStep(0);
-        spinAnim.stopAnimation();
-        spinAnim.setValue(0);
-        return;
+      if (isGenerating) {
+        sheetRef.current?.hide();
       }
-      const loop = Animated.loop(
-        Animated.timing(spinAnim, {
-          toValue: 1,
-          duration: 900,
-          easing: RNEasing.linear,
-          useNativeDriver: true,
-        }),
-      );
-      loop.start();
-      const interval = setInterval(() => {
-        setLoadingStep((prev) => (prev + 1) % LOADING_MESSAGES.length);
-      }, 900);
-      return () => {
-        clearInterval(interval);
-        loop.stop();
-      };
-    }, [isGenerating, spinAnim]);
-
-    const spinRotate = spinAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0deg', '360deg'],
-    });
+    }, [isGenerating]);
 
     // Compute preview dimensions from aspect ratio
     const previewWidth = contentWidth;
@@ -407,45 +374,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                     source={{ uri: selectedUri }}
                     style={styles.previewImage}
                     resizeMode={aspectRatio !== null && aspectRatio < 1 ? 'cover' : 'cover'}
-                    blurRadius={isGenerating ? (Platform.OS === 'android' ? 28 : 22) : 0}
                   />
-                  {isGenerating && (
-                    <View
-                      style={[
-                        styles.generatingOverlay,
-                        {
-                          backgroundColor: isDark
-                            ? 'rgba(18, 18, 22, 0.34)'
-                            : 'rgba(255, 255, 255, 0.24)',
-                        },
-                      ]}
-                    >
-                      <View style={styles.blurTopBrand}>
-                        <Image
-                          source={require('../../assets/images/app_logo.webp')}
-                          style={styles.blurLogo}
-                          resizeMode="contain"
-                        />
-                        <Text style={[styles.blurBrandText, { color: isDark ? '#ffffff' : '#09090b' }]}>
-                          Glamly AI
-                        </Text>
-                      </View>
-                      <Animated.View
-                        style={[
-                          styles.thickLoader,
-                          {
-                            borderColor: isDark ? 'rgba(167,139,250,0.25)' : 'rgba(147,122,189,0.28)',
-                            borderTopColor: primaryColor,
-                            borderRightColor: primaryColor,
-                            transform: [{ rotate: spinRotate }],
-                          },
-                        ]}
-                      />
-                      <Text style={[styles.blurStatusText, { color: isDark ? '#f4f4f5' : '#111827' }]}>
-                        {LOADING_MESSAGES[loadingStep]}
-                      </Text>
-                    </View>
-                  )}
                 </Pressable>
 
                 {/* Generate button */}
@@ -649,40 +578,6 @@ const styles = StyleSheet.create({
   previewImage: {
     width: '100%',
     height: '100%',
-  },
-  generatingOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  blurTopBrand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  blurLogo: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-  },
-  blurBrandText: {
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
-  thickLoader: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 5,
-  },
-  blurStatusText: {
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-    textAlign: 'center',
   },
   generateBtn: {
     width: '100%',

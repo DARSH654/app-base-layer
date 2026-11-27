@@ -129,7 +129,7 @@ serve(async (req: Request) => {
     }
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY') || '';
-    const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-2.5-flash-image';
+    const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-nano-banana-2.1';
     if (!geminiApiKey) {
       return jsonResponse({ error: 'GEMINI_NOT_CONFIGURED', placeholder: true }, 503);
     }
