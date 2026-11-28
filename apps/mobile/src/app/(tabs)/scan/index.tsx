@@ -646,7 +646,7 @@ export default function ScanLandingScreen() {
             style={[
               styles.floatingDeletePill,
               {
-                backgroundColor: '#000000',
+                backgroundColor: '#EF4444',
                 borderColor: 'rgba(255,255,255,0.12)',
               },
             ]}
