@@ -26,6 +26,7 @@ import { useRouter } from 'expo-router';
 import { MOCK_SCANS } from '@/constants/mockScans';
 import ZoomableImageModal from '@/components/ui/ZoomableImageModal';
 import { useScanStore } from '@/store/scanStore';
+import { maybeRequestReviewAfterCompareClose } from '@/utils/storeReview';
 
 export interface CompareSheetRef {
   present: (ids?: string[]) => void;
@@ -129,6 +130,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
     const userSelectedPhoto = useScanStore((s) => s.selectedPhotoForHome);
     const generatedPhoto = useScanStore((s) => s.generatedPhotoUri);
     const savedPhotos = useScanStore((s) => s.savedPhotos);
+    const isPro = useScanStore((s) => s.isPro);
 
     const allScans = [
       ...savedPhotos.map((p) => ({
@@ -243,7 +245,10 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
           defaultOverlayOpacity={0.5}
           overlayColor="#000000"
           onOpen={onOpen}
-          onClose={onClose}
+          onClose={() => {
+            onClose?.();
+            void maybeRequestReviewAfterCompareClose(isPro, Boolean(generatedPhoto));
+          }}
           containerStyle={[
             styles.actionSheetContainer,
             isDark ? styles.actionSheetContainerDark : styles.actionSheetContainerLight,

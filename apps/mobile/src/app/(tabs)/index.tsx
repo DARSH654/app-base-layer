@@ -21,6 +21,7 @@ import { Check, ArrowRight, Zap, Star, Search } from 'lucide-react-native';
 import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { Colors } from '@/constants/theme';
 import { useScanStore } from '@/store/scanStore';
+import { maybeRequestReviewForFreeScroll } from '@/utils/storeReview';
 import { useFavoritesStore } from '@/store/favoritesStore';
 import { globalScanSheetRef, setTabBarVisibleRef, subscribeTabBarVisibility } from '@/utils/globalRefs';
 import { useRouter, useFocusEffect, useNavigation } from 'expo-router';
@@ -497,11 +498,14 @@ export default function HomeScreen() {
   const handleToggleFavorite = useCallback(
     (item: MakeupStyleItem) => {
       const added = toggleFavorite(item);
+      if (added && !isPro) {
+        void maybeRequestReviewForFreeScroll(isPro);
+      }
       setFavToastAdded(added);
       setFavToastVisible(true);
       setFavToastKey((k) => k + 1);
     },
-    [toggleFavorite]
+    [toggleFavorite, isPro]
   );
 
   const feedExtraData = useMemo(
