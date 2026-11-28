@@ -157,6 +157,9 @@ export async function executeCreditPackPurchase({
     if (result && result.type === 'purchased') {
       lastCreditPurchaseAt = Date.now();
       addTokens(config.credits);
+      void import('../store/scanStore').then(({ useScanStore }) =>
+        useScanStore.getState().addPurchasedCreditsToCloud(config.credits)
+      );
       // 2. Immediately consume the newly purchased token on Android so the user
       //    can buy this credit pack again unlimited times.
       await consumeMatchingPurchases(config, queryInAppPurchases, consume, true);

@@ -65,6 +65,15 @@ function SubscriptionSync() {
         : undefined;
 
       setIsPro(hasPro, detectedPlan, cloudTimestamp);
+      const txId =
+        (customerInfo as any)?.subscriptions?.[0]?.originalTransactionIdentifier ||
+        (customerInfo as any)?.subscriptions?.[0]?.transactionId ||
+        (user as any)?.appUserId ||
+        null;
+      if (hasPro && txId) {
+        useScanStore.getState().setStoreTransactionId(txId);
+        useScanStore.getState().syncWalletFromCloud(txId, detectedPlan || 'yearly');
+      }
       checkAndRefillWeeklyPool();
 
       // Ensure cloud attributes stay synced with the current refill timestamp

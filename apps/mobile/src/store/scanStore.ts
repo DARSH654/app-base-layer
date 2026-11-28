@@ -65,6 +65,9 @@ const getGeminiApiKey = () => process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
 const getGeminiProxyUrl = () =>
   process.env.EXPO_PUBLIC_GEMINI_PROXY_URL ||
   'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/generate-makeup';
+const getSyncWalletUrl = () =>
+  process.env.EXPO_PUBLIC_SYNC_WALLET_URL ||
+  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/smart-processor';
 const getSupabaseAnonKey = () =>
   process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_KEY ||
   'sb_publishable_V3gaveAM52MVmkEB2dtnIA_gSxbhpnH';
@@ -162,6 +165,7 @@ interface ScanState {
   savedPhotos: UserPhotoRecord[];
   isPro: boolean;
   activePlan: 'yearly' | 'weekly' | null;
+  storeTransactionId: string | null;
   weeklyAllowance: number;
   purchasedCredits: number;
   userTokens: number;
@@ -177,6 +181,9 @@ interface ScanState {
     isFreshPurchase?: boolean,
   ) => void;
   setLastRefillTimestamp: (ts: number | null) => void;
+  setStoreTransactionId: (txId: string | null) => void;
+  syncWalletFromCloud: (txId?: string, plan?: 'yearly' | 'weekly') => Promise<void>;
+  addPurchasedCreditsToCloud: (amount: number) => Promise<void>;
   setUserTokens: (val: number) => void;
   addTokens: (amount: number) => void;
   deductTokens: (amount: number) => void;
@@ -212,6 +219,7 @@ export const useScanStore = create<ScanState>()(
       savedPhotos: [],
       isPro: false,
       activePlan: null,
+      storeTransactionId: null,
       weeklyAllowance: 0,
       purchasedCredits: 0,
       userTokens: 0,
@@ -221,6 +229,67 @@ export const useScanStore = create<ScanState>()(
       lastReservedBreakdown: null,
 
       setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
+      setStoreTransactionId: (txId) => set({ storeTransactionId: txId }),
+      syncWalletFromCloud: async (txId, plan) => {
+        const id = (txId || get().storeTransactionId || '').trim();
+        if (!id) return;
+        try {
+          const res = await fetch(getSyncWalletUrl(), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: getSupabaseAnonKey(),
+              Authorization: `Bearer ${getSupabaseAnonKey()}`,
+            },
+            body: JSON.stringify({
+              transactionId: id,
+              plan: plan || get().activePlan || 'yearly',
+            }),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.wallet) {
+            set({
+              storeTransactionId: id,
+              weeklyAllowance: data.wallet.weekly_allowance ?? get().weeklyAllowance,
+              purchasedCredits: data.wallet.purchased_credits ?? get().purchasedCredits,
+              userTokens: data.wallet.user_tokens ?? get().userTokens,
+            });
+          }
+        } catch {
+          // Non-fatal: keep cached balance if offline
+        }
+      },
+      addPurchasedCreditsToCloud: async (amount) => {
+        const id = (get().storeTransactionId || '').trim();
+        if (!id || amount <= 0) return;
+        try {
+          const res = await fetch(getSyncWalletUrl(), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: getSupabaseAnonKey(),
+              Authorization: `Bearer ${getSupabaseAnonKey()}`,
+            },
+            body: JSON.stringify({
+              transactionId: id,
+              action: 'add_credits',
+              amount,
+            }),
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data?.wallet) {
+            set({
+              weeklyAllowance: data.wallet.weekly_allowance ?? get().weeklyAllowance,
+              purchasedCredits: data.wallet.purchased_credits ?? get().purchasedCredits,
+              userTokens: data.wallet.user_tokens ?? get().userTokens,
+            });
+          }
+        } catch {
+          // Non-fatal: local addTokens already updated UI cache
+        }
+      },
 
       setIsPro: (val, plan, cloudTimestamp, trustedServerNow, isFreshPurchase) => {
         set((state) => {
@@ -594,12 +663,20 @@ export const useScanStore = create<ScanState>()(
                   intensity: options?.intensity || 'Normal',
                   preserveSkinTone: options?.preserveSkinTone ?? true,
                   imageBase64: base64,
+                  ...(get().storeTransactionId ? { transactionId: get().storeTransactionId } : {}),
                 }),
                 signal: controller.signal,
               });
               if (proxyRes.ok) {
                 const proxyData = await proxyRes.json();
                 outBase64 = proxyData?.imageBase64 || null;
+                if (proxyData?.wallet) {
+                  set({
+                    weeklyAllowance: proxyData.wallet.weeklyAllowance ?? get().weeklyAllowance,
+                    purchasedCredits: proxyData.wallet.purchasedCredits ?? get().purchasedCredits,
+                    userTokens: proxyData.wallet.userTokens ?? get().userTokens,
+                  });
+                }
               } else {
                 wasRateLimited = proxyRes.status === 429 || proxyRes.status === 503;
               }
@@ -793,6 +870,7 @@ export const useScanStore = create<ScanState>()(
         savedPhotos: state.savedPhotos,
         isPro: state.isPro,
         activePlan: state.activePlan,
+        storeTransactionId: state.storeTransactionId,
         weeklyAllowance: state.weeklyAllowance,
         purchasedCredits: state.purchasedCredits,
         userTokens: state.userTokens,
@@ -800,6 +878,11 @@ export const useScanStore = create<ScanState>()(
         lastRefillTimestamp: state.lastRefillTimestamp,
         hasGrantedInitialProAllowance: state.hasGrantedInitialProAllowance,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.storeTransactionId) {
+          state.syncWalletFromCloud(state.storeTransactionId, state.activePlan || 'yearly');
+        }
+      },
     },
   ),
 );

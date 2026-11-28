@@ -1,4 +1,11 @@
 import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const RESOLUTION_COSTS: Record<string, number> = {
+  'High Quality': 1,
+  'Full HD Quality': 3,
+  'Cinema 4K Ultra': 8,
+};
 
 const ALLOWED_RESOLUTIONS = new Set(['High Quality', 'Full HD Quality', 'Cinema 4K Ultra']);
 const ALLOWED_INTENSITIES = new Set(['Low', 'Normal', 'High']);
@@ -114,6 +121,7 @@ serve(async (req: Request) => {
     const intensity = typeof payload?.intensity === 'string' ? payload.intensity : '';
     const preserveSkinTone = typeof payload?.preserveSkinTone === 'boolean' ? payload.preserveSkinTone : true;
     const imageBase64 = typeof payload?.imageBase64 === 'string' ? payload.imageBase64.trim() : '';
+    const transactionId = typeof payload?.transactionId === 'string' ? payload.transactionId.trim() : '';
 
     if (!style) {
       return jsonResponse({ error: 'INVALID_STYLE' }, 400);
@@ -127,6 +135,9 @@ serve(async (req: Request) => {
     if (!imageBase64 || imageBase64.length > MAX_BASE64_CHARS || !/^[A-Za-z0-9+/=]+$/.test(imageBase64)) {
       return jsonResponse({ error: 'INVALID_IMAGE_PAYLOAD' }, 400);
     }
+    if (!transactionId) {
+      return jsonResponse({ error: 'MISSING_TRANSACTION_ID' }, 402);
+    }
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY') || '';
     const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-nano-banana-2.1';
@@ -136,6 +147,46 @@ serve(async (req: Request) => {
 
     recent.push(now);
     clientHistory.set(clientKey, recent);
+
+    // Server-side atomic credit deduction when transactionId is provided
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+    const admin = transactionId && supabaseUrl && serviceRoleKey
+      ? createClient(supabaseUrl, serviceRoleKey)
+      : null;
+
+    let weeklyDeducted = 0;
+    let purchasedDeducted = 0;
+    let walletAfter: { weeklyAllowance: number; purchasedCredits: number; userTokens: number } | null = null;
+
+    if (admin && transactionId) {
+      const cost = RESOLUTION_COSTS[resolution] ?? 1;
+      const { data: deductData, error: deductErr } = await admin.rpc('deduct_wallet_credits', {
+        p_tx_id: transactionId,
+        p_amount: cost,
+      });
+      const row = Array.isArray(deductData) ? deductData[0] : deductData;
+      if (deductErr || !row?.success) {
+        return jsonResponse({ error: 'INSUFFICIENT_CREDITS' }, 402);
+      }
+      weeklyDeducted = row.weekly_deducted ?? 0;
+      purchasedDeducted = row.purchased_deducted ?? 0;
+      walletAfter = {
+        weeklyAllowance: row.weekly_allowance ?? 0,
+        purchasedCredits: row.purchased_credits ?? 0,
+        userTokens: row.user_tokens ?? 0,
+      };
+    }
+
+    const refundOnFailure = async () => {
+      if (admin && transactionId && (weeklyDeducted > 0 || purchasedDeducted > 0)) {
+        await admin.rpc('refund_wallet_credits', {
+          p_tx_id: transactionId,
+          p_weekly_amount: weeklyDeducted,
+          p_purchased_amount: purchasedDeducted,
+        });
+      }
+    };
 
     const prompt = buildServerMakeupPrompt(style, resolution, intensity, preserveSkinTone);
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
@@ -168,6 +219,7 @@ serve(async (req: Request) => {
     }
 
     if (!geminiRes.ok) {
+      await refundOnFailure();
       return jsonResponse(
         { error: geminiRes.status === 429 ? 'UPSTREAM_RATE_LIMITED' : 'UPSTREAM_ERROR' },
         geminiRes.status === 429 ? 429 : 502
@@ -181,12 +233,14 @@ serve(async (req: Request) => {
       : undefined;
     const outBase64 = candidate?.inlineData?.data;
     if (!outBase64) {
+      await refundOnFailure();
       return jsonResponse({ error: 'NO_IMAGE_RETURNED' }, 502);
     }
 
     return jsonResponse({
       imageBase64: outBase64,
       mimeType: candidate?.inlineData?.mimeType || 'image/jpeg',
+      ...(walletAfter ? { wallet: walletAfter } : {}),
     }, 200);
   } finally {
     inFlightClients.delete(clientKey);
