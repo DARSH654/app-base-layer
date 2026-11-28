@@ -35,6 +35,7 @@ import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { GeneratingOverlay } from '@/components/GeneratingOverlay';
+import { BlurTargetView } from 'expo-blur';
 
 import React, { useEffect } from 'react';
 
@@ -132,6 +133,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   const checkOnboardingStatus = useOnboardingStore((s) => s.checkOnboardingStatus);
+  const blurTargetRef = React.useRef<View>(null);
 
   const [fontsLoaded] = useFonts({
     Outfit_400Regular,
@@ -176,8 +178,10 @@ export default function RootLayout() {
         <GestureHandlerRootView style={{ flex: 1 }}>
           <BottomSheetModalProvider>
             <ThemeProvider value={isDark ? CustomDarkTheme : CustomLightTheme}>
-              <RootStack isDark={isDark} isCompleted={hasCompletedOnboarding} />
-              <GeneratingOverlay />
+              <BlurTargetView ref={blurTargetRef} style={{ flex: 1 }}>
+                <RootStack isDark={isDark} isCompleted={hasCompletedOnboarding} />
+              </BlurTargetView>
+              <GeneratingOverlay blurTarget={blurTargetRef} />
             </ThemeProvider>
           </BottomSheetModalProvider>
         </GestureHandlerRootView>

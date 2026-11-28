@@ -232,22 +232,23 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     };
 
     const handleGenerate = () => {
+      console.log('[ScanGenerateDebug] Generate pressed', {
+        hasSelectedUri: !!selectedUri,
+        isGenerating,
+        settingsModalVisible,
+      });
       if (!selectedUri || isGenerating) return;
       // Open the uplifted generation settings modal (no hardcoded paywall redirect)
       setSettingsModalVisible(true);
     };
 
     const handleGenerationSuccess = () => {
-      // Smooth slide leftwards as compare sheet opens
-      Animated.timing(slideAnim, {
-        toValue: -SCREEN_WIDTH,
-        duration: 220,
-        useNativeDriver: true,
-      }).start(() => {
-        sheetRef.current?.hide();
-        slideAnim.setValue(0);
+      setSettingsModalVisible(false);
+      slideAnim.setValue(0);
+      sheetRef.current?.hide();
+      setTimeout(() => {
         globalCompareSheetRef.current?.present();
-      });
+      }, 300);
     };
 
     const handleRequirePaywall = () => {

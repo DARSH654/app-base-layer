@@ -13,7 +13,7 @@ const LOADING_MESSAGES = [
   'Just a second...',
 ];
 
-export function GeneratingOverlay() {
+export function GeneratingOverlay({ blurTarget }: { blurTarget?: React.RefObject<View | null> }) {
   const isGenerating = useScanStore((s) => s.isGenerating);
   const isDark = useColorScheme() === 'dark';
   const primaryColor = isDark ? Colors.dark.primary : Colors.light.primary;
@@ -61,7 +61,8 @@ export function GeneratingOverlay() {
       <BlurView
         intensity={Platform.OS === 'ios' ? 85 : 70}
         tint={isDark ? 'dark' : 'light'}
-        experimentalBlurMethod="dimezisBlurView"
+        blurTarget={blurTarget}
+        blurMethod={Platform.OS === 'ios' ? undefined : 'dimezisBlurView'}
         style={StyleSheet.absoluteFill}
       />
       <View

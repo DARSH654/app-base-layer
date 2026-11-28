@@ -217,15 +217,20 @@ export const useScanStore = create<ScanState>()(
       selectedStyleImage: null,
       isGenerating: false,
       savedPhotos: [],
-      isPro: false,
-      activePlan: null,
-      storeTransactionId: null,
-      weeklyAllowance: 0,
+      // ============================================================================
+      // TEMPORARY DEV-ONLY BYPASS: Default user to Yearly Pro plan in __DEV__ mode
+      // so we can test CompareSheet & AI generation locally without paying.
+      // TODO: Remove this temporary bypass before production release.
+      // ============================================================================
+      isPro: __DEV__ ? true : false,
+      activePlan: __DEV__ ? 'yearly' : null,
+      storeTransactionId: __DEV__ ? 'dev_yearly_tx_001' : null,
+      weeklyAllowance: __DEV__ ? 20 : 0,
       purchasedCredits: 0,
-      userTokens: 0,
+      userTokens: __DEV__ ? 20 : 0,
       maxWeeklyPool: 20,
       lastRefillTimestamp: null,
-      hasGrantedInitialProAllowance: false,
+      hasGrantedInitialProAllowance: __DEV__ ? true : false,
       lastReservedBreakdown: null,
 
       setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
@@ -292,6 +297,11 @@ export const useScanStore = create<ScanState>()(
       },
 
       setIsPro: (val, plan, cloudTimestamp, trustedServerNow, isFreshPurchase) => {
+        // TEMPORARY DEV-ONLY BYPASS: Prevent Superwall/sync from downgrading __DEV__ yearly Pro
+        if (__DEV__ && !val) {
+          console.log('[DEV-BYPASS] Ignoring setIsPro(false) in __DEV__ — keeping yearly Pro plan');
+          return;
+        }
         set((state) => {
           if (val) {
             const selectedPlan = plan || state.activePlan || 'yearly';
@@ -879,6 +889,23 @@ export const useScanStore = create<ScanState>()(
         hasGrantedInitialProAllowance: state.hasGrantedInitialProAllowance,
       }),
       onRehydrateStorage: () => (state) => {
+        if (__DEV__ && state) {
+          state.isPro = true;
+          state.activePlan = 'yearly';
+          state.storeTransactionId = state.storeTransactionId || 'dev_yearly_tx_001';
+          state.maxWeeklyPool = 20;
+          state.hasGrantedInitialProAllowance = true;
+          if (state.userTokens <= 0) {
+            state.weeklyAllowance = 20;
+            state.userTokens = 20;
+          }
+          console.log('[DEV-BYPASS] Rehydrated store with __DEV__ yearly Pro plan', {
+            isPro: state.isPro,
+            activePlan: state.activePlan,
+            userTokens: state.userTokens,
+            weeklyAllowance: state.weeklyAllowance,
+          });
+        }
         if (state?.storeTransactionId) {
           state.syncWalletFromCloud(state.storeTransactionId, state.activePlan || 'yearly');
         }

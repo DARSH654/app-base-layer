@@ -19,7 +19,7 @@ import { Text } from '@/components/AppText';
 import { ArrowLeftRight, ChevronDown, Maximize2, Download, Share2, Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as MediaLibrary from 'expo-media-library';
+import * as MediaLibrary from 'expo-media-library/legacy';
 import * as Sharing from 'expo-sharing';
 import { Colors } from '@/constants/theme';
 import { useRouter } from 'expo-router';
@@ -69,6 +69,8 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
         setToastState((prev) => ({ ...prev, visible: false }));
       });
     };
+
+    const isDownloadingRef = useRef(false);
 
     const showToast = (message: string, type: 'downloading' | 'downloaded') => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -237,7 +239,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
         <ActionSheet
           ref={sheetRef}
           isModal={true}
-          gestureEnabled={!isDraggingHandle && !isSlidingCompare}
+          gestureEnabled={!isDraggingHandle}
           defaultOverlayOpacity={0.5}
           overlayColor="#000000"
           onOpen={onOpen}
@@ -393,6 +395,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                   },
                 ]}
                 onPress={async () => {
+                  if (isDownloadingRef.current) return;
                   const photoUri = (useCustomCompareIds ? customAfterScan?.uri : null) || generatedPhoto;
                   if (!photoUri) {
                     showToast('Select an image to download', 'downloading');
@@ -407,7 +410,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     }
                     return;
                   }
-                  showToast('Downloading started...', 'downloading');
+                  isDownloadingRef.current = true;
                   try {
                     const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
                     if (!baseDir) {
@@ -431,6 +434,8 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     showToast('Photo saved to your gallery', 'downloaded');
                   } catch {
                     showToast('Failed to save photo', 'downloading');
+                  } finally {
+                    isDownloadingRef.current = false;
                   }
                 }}
               >

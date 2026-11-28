@@ -118,10 +118,18 @@ export function GenerationSettingsModal({
 
   const isSubmittingRef = useRef(false);
 
+  useEffect(() => {
+    if (!visible) {
+      isSubmittingRef.current = false;
+      setIsGenerating(false);
+    }
+  }, [visible]);
+
   const handleContinue = async () => {
     // ── PERMANENT ANTI-EXPLOIT 3: Synchronous double-tap thread lock ──
     // Immediately blocks any subsequent tap before async microtask queue can process
     if (isSubmittingRef.current || isGenerating) {
+      Alert.alert('Please Wait', 'Too many requests, try after a minute.');
       return;
     }
     isSubmittingRef.current = true;

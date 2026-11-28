@@ -7,17 +7,9 @@ import { useRouter } from 'expo-router';
  */
 export function useNavigationGuard() {
   const router = useRouter();
-  const isNavigating = useRef(false);
 
   const navigate = useCallback((href: string) => {
-    if (isNavigating.current) {
-      return;
-    }
-    isNavigating.current = true;
     router.push(href as any);
-    setTimeout(() => {
-      isNavigating.current = false;
-    }, 1000);
   }, [router]);
 
   return { navigate };

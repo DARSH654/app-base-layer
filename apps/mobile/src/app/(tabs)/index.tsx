@@ -411,13 +411,16 @@ export default function HomeScreen() {
   }, [tabBarShiftAnim]);
 
   useEffect(() => {
+    if (selectedStyleId) {
+      paywallHideAnim.setValue(0);
+    }
     Animated.timing(btnAnim, {
       toValue: selectedStyleId ? 1 : 0,
       duration: 220,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [selectedStyleId, btnAnim]);
+  }, [selectedStyleId, btnAnim, paywallHideAnim]);
 
   const btnAnimStyle = {
     opacity: Animated.multiply(
