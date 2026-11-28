@@ -372,23 +372,46 @@ async function getOrBuildSessionFeed(sessionSeed: number): Promise<{
 
 /**
  * Fetches a page of makeup styles using cursor-based pagination + global session-seeded shuffling.
- * Never loops or repeats items once all unique looks have been shown.
+ * Loops seamlessly across cycles with a fresh shuffle per cycle and unique IDs so there is no bottom ceiling.
  */
 export async function fetchMakeupStylesPage(
   cursor: number = 0,
   limit: number = PAGE_SIZE,
   sessionSeed: number = createSessionSeed()
 ): Promise<MakeupStylesPage> {
-  const { items: allItems, source } = await getOrBuildSessionFeed(sessionSeed);
+  const { items: baseItems, source } = await getOrBuildSessionFeed(sessionSeed);
+  const totalLen = baseItems.length;
+  if (totalLen === 0) {
+    return { items: [], nextCursor: null, hasMore: false, source };
+  }
+
   const start = Math.max(0, cursor);
-  const end = Math.min(start + limit, allItems.length);
-  const slice = allItems.slice(start, end);
-  const hasMore = end < allItems.length;
+  const cycleIndex = Math.floor(start / totalLen);
+  const offsetInCycle = start % totalLen;
+
+  const cycleItems =
+    cycleIndex === 0
+      ? baseItems
+      : spreadAdjacentGroups(
+          seededShuffle(SUPABASE_CDN_CATALOG, sessionSeed + cycleIndex * 7919),
+          (item) => item.category,
+          2
+        ).map((item, pos) => ({
+          id: `${item.id}_c${cycleIndex}`,
+          name: item.name,
+          image: item.image,
+          category: item.category,
+          height: getDeterministicCardHeight(pos),
+        }));
+
+  const end = Math.min(offsetInCycle + limit, cycleItems.length);
+  const slice = cycleItems.slice(offsetInCycle, end);
+  const nextCursor = start + slice.length;
 
   return {
     items: slice,
-    nextCursor: hasMore ? end : null,
-    hasMore,
+    nextCursor,
+    hasMore: true,
     source,
   };
 }

@@ -185,6 +185,7 @@ export default function SearchScreen() {
 
   const handleSelectHistory = useCallback(
     (term: string) => {
+      console.log('[SearchBarDebug] handleSelectHistory', { term, inputKey, font: styles.searchInput });
       if (!isPro) {
         Keyboard.dismiss();
         router.push('/paywall');
@@ -195,23 +196,24 @@ export default function SearchScreen() {
       setInitialInputText(term);
       setHasQuery(true);
       setActiveQuery(term);
-      setInputKey((k) => k + 1);
+      inputRef.current?.setNativeProps({ text: term });
       addHistory(term);
       Keyboard.dismiss();
     },
-    [addHistory]
+    [addHistory, inputKey, isPro, router]
   );
 
   const handlePopulateSearch = useCallback((term: string) => {
+    console.log('[SearchBarDebug] handlePopulateSearch (diagonal arrow)', { term, inputKey, font: styles.searchInput });
     if (debounceRef.current) clearTimeout(debounceRef.current);
     queryRef.current = term;
     setInitialInputText(term);
     setHasQuery(true);
-    setInputKey((k) => k + 1);
+    inputRef.current?.setNativeProps({ text: term });
     setTimeout(() => {
       inputRef.current?.focus();
     }, 30);
-  }, []);
+  }, [inputKey]);
 
   const results = useMemo(() => searchMakeupStyles(allStyles, activeQuery), [allStyles, activeQuery]);
 
@@ -325,21 +327,39 @@ export default function SearchScreen() {
           ]}
         >
           <Search size={18} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2.5} />
-          <TextInput
-            ref={inputRef}
-            key={inputKey}
-            defaultValue={initialInputText}
-            onChangeText={handleChangeText}
-            onSubmitEditing={handleSubmitSearch}
-            placeholder="Search makeup styles..."
-            placeholderTextColor={isDark ? '#71717a' : '#9ca3af'}
-            returnKeyType="search"
-            autoFocus
-            autoCorrect={false}
-            autoCapitalize="none"
-            maxFontSizeMultiplier={1.0}
-            style={[styles.searchInput, { color: isDark ? '#ffffff' : '#09090b' }]}
-          />
+          <View style={{ flex: 1, justifyContent: 'center' }}>
+            {!hasQuery && (
+              <Text
+                pointerEvents="none"
+                numberOfLines={1}
+                style={[
+                  styles.searchInput,
+                  {
+                    position: 'absolute',
+                    left: 4,
+                    right: 0,
+                    fontFamily: 'Outfit_600SemiBold',
+                    color: isDark ? '#71717a' : '#9ca3af',
+                  },
+                ]}
+              >
+                Search makeup styles...
+              </Text>
+            )}
+            <TextInput
+              ref={inputRef}
+              key={inputKey}
+              defaultValue={initialInputText}
+              onChangeText={handleChangeText}
+              onSubmitEditing={handleSubmitSearch}
+              returnKeyType="search"
+              autoFocus
+              autoCorrect={false}
+              autoCapitalize="none"
+              maxFontSizeMultiplier={1.0}
+              style={[styles.searchInput, { color: isDark ? '#ffffff' : '#09090b' }]}
+            />
+          </View>
           {hasQuery && (
             <Pressable
               onPress={handleClearSearch}
@@ -521,8 +541,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    fontFamily: 'Outfit_600SemiBold',
-    fontWeight: 'normal',
+    fontFamily: 'Outfit_500Medium',
     includeFontPadding: false,
     paddingVertical: 0,
   },
