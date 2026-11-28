@@ -398,10 +398,9 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     showToast('Select an image to download', 'downloading');
                     return;
                   }
-                  const perm = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
-                  const isAllowed = perm.status === 'granted' || (perm as any).accessPrivileges === 'limited';
-                  if (!isAllowed) {
-                    if (!perm.canAskAgain) {
+                  const { status, canAskAgain } = await MediaLibrary.requestPermissionsAsync(true, ['photo']);
+                  if (status !== 'granted') {
+                    if (!canAskAgain) {
                       Linking.openSettings();
                     } else {
                       showToast('Gallery permission is required', 'downloading');
@@ -409,46 +408,29 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     return;
                   }
                   showToast('Downloading started...', 'downloading');
-                  const baseDir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
-                  if (!baseDir) {
-                    showToast('Failed to save photo', 'downloading');
-                    return;
-                  }
-                  const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
-                  let saveUri = dest;
                   try {
-                    const normalizedUri = photoUri.startsWith('/') ? `file://${photoUri}` : photoUri;
-                    if (normalizedUri.startsWith('http://') || normalizedUri.startsWith('https://')) {
-                      const dl = await FileSystem.downloadAsync(normalizedUri, dest);
+                    const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+                    if (!baseDir) {
+                      showToast('Failed to save photo', 'downloading');
+                      return;
+                    }
+                    const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
+                    if (photoUri.startsWith('http://') || photoUri.startsWith('https://')) {
+                      const dl = await FileSystem.downloadAsync(photoUri, dest);
                       if (dl.status < 200 || dl.status >= 300) {
                         throw new Error(`HTTP ${dl.status}`);
                       }
-                    } else if (normalizedUri.startsWith('data:image/')) {
-                      const base64Data = normalizedUri.split(',')[1] || '';
-                      if (!base64Data) throw new Error('Empty base64 image');
-                      await FileSystem.writeAsStringAsync(dest, base64Data, {
-                        encoding: FileSystem.EncodingType.Base64,
-                      });
                     } else {
-                      try {
-                        await FileSystem.copyAsync({ from: normalizedUri, to: dest });
-                      } catch {
-                        saveUri = normalizedUri;
-                      }
+                      await FileSystem.copyAsync({ from: photoUri, to: dest });
                     }
                     try {
-                      await MediaLibrary.saveToLibraryAsync(saveUri);
+                      await MediaLibrary.saveToLibraryAsync(dest);
                     } catch {
-                      await MediaLibrary.createAssetAsync(saveUri);
+                      await MediaLibrary.createAssetAsync(dest);
                     }
                     showToast('Photo saved to your gallery', 'downloaded');
-                  } catch (err) {
-                    console.warn('[CompareSheet] Save photo failed:', err);
+                  } catch {
                     showToast('Failed to save photo', 'downloading');
-                  } finally {
-                    if (saveUri === dest) {
-                      FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {});
-                    }
                   }
                 }}
               >
