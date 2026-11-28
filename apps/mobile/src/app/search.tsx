@@ -522,6 +522,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontFamily: 'Outfit_600SemiBold',
+    fontWeight: 'normal',
     includeFontPadding: false,
     paddingVertical: 0,
   },

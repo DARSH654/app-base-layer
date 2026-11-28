@@ -418,7 +418,7 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           visible={sizeToast.visible}
           added={false}
           triggerKey={sizeToast.key}
-          message="Photo too large. Reduce size under 2 MB."
+          message="Photo too large. Reduce size under 5 MB."
           hideIcon
           onHide={() => setSizeToast((prev) => ({ ...prev, visible: false }))}
         />

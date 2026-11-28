@@ -418,20 +418,24 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                       return;
                     }
                     const dest = `${baseDir}Glamly_${Date.now()}.jpg`;
-                    if (photoUri.startsWith('http://') || photoUri.startsWith('https://')) {
-                      const dl = await FileSystem.downloadAsync(photoUri, dest);
-                      if (dl.status < 200 || dl.status >= 300) {
-                        throw new Error(`HTTP ${dl.status}`);
-                      }
-                    } else {
-                      await FileSystem.copyAsync({ from: photoUri, to: dest });
-                    }
                     try {
-                      await MediaLibrary.saveToLibraryAsync(dest);
-                    } catch {
-                      await MediaLibrary.createAssetAsync(dest);
+                      if (photoUri.startsWith('http://') || photoUri.startsWith('https://')) {
+                        const dl = await FileSystem.downloadAsync(photoUri, dest);
+                        if (dl.status < 200 || dl.status >= 300) {
+                          throw new Error(`HTTP ${dl.status}`);
+                        }
+                      } else {
+                        await FileSystem.copyAsync({ from: photoUri, to: dest });
+                      }
+                      try {
+                        await MediaLibrary.saveToLibraryAsync(dest);
+                      } catch {
+                        await MediaLibrary.createAssetAsync(dest);
+                      }
+                      showToast('Photo saved to your gallery', 'downloaded');
+                    } finally {
+                      FileSystem.deleteAsync(dest, { idempotent: true }).catch(() => {});
                     }
-                    showToast('Photo saved to your gallery', 'downloaded');
                   } catch {
                     showToast('Failed to save photo', 'downloading');
                   } finally {
@@ -463,6 +467,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     showToast('Select an image to share', 'downloading');
                     return;
                   }
+                  let tempDest: string | null = null;
                   try {
                     const baseDir = FileSystem.cacheDirectory || FileSystem.documentDirectory;
                     let shareUri = generatedPhoto;
@@ -471,9 +476,11 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                       if (generatedPhoto.startsWith('http://') || generatedPhoto.startsWith('https://')) {
                         await FileSystem.downloadAsync(generatedPhoto, dest);
                         shareUri = dest;
+                        tempDest = dest;
                       } else if (generatedPhoto.startsWith('file://')) {
                         await FileSystem.copyAsync({ from: generatedPhoto, to: dest });
                         shareUri = dest;
+                        tempDest = dest;
                       }
                     }
 
@@ -492,6 +499,10 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                     }
                   } catch {
                     // User cancelled or share unavailable
+                  } finally {
+                    if (tempDest) {
+                      FileSystem.deleteAsync(tempDest, { idempotent: true }).catch(() => {});
+                    }
                   }
                 }}
               >

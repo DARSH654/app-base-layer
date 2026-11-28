@@ -144,6 +144,8 @@ const StyleCard = React.memo(function StyleCard({
   onPress,
   onToggleFavorite,
 }: StyleCardProps) {
+  const [retryCount, setRetryCount] = useState(0);
+
   return (
     <Pressable
       onPress={() => onPress(item)}
@@ -163,7 +165,12 @@ const StyleCard = React.memo(function StyleCard({
         style={styles.cardImage}
         contentFit="cover"
         cachePolicy="memory-disk"
-        recyclingKey={item.id}
+        recyclingKey={`${item.id}-${retryCount}`}
+        onError={() => {
+          if (retryCount < 2) {
+            setTimeout(() => setRetryCount((c) => c + 1), 600);
+          }
+        }}
       />
       {isSelected && (
         <View style={[styles.tickCircle, { backgroundColor: primaryColor }]}>

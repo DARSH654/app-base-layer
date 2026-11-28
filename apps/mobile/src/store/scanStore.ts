@@ -1,9 +1,73 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { formatSmartDate } from '@/utils/dateUtils';
 import { getTrustedNetworkTime } from '@/utils/trustedTime';
+
+// ── Fast MMKV Storage (with AsyncStorage fallback) ───────────────────────────
+let mmkvInstance: { getString: (k: string) => string | undefined; set: (k: string, v: string) => void; delete?: (k: string) => void; remove?: (k: string) => void } | null = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mmkvMod = require('react-native-mmkv');
+  if (typeof mmkvMod.createMMKV === 'function') {
+    mmkvInstance = mmkvMod.createMMKV({ id: 'glamly-scan-store' });
+  } else if (typeof mmkvMod.MMKV === 'function') {
+    mmkvInstance = new mmkvMod.MMKV({ id: 'glamly-scan-store' });
+  }
+} catch {
+  mmkvInstance = null;
+}
+
+const fastStateStorage: StateStorage = {
+  getItem: async (name) => {
+    if (mmkvInstance) {
+      const val = mmkvInstance.getString(name);
+      if (val !== undefined) return val;
+      // One-time migration from AsyncStorage so existing users keep their data
+      const legacy = await AsyncStorage.getItem(name);
+      if (legacy !== null) {
+        mmkvInstance.set(name, legacy);
+        return legacy;
+      }
+      return null;
+    }
+    return AsyncStorage.getItem(name);
+  },
+  setItem: async (name, value) => {
+    if (mmkvInstance) {
+      mmkvInstance.set(name, value);
+      return;
+    }
+    await AsyncStorage.setItem(name, value);
+  },
+  removeItem: async (name) => {
+    if (mmkvInstance) {
+      if (typeof mmkvInstance.remove === 'function') mmkvInstance.remove(name);
+      else if (typeof mmkvInstance.delete === 'function') mmkvInstance.delete(name);
+    }
+    await AsyncStorage.removeItem(name);
+  },
+};
+
+/**
+ * Downscales & compresses local images to max 1440px width (0.85 JPEG)
+ * so 4-8 MB camera photos shrink to ~200-350 KB with no visible quality loss.
+ */
+async function optimizeLocalImage(uri: string, maxWidth = 1440, compress = 0.85): Promise<string> {
+  if (!uri || uri.startsWith('http://') || uri.startsWith('https://')) return uri;
+  try {
+    const result = await ImageManipulator.manipulateAsync(
+      uri,
+      [{ resize: { width: maxWidth } }],
+      { compress, format: ImageManipulator.SaveFormat.JPEG },
+    );
+    return result.uri || uri;
+  } catch {
+    return uri;
+  }
+}
 
 // ── Permanent local photo storage ─────────────────────────────────────────────
 // Camera / ImagePicker URIs live in a temp cache the OS can delete at any time.
@@ -14,6 +78,64 @@ async function ensurePhotosDir(): Promise<void> {
   const info = await FileSystem.getInfoAsync(PHOTOS_DIR);
   if (!info.exists) {
     await FileSystem.makeDirectoryAsync(PHOTOS_DIR, { intermediates: true });
+  }
+}
+
+function deleteLocalPhotoFile(uri: string | null | undefined): void {
+  if (!uri || !uri.startsWith(PHOTOS_DIR)) return;
+  FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+}
+
+async function copyToCacheStorage(uri: string, prefix = 'uploaded'): Promise<string> {
+  if (!uri) return uri;
+  const cacheBase = FileSystem.cacheDirectory;
+  if (!cacheBase) return copyToDocumentStorage(uri, 'uploaded');
+  if (uri.startsWith(cacheBase)) return uri;
+  try {
+    const ts = Date.now();
+    const rand = Math.random().toString(36).slice(2, 6);
+    const dest = `${cacheBase}${prefix}_${ts}_${rand}.jpg`;
+    if (uri.startsWith('http://') || uri.startsWith('https://')) {
+      const dl = await FileSystem.downloadAsync(uri, dest);
+      return dl.uri;
+    }
+    const optimizedUri = await optimizeLocalImage(uri);
+    await FileSystem.copyAsync({ from: optimizedUri, to: dest });
+    if (optimizedUri !== uri) {
+      FileSystem.deleteAsync(optimizedUri, { idempotent: true }).catch(() => {});
+    }
+    return dest;
+  } catch {
+    return uri;
+  }
+}
+
+async function pruneOrphanedPhotos(
+  savedPhotos: { uri: string }[],
+  activeUris: (string | null | undefined)[] = [],
+): Promise<void> {
+  try {
+    const info = await FileSystem.getInfoAsync(PHOTOS_DIR);
+    if (!info.exists) return;
+    const files = await FileSystem.readDirectoryAsync(PHOTOS_DIR);
+    const keepNames = new Set<string>();
+    for (const p of savedPhotos) {
+      if (p.uri?.startsWith(PHOTOS_DIR)) {
+        keepNames.add(p.uri.slice(PHOTOS_DIR.length));
+      }
+    }
+    for (const u of activeUris) {
+      if (u?.startsWith(PHOTOS_DIR)) {
+        keepNames.add(u.slice(PHOTOS_DIR.length));
+      }
+    }
+    await Promise.all(
+      files
+        .filter((name) => !keepNames.has(name))
+        .map((name) => FileSystem.deleteAsync(`${PHOTOS_DIR}${name}`, { idempotent: true }).catch(() => {})),
+    );
+  } catch {
+    // Non-fatal cleanup
   }
 }
 
@@ -41,8 +163,12 @@ async function copyToDocumentStorage(
       const dl = await FileSystem.downloadAsync(uri, dest);
       return dl.uri;
     } else {
-      // Local temp URI — copy it
-      await FileSystem.copyAsync({ from: uri, to: dest });
+      // Local temp URI — downscale/compress then copy
+      const optimizedUri = await optimizeLocalImage(uri);
+      await FileSystem.copyAsync({ from: optimizedUri, to: dest });
+      if (optimizedUri !== uri) {
+        FileSystem.deleteAsync(optimizedUri, { idempotent: true }).catch(() => {});
+      }
       return dest;
     }
   } catch (e) {
@@ -74,7 +200,7 @@ const getSupabaseAnonKey = () =>
 const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
-const MAX_BASE64_IMAGE_CHARS = 2_800_000; // ~2 MB raw input selfie cap (does NOT limit 4K output)
+const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
 const GEMINI_TIMEOUT_MS = 35_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 
@@ -217,20 +343,15 @@ export const useScanStore = create<ScanState>()(
       selectedStyleImage: null,
       isGenerating: false,
       savedPhotos: [],
-      // ============================================================================
-      // TEMPORARY DEV-ONLY BYPASS: Default user to Yearly Pro plan in __DEV__ mode
-      // so we can test CompareSheet & AI generation locally without paying.
-      // TODO: Remove this temporary bypass before production release.
-      // ============================================================================
-      isPro: __DEV__ ? true : false,
-      activePlan: __DEV__ ? 'yearly' : null,
-      storeTransactionId: __DEV__ ? 'dev_yearly_tx_001' : null,
-      weeklyAllowance: __DEV__ ? 20 : 0,
+      isPro: false,
+      activePlan: null,
+      storeTransactionId: null,
+      weeklyAllowance: 0,
       purchasedCredits: 0,
-      userTokens: __DEV__ ? 20 : 0,
+      userTokens: 0,
       maxWeeklyPool: 20,
       lastRefillTimestamp: null,
-      hasGrantedInitialProAllowance: __DEV__ ? true : false,
+      hasGrantedInitialProAllowance: false,
       lastReservedBreakdown: null,
 
       setLastRefillTimestamp: (ts) => set({ lastRefillTimestamp: ts }),
@@ -297,11 +418,6 @@ export const useScanStore = create<ScanState>()(
       },
 
       setIsPro: (val, plan, cloudTimestamp, trustedServerNow, isFreshPurchase) => {
-        // TEMPORARY DEV-ONLY BYPASS: Prevent Superwall/sync from downgrading __DEV__ yearly Pro
-        if (__DEV__ && !val) {
-          console.log('[DEV-BYPASS] Ignoring setIsPro(false) in __DEV__ — keeping yearly Pro plan');
-          return;
-        }
         set((state) => {
           if (val) {
             const selectedPlan = plan || state.activePlan || 'yearly';
@@ -570,19 +686,28 @@ export const useScanStore = create<ScanState>()(
       deleteSavedPhotos: (ids) => {
         if (!ids || ids.length === 0) return;
         const idSet = new Set(ids);
+        const toDelete = get().savedPhotos.filter((p) => idSet.has(p.id));
         set((state) => ({
           savedPhotos: state.savedPhotos.filter((p) => !idSet.has(p.id)),
         }));
+        for (const p of toDelete) {
+          deleteLocalPhotoFile(p.uri);
+        }
       },
 
       setSelectedPhotoForHome: async (uri) => {
+        const prev = get().selectedPhotoForHome;
+        if (prev && prev !== uri) {
+          const isSaved = get().savedPhotos.some((p) => p.uri === prev);
+          if (!isSaved) deleteLocalPhotoFile(prev);
+        }
         if (!uri) {
           set({ selectedPhotoForHome: null });
           return;
         }
-        // Copy to permanent storage so it survives cache cleanup while editing/generating
-        const permanentUri = await copyToDocumentStorage(uri, 'uploaded');
-        set({ selectedPhotoForHome: permanentUri });
+        // Store temporary input selfie in cacheDirectory so it never bloats User Data
+        const cachedUri = await copyToCacheStorage(uri, 'uploaded');
+        set({ selectedPhotoForHome: cachedUri });
         // NOTE: We deliberately do NOT call addSavedPhoto here.
         // User uploads/captures are inputs for generation, not permanent gallery items.
         // Only final AI-generated photos are saved to savedPhotos.
@@ -794,6 +919,7 @@ export const useScanStore = create<ScanState>()(
           hasGrantedInitialProAllowance: false,
         });
         await AsyncStorage.removeItem('skinstory_scan_store_v1');
+        FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true }).catch(() => {});
       },
 
       runAnalysis: async () => {
@@ -874,7 +1000,7 @@ export const useScanStore = create<ScanState>()(
     }),
     {
       name: 'skinstory_scan_store_v1',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => fastStateStorage),
       // Only persist what must survive app restarts — omit ephemeral UI/loading state
       partialize: (state) => ({
         savedPhotos: state.savedPhotos,
@@ -889,22 +1015,12 @@ export const useScanStore = create<ScanState>()(
         hasGrantedInitialProAllowance: state.hasGrantedInitialProAllowance,
       }),
       onRehydrateStorage: () => (state) => {
-        if (__DEV__ && state) {
-          state.isPro = true;
-          state.activePlan = 'yearly';
-          state.storeTransactionId = state.storeTransactionId || 'dev_yearly_tx_001';
-          state.maxWeeklyPool = 20;
-          state.hasGrantedInitialProAllowance = true;
-          if (state.userTokens <= 0) {
-            state.weeklyAllowance = 20;
-            state.userTokens = 20;
-          }
-          console.log('[DEV-BYPASS] Rehydrated store with __DEV__ yearly Pro plan', {
-            isPro: state.isPro,
-            activePlan: state.activePlan,
-            userTokens: state.userTokens,
-            weeklyAllowance: state.weeklyAllowance,
-          });
+        if (state) {
+          pruneOrphanedPhotos(state.savedPhotos, [
+            state.selectedPhotoForHome,
+            state.generatedPhotoUri,
+            state.imageUri,
+          ]);
         }
         if (state?.storeTransactionId) {
           state.syncWalletFromCloud(state.storeTransactionId, state.activePlan || 'yearly');

@@ -20,7 +20,7 @@ export interface MakeupStylesPage {
   source: 'supabase' | 'placeholder';
 }
 
-export const PAGE_SIZE = 24;
+export const PAGE_SIZE = 12;
 
 // Portrait heights (3:4 to 9:16) tuned so columns stay cleanly staggered (>=105px offset)
 const PORTRAIT_HEIGHTS = [
@@ -351,45 +351,7 @@ async function getOrBuildSessionFeed(sessionSeed: number): Promise<{
     return { items: cachedFeed, source: cachedSource };
   }
 
-  // 1. Try reading full table from Supabase Postgres if `makeup_styles` exists & is seeded
-  try {
-    const { data, error } = await glamlySupabase
-      .from('makeup_styles')
-      .select('id, name, image_path, category, sort_order, aspect_height')
-      .order('sort_order', { ascending: true })
-      .limit(1000);
-
-    if (!error && data && data.length > 0) {
-      const mapped: MakeupStyleItem[] = data.map((row, idx) => ({
-        id: String(row.id),
-        name: row.name,
-        image: getMakeupStyleImageUrl(row.image_path),
-        category: row.category ?? undefined,
-        height:
-          typeof row.aspect_height === 'number' && row.aspect_height > 0
-            ? row.aspect_height
-            : getDeterministicCardHeight(idx),
-      }));
-
-      const shuffled = spreadAdjacentGroups(
-        seededShuffle(mapped, sessionSeed),
-        (item) => item.category ?? item.name,
-        2
-      ).map((item, pos) => ({
-        ...item,
-        height: getDeterministicCardHeight(pos),
-      }));
-
-      cachedSeed = sessionSeed;
-      cachedFeed = shuffled;
-      cachedSource = 'supabase';
-      return { items: cachedFeed, source: cachedSource };
-    }
-  } catch {
-    // Fall through to the full 209-item Supabase Storage CDN catalog
-  }
-
-  // 2. Use the full 209-item Supabase Storage CDN catalog (no looping, all unique)
+  // Instant first paint: build shuffled 209-item Supabase Storage CDN catalog synchronously (0ms)
   const shuffledCatalog = spreadAdjacentGroups(
     seededShuffle(SUPABASE_CDN_CATALOG, sessionSeed),
     (item) => item.category,

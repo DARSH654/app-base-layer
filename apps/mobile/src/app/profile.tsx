@@ -207,6 +207,7 @@ export default function ProfileScreen() {
   const [isPublic, setIsPublic] = React.useState(false);
   const [notificationsOn, setNotificationsOn] = React.useState(false);
   const [showDeleteModal, setShowDeleteModal] = React.useState(false);
+  const [showNotificationModal, setShowNotificationModal] = React.useState(false);
   const [showClearSearchModal, setShowClearSearchModal] = React.useState(false);
   const [profileToast, setProfileToast] = React.useState<{
     visible: boolean;
@@ -343,28 +344,8 @@ export default function ProfileScreen() {
       }
 
       // If already granted at the Android OS level (where Android suppresses duplicate dialogs),
-      // prompt the user with the permission confirmation dialog every single time:
-      Alert.alert(
-        'Allow Notifications',
-        'Allow Glamly to send you notifications?',
-        [
-          {
-            text: "Don't allow",
-            style: 'cancel',
-            onPress: () => {
-              setNotificationsOn(false);
-              AsyncStorage.setItem('notifications_enabled', 'false');
-            },
-          },
-          {
-            text: 'Allow',
-            onPress: async () => {
-              setNotificationsOn(true);
-              await AsyncStorage.setItem('notifications_enabled', 'true');
-            },
-          },
-        ]
-      );
+      // prompt the user with the permission confirmation modal every single time:
+      setShowNotificationModal(true);
     } else {
       setNotificationsOn(false);
       await AsyncStorage.setItem('notifications_enabled', 'false');
@@ -1249,6 +1230,156 @@ export default function ProfileScreen() {
                   }}
                 >
                   Delete
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* ── Allow Notification Modal (matches Purchase Restored UI) ── */}
+      <Modal
+        visible={showNotificationModal}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setShowNotificationModal(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 24,
+          }}
+          onPress={() => setShowNotificationModal(false)}
+        >
+          <Pressable
+            style={[
+              {
+                width: '100%',
+                maxWidth: 340,
+                borderRadius: 24,
+                padding: 24,
+                alignItems: 'center',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.25,
+                shadowRadius: 16,
+                elevation: 10,
+              },
+              isDark
+                ? { backgroundColor: '#121212', borderWidth: 1, borderColor: '#2b2b30' }
+                : { backgroundColor: '#FAF8F6', borderWidth: 1, borderColor: '#e5e7eb' },
+            ]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            {/* Icon */}
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+                backgroundColor: isDark ? '#2e1065' : '#f3e8ff',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 16,
+              }}
+            >
+              <Bell size={32} color={PRIMARY_COLOR} strokeWidth={2} />
+            </View>
+
+            <Text
+              style={{
+                fontSize: 21,
+                fontWeight: '800',
+                letterSpacing: -0.3,
+                textAlign: 'center',
+                marginBottom: 8,
+                color: isDark ? '#ffffff' : '#111827',
+              }}
+            >
+              Allow notification?
+            </Text>
+            <Text
+              style={{
+                width: '100%',
+                fontSize: 14,
+                textAlign: 'center',
+                lineHeight: 20,
+                marginBottom: 24,
+                color: isDark ? '#a1a1aa' : '#6b7280',
+              }}
+            >
+              Allow Glamly to send you new makeup styles via notification.
+            </Text>
+
+            <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+              <Pressable
+                onPress={() => {
+                  setShowNotificationModal(false);
+                  setNotificationsOn(false);
+                  AsyncStorage.setItem('notifications_enabled', 'false');
+                }}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  paddingVertical: 15,
+                  borderRadius: 999,
+                  backgroundColor: isDark ? '#27272a' : '#ffffff',
+                  borderWidth: 1,
+                  borderColor: isDark ? '#3f3f46' : '#e5e7eb',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.08,
+                  shadowRadius: 8,
+                  elevation: 4,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '700',
+                    letterSpacing: -0.2,
+                    color: isDark ? '#f4f4f5' : '#111827',
+                  }}
+                >
+                  Don&apos;t allow
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={async () => {
+                  setShowNotificationModal(false);
+                  setNotificationsOn(true);
+                  await AsyncStorage.setItem('notifications_enabled', 'true');
+                }}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  paddingVertical: 15,
+                  borderRadius: 999,
+                  backgroundColor: PRIMARY_COLOR,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  shadowColor: PRIMARY_COLOR,
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.25,
+                  shadowRadius: 8,
+                  elevation: 4,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '800',
+                    letterSpacing: -0.2,
+                    color: '#ffffff',
+                  }}
+                >
+                  Allow
                 </Text>
               </Pressable>
             </View>

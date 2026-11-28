@@ -40,8 +40,8 @@ export function GeneratingOverlay({ blurTarget }: { blurTarget?: React.RefObject
     loop.start();
 
     const interval = setInterval(() => {
-      setLoadingStep((prev) => (prev + 1) % LOADING_MESSAGES.length);
-    }, 900);
+      setLoadingStep((prev) => (prev < LOADING_MESSAGES.length - 1 ? prev + 1 : prev));
+    }, 2200);
 
     return () => {
       clearInterval(interval);

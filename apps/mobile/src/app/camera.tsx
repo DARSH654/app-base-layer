@@ -127,7 +127,7 @@ export default function CameraScreen() {
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
-        base64: true,
+        base64: false,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
@@ -500,13 +500,13 @@ export default function CameraScreen() {
             </Text>
           </View>
 
-          <View style={styles.instructionList}>
+          <View style={[styles.instructionList, { alignItems: 'center' }]}>
             <View style={styles.instructionRow}>
               <View style={styles.instructionDot}>
                 <Text style={styles.instructionNumber}>1</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Center your face inside brackets.
+                Use bright, even lighting.
               </Text>
             </View>
 
@@ -515,7 +515,7 @@ export default function CameraScreen() {
                 <Text style={styles.instructionNumber}>2</Text>
               </View>
               <Text style={[styles.instructionText, isDark ? styles.instructionTextDark : styles.instructionTextLight]}>
-                Use bright, even lighting.
+                Center your face inside brackets.
               </Text>
             </View>
 
@@ -701,6 +701,7 @@ const styles = StyleSheet.create({
   instructionRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 12,
   },
   instructionDot: {
@@ -717,7 +718,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
   },
   instructionText: {
-    flex: 1,
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 22,

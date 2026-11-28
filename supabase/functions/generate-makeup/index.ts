@@ -9,8 +9,8 @@ const RESOLUTION_COSTS: Record<string, number> = {
 
 const ALLOWED_RESOLUTIONS = new Set(['High Quality', 'Full HD Quality', 'Cinema 4K Ultra']);
 const ALLOWED_INTENSITIES = new Set(['Low', 'Normal', 'High']);
-const MAX_RAW_BODY_BYTES = 3_200_000;
-const MAX_BASE64_CHARS = 2_800_000; // ~2 MB raw input selfie cap
+const MAX_RAW_BODY_BYTES = 7_500_000;
+const MAX_BASE64_CHARS = 7_000_000; // ~5 MB raw input selfie cap
 const MIN_COOLDOWN_MS = 3_000;
 const HOURLY_WINDOW_MS = 60 * 60 * 1000;
 const MAX_REQUESTS_PER_HOUR = 20;

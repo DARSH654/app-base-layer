@@ -43,3 +43,7 @@ example
 # generated native folders
 /ios
 /android
+
+# Local EAS credentials & keystores (never commit)
+credentials.json
+*.jks

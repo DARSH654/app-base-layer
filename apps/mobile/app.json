@@ -19,7 +19,11 @@
       "package": "com.skinstory.app",
       "versionCode": 2,
       "permissions": [
-        "com.android.vending.BILLING"
+        "com.android.vending.BILLING",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_AUDIO"
@@ -47,7 +51,8 @@
         {
           "android": {
             "enableProguardInReleaseBuilds": true,
-            "enableShrinkResourcesInReleaseBuilds": true
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ],
@@ -69,8 +74,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "433dfadf-1e32-4463-8555-a5fffc3b0067"
+        "projectId": "a915ee88-7b44-4001-92b5-366d61dba3f5"
       }
-    }
+    },
+    "owner": "darshjain9990"
   }
 }
