@@ -7,9 +7,9 @@ import {
   Animated,
   Easing,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { FlashList } from '@shopify/flash-list';
-import { Text } from '@/components/AppText';
 import { FavoriteToast } from '@/components/FavoriteToast';
 import { EmptyStateView } from '@/components/EmptyStateView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: 6,
   },
   emptySubtitle: {
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     maxWidth: '85%',
   },
-  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
+  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
   continueWrapper: {
     position: 'absolute',
     left: 18,

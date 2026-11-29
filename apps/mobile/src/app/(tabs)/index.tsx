@@ -10,10 +10,10 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FlashList } from '@shopify/flash-list';
-import { Text } from '@/components/AppText';
 import { FavoriteToast } from '@/components/FavoriteToast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -982,8 +982,8 @@ const styles = StyleSheet.create({
   },
   upgradeBtnText: {
     color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     letterSpacing: 0.2,
   },
   profileAvatarBtn: {
@@ -1044,7 +1044,7 @@ const styles = StyleSheet.create({
   },
   headerFavoritesText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.1,
   },
   navCircleBtnLight: {
@@ -1133,7 +1133,7 @@ const styles = StyleSheet.create({
   },
   paywallBulletText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     lineHeight: 22,
     letterSpacing: -0.1,
     flexShrink: 1,
@@ -1217,7 +1217,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 12,
   },
-  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
+  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
 
   // ── Floating Continue Button ──────────────────────────────────────────────
   continueWrapper: {

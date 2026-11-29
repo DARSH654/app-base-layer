@@ -688,7 +688,7 @@ const styles = StyleSheet.create({
   },
   socialHeaderText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
     flex: 1,
     lineHeight: 19,
@@ -779,11 +779,11 @@ const styles = StyleSheet.create({
   },
   periodText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   periodTextSmall: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   subRateText: {
     fontSize: 13.5,
@@ -803,7 +803,7 @@ const styles = StyleSheet.create({
   },
   yearlySubPrice: {
     fontSize: 13.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   ctaButton: {
     width: '100%',

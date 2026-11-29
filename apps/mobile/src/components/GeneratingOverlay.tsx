@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Image, StyleSheet, Platform, Animated, Easing } from 'react-native';
-import { BlurView } from 'expo-blur';
 import { Text } from '@/components/AppText';
+import { BlurView } from 'expo-blur';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useScanStore } from '@/store/scanStore';
@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
     textAlign: 'center',
   },

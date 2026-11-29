@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     flexShrink: 1,
   },
 });

@@ -306,7 +306,7 @@ export default function SelectScansScreen() {
                       <Text style={[
                         styles.dropdownItemText,
                         { color: isDark ? '#ffffff' : '#111827' },
-                        timelineFilter === item.key && { fontWeight: '700' },
+                        timelineFilter === item.key && { fontWeight: '800' },
                       ]}>
                         {item.label}
                       </Text>
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
   },
   chipLight: { backgroundColor: '#ffffff', borderColor: '#e5e7eb' },
   chipDark:  { backgroundColor: '#18181b', borderColor: '#27272a' },
-  chipText: { fontSize: 15, fontWeight: '700' },
+  chipText: { fontSize: 15, fontWeight: '800' },
 
   // Dropdown
   dropdownBackdrop: {
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
   },
   itemActiveLight: { backgroundColor: '#f4f4f5' },
   itemActiveDark:  { backgroundColor: '#27272a' },
-  dropdownItemText: { fontSize: 15, fontWeight: '700', textAlign: 'center' },
+  dropdownItemText: { fontSize: 15, fontWeight: '800', textAlign: 'center' },
 
   // Scroll
   scrollContent: { paddingHorizontal: 16, paddingTop: 12 },
@@ -735,7 +735,7 @@ const styles = StyleSheet.create({
   datePillText: {
     color: '#ffffff',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // Custom Date Modal Styles
@@ -800,7 +800,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   dateInput: {
     height: 46,
@@ -808,7 +808,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 14,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Montserrat_600SemiBold',
   },
   inputLight: {
     backgroundColor: '#f4f4f5',
@@ -846,7 +846,7 @@ const styles = StyleSheet.create({
   },
   modalBtnSecondaryText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   modalBtnPrimary: {
     flex: 1.5,
@@ -859,7 +859,7 @@ const styles = StyleSheet.create({
   modalBtnPrimaryText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // Bottom panel
@@ -896,7 +896,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  compareBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
+  compareBtnText: { color: '#ffffff', fontSize: 16, fontWeight: '800' },
   handleCircleBtn: {
     alignItems: 'center',
     justifyContent: 'center',

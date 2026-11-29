@@ -846,10 +846,19 @@ export const useScanStore = create<ScanState>()(
           if (outBase64) {
             await ensurePhotosDir();
             const ts = Date.now();
-            const permanentPath = `${PHOTOS_DIR}generated_${ts}.jpg`;
-            await FileSystem.writeAsStringAsync(permanentPath, outBase64, {
+            const tempPath = `${FileSystem.cacheDirectory || PHOTOS_DIR}temp_gen_${ts}.jpg`;
+            await FileSystem.writeAsStringAsync(tempPath, outBase64, {
               encoding: FileSystem.EncodingType.Base64,
             });
+            const optimizedPath = await optimizeLocalImage(tempPath, 1440, 0.85);
+            const permanentPath = `${PHOTOS_DIR}generated_${ts}.jpg`;
+            await FileSystem.copyAsync({ from: optimizedPath, to: permanentPath });
+            if (tempPath !== permanentPath) {
+              FileSystem.deleteAsync(tempPath, { idempotent: true }).catch(() => {});
+            }
+            if (optimizedPath !== tempPath && optimizedPath !== permanentPath) {
+              FileSystem.deleteAsync(optimizedPath, { idempotent: true }).catch(() => {});
+            }
             set({ generatedPhotoUri: permanentPath, isGenerating: false, lastReservedBreakdown: null });
             await get().addSavedPhoto(permanentPath, 'generated');
             lastGenerationCompletedAt = Date.now();

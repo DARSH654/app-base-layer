@@ -67,7 +67,7 @@ function TabItem({ routeName, isFocused, isDark, onPress, label, Icon }: any) {
       </View>
       <Text style={[
         styles.tabLabel,
-        { color: textColor, fontWeight: showActiveState ? '700' : '500' }
+        { color: textColor, fontWeight: '800' }
       ]}>
         {label}
       </Text>
@@ -75,7 +75,7 @@ function TabItem({ routeName, isFocused, isDark, onPress, label, Icon }: any) {
   );
 }
 
-function CustomTabBar({ state, descriptors, navigation }: any) {
+function CustomTabBar({ state, descriptors, emitter, navigateToTab }: any) {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const insets = useSafeAreaInsets();
@@ -200,14 +200,16 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
               }
 
               // Normal tab click navigates between actual screens (Home <-> Photos)
-              const event = navigation.emit({
+              // expo-router 58 (SDK 58) replaced React Navigation's `navigation` prop with
+              // `emitter` + `navigateToTab` in the tabBar render prop. Same behavior as before.
+              const event = emitter.emit({
                 type: 'tabPress',
                 target: route.key,
                 canPreventDefault: true,
               });
 
               if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name, route.params);
+                navigateToTab(route.key);
               }
             };
 
@@ -345,7 +347,7 @@ const styles = StyleSheet.create({
   },
   tabLabel: {
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '800',
   },
   toastContainer: {
     position: 'absolute',
@@ -365,7 +367,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     flexShrink: 1,
   },
 });

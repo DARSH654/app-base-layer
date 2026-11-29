@@ -583,7 +583,7 @@ export default function ProfileScreen() {
                     <Text style={{ fontSize: 20, fontWeight: '800', color: isDark ? '#ffffff' : '#09090b' }}>
                       Free Account
                     </Text>
-                    <Text style={{ fontSize: 13, fontWeight: '500', color: isDark ? '#a1a1aa' : '#6b7280', marginTop: 2 }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: isDark ? '#a1a1aa' : '#6b7280', marginTop: 2 }}>
                       Upgrade to unlock full access
                     </Text>
                   </View>
@@ -592,7 +592,7 @@ export default function ProfileScreen() {
                 <View style={{ marginTop: 16, gap: 11 }}>
                   {[
                     'Unlock all viral makeup styles',
-                    'Instant access to every global look',
+                    'Access to every global look',
                     'Ultra HD export, zero watermark',
                   ].map((benefit, idx) => (
                     <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -614,7 +614,7 @@ export default function ProfileScreen() {
                         style={{
                           flex: 1,
                           fontSize: 16,
-                          fontWeight: '700',
+                          fontWeight: '800',
                           lineHeight: 22,
                           letterSpacing: -0.1,
                           color: isDark ? '#ffffff' : '#09090b',
@@ -643,7 +643,7 @@ export default function ProfileScreen() {
                     elevation: 4,
                   })}
                 >
-                  <Text style={{ fontSize: 15, fontWeight: '700', color: '#ffffff' }}>
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#ffffff' }}>
                     Upgrade to Glamly Pro
                   </Text>
                 </Pressable>
@@ -735,7 +735,7 @@ export default function ProfileScreen() {
                     </View>
                     {isExpanded && (
                       <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(150,150,150,0.12)' }}>
-                        <Text style={{ fontSize: 13, lineHeight: 20, color: isDark ? '#a1a1aa' : '#4b5563' }}>
+                        <Text style={{ fontSize: 14, fontWeight: '500', lineHeight: 20, color: isDark ? '#a1a1aa' : '#4b5563' }}>
                           {faq.a}
                         </Text>
                       </View>
@@ -1192,7 +1192,7 @@ export default function ProfileScreen() {
                 <Text
                   style={{
                     fontSize: 15,
-                    fontWeight: '700',
+                    fontWeight: '800',
                     color: isDark ? '#ffffff' : '#111827',
                   }}
                 >
@@ -1342,7 +1342,7 @@ export default function ProfileScreen() {
                 <Text
                   style={{
                     fontSize: 15,
-                    fontWeight: '700',
+                    fontWeight: '800',
                     letterSpacing: -0.2,
                     color: isDark ? '#f4f4f5' : '#111827',
                   }}
@@ -1833,7 +1833,7 @@ const styles = StyleSheet.create({
   },
   faqQuestionText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     flex: 1,
     letterSpacing: -0.2,
   },
@@ -1861,6 +1861,7 @@ const styles = StyleSheet.create({
   },
   inputBox: {
     fontSize: 16,
+    fontFamily: 'Montserrat_500Medium',
     paddingHorizontal: 16,
     paddingVertical: 10,
     height: 48,
@@ -1893,7 +1894,7 @@ const styles = StyleSheet.create({
   infoBtn: {
     padding: 2,
   },
-  rowText: { fontSize: 16, fontWeight: '700' },
+  rowText: { fontSize: 16, fontWeight: '800' },
 
   /* Divider — inset on both sides so it doesn't touch card edges */
   divider: { height: 1, marginHorizontal: 16 },
@@ -1903,7 +1904,7 @@ const styles = StyleSheet.create({
   /* Appearance option rows */
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14 },
   optionLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  optionText: { fontSize: 16, fontWeight: '700' },
+  optionText: { fontSize: 16, fontWeight: '800' },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#d1d5db' },
   radioActive: { borderColor: Colors.light.primary, borderWidth: 6 },
 
@@ -1982,7 +1983,7 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: 10,
     textAlign: 'center',
   },
@@ -2013,7 +2014,7 @@ const styles = StyleSheet.create({
   modalCloseBtnText: {
     color: '#ffffff',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   /* Bottom Account Action Buttons (Side by Side) */
@@ -2048,7 +2049,7 @@ const styles = StyleSheet.create({
   },
   logoutBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   deleteBtn: {
     backgroundColor: '#ef4444',
@@ -2064,7 +2065,7 @@ const styles = StyleSheet.create({
   versionText: {
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '800',
     marginTop: 14,
     marginBottom: 0,
   },
@@ -2114,7 +2115,7 @@ const styles = StyleSheet.create({
   },
   cancelBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   confirmBtnText: {
     color: '#ffffff',
@@ -2124,7 +2125,7 @@ const styles = StyleSheet.create({
   },
   deleteInstruction: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '800',
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -2140,6 +2141,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999,
     fontSize: 16,
+    fontFamily: 'Montserrat_500Medium',
     height: 48,
     includeFontPadding: false,
     textAlign: 'center',
@@ -2208,7 +2210,7 @@ const styles = StyleSheet.create({
   },
   clearPillText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   /* Support & Feedback Form Modal Inputs (legacy — kept for feedback modal) */
@@ -2281,13 +2283,13 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingHorizontal: 16,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   /* Modal form field labels */
   formLabel: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
     marginBottom: 6,
     paddingLeft: 2,

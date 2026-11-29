@@ -6,8 +6,8 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
-import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
+import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { useSuperwall } from 'expo-superwall';
 import { useScanStore } from '@/store/scanStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   },
   periodText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   subRateText: {
     fontSize: 13.5,
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   ctaButtonText: {
     color: '#ffffff',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.2,
   },
   trustText: {

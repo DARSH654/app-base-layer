@@ -500,7 +500,7 @@ export default function CameraScreen() {
             </Text>
           </View>
 
-          <View style={[styles.instructionList, { alignItems: 'center' }]}>
+          <View style={styles.instructionList}>
             <View style={styles.instructionRow}>
               <View style={styles.instructionDot}>
                 <Text style={styles.instructionNumber}>1</Text>
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   },
   errorTitle: {
     fontSize: 22,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: 12,
     textAlign: 'center',
   },
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   instructionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     gap: 12,
   },
   instructionDot: {
@@ -714,13 +714,15 @@ const styles = StyleSheet.create({
   },
   instructionNumber: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#ffffff',
   },
   instructionText: {
+    flex: 1,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     lineHeight: 22,
+    textAlign: 'left',
   },
   instructionTextLight: {
     color: '#1f2937',
@@ -767,7 +769,7 @@ const styles = StyleSheet.create({
   continueButtonText: {
     color: '#ffffff',
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.3,
   },
 });

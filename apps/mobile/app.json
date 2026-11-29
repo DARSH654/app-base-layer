@@ -34,6 +34,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/with-cmake-object-path-max",
       "expo-router",
       [
         "expo-splash-screen",
@@ -64,6 +65,12 @@
             "photo"
           ],
           "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
         }
       ]
     ],

@@ -8,15 +8,17 @@ import {
   TouchableWithoutFeedback,
   TouchableOpacity,
   useWindowDimensions,
+  Platform,
+  ActivityIndicator,
+  Animated,
 } from 'react-native';
-import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
+import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Upload, Camera, Sparkles, X, RotateCcw } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
-import { Platform, ActivityIndicator, Animated } from 'react-native';
 import { useScanStore } from '@/store/scanStore';
 import { globalCompareSheetRef } from '@/utils/globalRefs';
 import { GenerationSettingsModal } from './GenerationSettingsModal';
@@ -542,9 +544,9 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   orLine: { flex: 1, height: 1 },
-  orText: { fontSize: 13, fontWeight: '700', letterSpacing: 0.8 },
-  primaryBtnText: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
-  clickPhotoBtnText: { fontSize: 15, fontWeight: '700' },
+  orText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.8 },
+  primaryBtnText: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
+  clickPhotoBtnText: { fontSize: 15, fontWeight: '800' },
 
   // ── Selected Photo state styles ─────────────────────────────────────────
   selectedHeaderRow: {
@@ -569,7 +571,7 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
-  retakeBtnText: { fontSize: 14, fontWeight: '700', color: '#000000' },
+  retakeBtnText: { fontSize: 14, fontWeight: '800', color: '#000000' },
   previewBox: {
     borderRadius: 20,
     overflow: 'hidden',

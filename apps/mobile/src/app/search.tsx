@@ -10,9 +10,9 @@ import {
   Keyboard,
   ScrollView,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { FlashList } from '@shopify/flash-list';
-import { Text } from '@/components/AppText';
 import { FavoriteToast } from '@/components/FavoriteToast';
 import { EmptyStateView } from '@/components/EmptyStateView';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -338,7 +338,7 @@ export default function SearchScreen() {
                     position: 'absolute',
                     left: 4,
                     right: 0,
-                    fontFamily: 'Outfit_600SemiBold',
+                    fontFamily: 'Montserrat_600SemiBold',
                     color: isDark ? '#71717a' : '#9ca3af',
                   },
                 ]}
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
-    fontFamily: 'Outfit_500Medium',
+    fontFamily: 'Montserrat_500Medium',
     includeFontPadding: false,
     paddingVertical: 0,
   },
@@ -658,7 +658,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     maxWidth: '85%',
   },
-  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '700' },
+  styleNameText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
   continueWrapper: {
     position: 'absolute',
     left: 18,

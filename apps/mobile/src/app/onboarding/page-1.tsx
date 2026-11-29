@@ -1,6 +1,6 @@
 import React, { useRef, useState, useCallback } from 'react';
 import { StyleSheet, View, Pressable, Image, useWindowDimensions, BackHandler } from 'react-native';
-import { Text, TitleText } from '@/components/AppText';
+import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import Animated, {
@@ -169,7 +169,7 @@ export default function OnboardingFlow() {
                       locations={[0, 0.45, 0.72, 1]}
                       style={styles.imageOverlay}
                     >
-                      <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
+                      <Text style={styles.imageSlideTitleText}>{item.title}</Text>
                       <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
@@ -188,14 +188,14 @@ export default function OnboardingFlow() {
                       locations={[0, 0.35, 0.68, 1]}
                       style={styles.imageOverlay}
                     >
-                      <TitleText style={styles.imageSlideTitleText}>{item.title}</TitleText>
+                      <Text style={styles.imageSlideTitleText}>{item.title}</Text>
                       <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
                 ) : (
                   // Plain text slide
                   <View style={styles.content}>
-                    <TitleText style={styles.slideTitle}>{item.title}</TitleText>
+                    <Text style={styles.slideTitle}>{item.title}</Text>
                     <Text style={styles.slideSubtitle}>{item.subtitle}</Text>
                   </View>
                 )}

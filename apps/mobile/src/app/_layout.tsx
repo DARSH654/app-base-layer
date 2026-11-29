@@ -2,7 +2,7 @@ import '@/lib/globalNavigationGuard';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useFonts, Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, Outfit_800ExtraBold } from '@expo-google-fonts/outfit';
+import { useFonts, Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold, Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
 import { Stack } from 'expo-router';
 
 const CustomLightTheme = {
@@ -29,6 +29,7 @@ const CustomDarkTheme = {
 
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SuperwallProvider, useSuperwall, useUser } from 'expo-superwall';
+import { NavigationBar } from 'expo-navigation-bar';
 import { detectActivePlanFromCustomerInfo } from '@/utils/purchaseCredits';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,38 +95,45 @@ function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: bool
   const insets = useSafeAreaInsets();
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        animation: 'slide_from_right',
-        navigationBarColor: isDark ? '#000000' : '#F5F5F7',
-        contentStyle: {
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-          backgroundColor: isDark ? '#121212' : '#F5F5F7',
-        },
-      }}
-    >
-      <Stack.Protected guard={!isCompleted}>
-        <Stack.Screen name="onboarding" options={{ animation: 'slide_from_left' }} />
-      </Stack.Protected>
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+          contentStyle: {
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+            backgroundColor: isDark ? '#121212' : '#F5F5F7',
+          },
+        }}
+      >
+        <Stack.Protected guard={!isCompleted}>
+          <Stack.Screen name="onboarding" options={{ animation: 'slide_from_left' }} />
+        </Stack.Protected>
 
-      <Stack.Protected guard={isCompleted}>
-        <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
-        <Stack.Screen name="profile" />
-        <Stack.Screen name="favorites" />
-        <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="camera" />
-        <Stack.Screen name="select-scans" />
-        <Stack.Screen name="credits" />
-        <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-      </Stack.Protected>
+        <Stack.Protected guard={isCompleted}>
+          <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
+          <Stack.Screen name="profile" />
+          <Stack.Screen name="favorites" />
+          <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
+          <Stack.Screen name="camera" />
+          <Stack.Screen name="select-scans" />
+          <Stack.Screen name="credits" />
+          <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        </Stack.Protected>
 
-      <Stack.Screen name="privacy-policy" />
-      <Stack.Screen name="terms-of-service" />
-      <Stack.Screen name="refund-cancellation" />
-      <Stack.Screen name="data-deletion" />
-    </Stack>
+        <Stack.Screen name="privacy-policy" />
+        <Stack.Screen name="terms-of-service" />
+        <Stack.Screen name="refund-cancellation" />
+        <Stack.Screen name="data-deletion" />
+      </Stack>
+      {/* Edge-to-edge: the system nav bar is transparent, so it always shows the
+          app content behind it. Disabling contrast (config plugin + theme) removes
+          the OS light scrim, and this keeps the nav-bar buttons readable by flipping
+          their color with the app theme. `dark`/`light` below refer to the bar
+          background the buttons are drawn for (per expo-navigation-bar). */}
+      <NavigationBar style={isDark ? 'light' : 'dark'} />
+    </>
   );
 }
 
@@ -135,16 +143,14 @@ export default function RootLayout() {
   const checkOnboardingStatus = useOnboardingStore((s) => s.checkOnboardingStatus);
   const blurTargetRef = React.useRef<View>(null);
 
+  // Single app-wide font family: Montserrat. Every weight comes from the package so
+  // all Android devices render identical weights (no local files to go missing).
   const [fontsLoaded] = useFonts({
-    Outfit_400Regular,
-    Outfit_500Medium,
-    Outfit_600SemiBold,
-    Outfit_700Bold,
-    Outfit_800ExtraBold,
-    Outfit_900Black: require('../../assets/fonts/Outfit_900Black.ttf'),
-    Montserrat_600SemiBold: require('../../assets/fonts/Montserrat_600SemiBold.ttf'),
-    Montserrat_700Bold: require('../../assets/fonts/Montserrat_700Bold.ttf'),
-    Montserrat_800ExtraBold: require('../../assets/fonts/Montserrat_800ExtraBold.ttf'),
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+    Montserrat_700Bold,
+    Montserrat_800ExtraBold,
   });
 
   useEffect(() => {

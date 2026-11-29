@@ -14,8 +14,8 @@ import {
   Modal,
   Linking,
 } from 'react-native';
-import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { Text } from '@/components/AppText';
+import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
 import { ArrowLeftRight, ChevronDown, Maximize2, Download, Share2, Check } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
   },
   selectScanText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   card: {
     marginHorizontal: 20,
@@ -727,7 +727,7 @@ const styles = StyleSheet.create({
   labelText: {
     color: '#ffffff',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   actionsRow: {
     flexDirection: 'row',
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   },
   actionBtnText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   toastContainer: {
     position: 'absolute',
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     flexShrink: 1,
   },
 });

@@ -10,6 +10,7 @@ import {
   Image,
   Platform,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -19,7 +20,6 @@ import Animated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
-import { Text } from '@/components/AppText';
 import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useScanStore } from '@/store/scanStore';
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
     marginBottom: 8,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   },
   dropdownPillText: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   dropdownMenu: {
@@ -552,10 +552,10 @@ const styles = StyleSheet.create({
   },
   dropdownOptionText: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   dropdownOptionTextSelected: {
-    fontWeight: '700',
+    fontWeight: '800',
   },
   dropdownOptionActiveLight: {},
   dropdownOptionActiveDark: {},
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
   intensityPillDark: {},
   intensityPillText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   skinToneRow: {
@@ -609,7 +609,7 @@ const styles = StyleSheet.create({
   },
   skinToneText: {
     fontSize: 15.5,
-    fontWeight: '700',
+    fontWeight: '800',
     flex: 1,
   },
   blurOverlay: {
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   },
   blurStatusText: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     textAlign: 'center',
     letterSpacing: -0.2,
   },
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
   },
   cancelBtnText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   confirmBtnText: {
     color: '#ffffff',

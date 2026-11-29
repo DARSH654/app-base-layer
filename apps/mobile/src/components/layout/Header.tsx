@@ -85,10 +85,9 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontSize: 18,
-    fontWeight: '800',
     color: '#937abd',
     letterSpacing: 0.5,
-    fontFamily: 'Outfit_800ExtraBold'
+    fontFamily: 'Montserrat_700Bold'
   },
   rightActions: {
     flexDirection: 'row',

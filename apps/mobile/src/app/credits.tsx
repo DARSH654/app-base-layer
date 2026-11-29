@@ -630,7 +630,7 @@ export default function CreditsScreen() {
           <Text
             style={{
               fontSize: 15,
-              fontWeight: '700',
+              fontWeight: '800',
               color: '#ffffff',
             }}
           >
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
   },
   poolBadgeTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
   },
   poolBadgeSubtitle: {
@@ -820,7 +820,7 @@ const styles = StyleSheet.create({
   },
   creditsBigNum: {
     fontSize: 48,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -1.5,
     lineHeight: 52,
   },
@@ -850,12 +850,12 @@ const styles = StyleSheet.create({
   },
   progressStatusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: 0.1,
   },
   progressPercentText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   progressBarBg: {
     height: 8,
@@ -962,7 +962,7 @@ const styles = StyleSheet.create({
   },
   periodText: {
     fontSize: 14.5,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   subRateText: {
     fontSize: 13.5,
@@ -1181,7 +1181,7 @@ const styles = StyleSheet.create({
   },
   faqQuestionText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     flex: 1,
     letterSpacing: -0.2,
   },

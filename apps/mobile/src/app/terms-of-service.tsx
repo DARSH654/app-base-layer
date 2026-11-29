@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   },
   sectionHeading: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '800',
     marginTop: 22,
     marginBottom: 8,
     letterSpacing: -0.2,

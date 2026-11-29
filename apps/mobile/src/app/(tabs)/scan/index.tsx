@@ -11,7 +11,7 @@ import {
   Modal,
   TextInput,
   TouchableOpacity,
-  TouchableWithoutFeedback
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { EmptyStateView } from '@/components/EmptyStateView';
@@ -401,7 +401,7 @@ export default function ScanLandingScreen() {
                             <Text style={[
                               styles.dropdownItemText,
                               { color: isDark ? '#ffffff' : '#111827' },
-                              timelineFilter === item.key && { fontWeight: '700' }
+                              timelineFilter === item.key && { fontWeight: '800' }
                             ]}>
                               {item.label}
                             </Text>
@@ -730,7 +730,7 @@ const styles = StyleSheet.create({
   bgDark: { backgroundColor: '#121212' },
   scrollContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12 },
   content: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, minHeight: 400 },
-  title: { fontSize: 24, fontWeight: '700', marginBottom: 8 },
+  title: { fontSize: 24, fontWeight: '800', marginBottom: 8 },
   textLight: { color: '#111827' },
   textDark: { color: '#ffffff' },
   subtitle: { fontSize: 16, color: '#6b7280', textAlign: 'center', marginBottom: 40 },
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
   },
   resultsTitle: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   // Score card
   scoreCard: {
@@ -925,7 +925,7 @@ const styles = StyleSheet.create({
   },
   skinTypeValue: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#a855f7',
     marginBottom: 6,
   },
@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   metaBox: {
     marginTop: 16,
@@ -1037,8 +1037,8 @@ const styles = StyleSheet.create({
   },
   toastLight: { backgroundColor: '#111827', borderColor: '#374151' },
   toastDark: { backgroundColor: '#ffffff', borderColor: '#e5e7eb' },
-  toastTextLight: { fontSize: 14, fontWeight: '500', fontFamily: 'Outfit_500Medium', textAlign: 'center', color: '#ffffff' },
-  toastTextDark: { fontSize: 14, fontWeight: '500', fontFamily: 'Outfit_500Medium', textAlign: 'center', color: '#111827' },
+  toastTextLight: { fontSize: 14, fontFamily: 'Montserrat_700Bold', textAlign: 'center', color: '#ffffff' },
+  toastTextDark: { fontSize: 14, fontFamily: 'Montserrat_700Bold', textAlign: 'center', color: '#111827' },
 
   // New Scans History UI & Filtering Styles
   historyContent: {
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
   },
   scanCountText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // Right-side action cluster (timeline filter + toggle)
@@ -1151,7 +1151,7 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // Dropdown Overlay Menu
@@ -1201,7 +1201,7 @@ const styles = StyleSheet.create({
   },
   dropdownItemText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     textAlign: 'center',
   },
 
@@ -1250,7 +1250,7 @@ const styles = StyleSheet.create({
   datePillText: {
     color: '#ffffff',
     fontSize: 10,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // List View (1 Column / Big Cards)
@@ -1302,7 +1302,7 @@ const styles = StyleSheet.create({
   scoreBadgePillText: {
     color: '#937abd',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   statusTagPill: {
     flexDirection: 'row',
@@ -1336,7 +1336,7 @@ const styles = StyleSheet.create({
   },
   scanBoxDate: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   scanBoxStatus: {
     fontSize: 11,
@@ -1375,7 +1375,7 @@ const styles = StyleSheet.create({
   resetFiltersBtnText: {
     color: '#ffffff',
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 
   // Custom Date Modal Styles
@@ -1445,7 +1445,7 @@ const styles = StyleSheet.create({
   },
   inputLabel: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   dateInput: {
     height: 46,
@@ -1453,7 +1453,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 14,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: 'Montserrat_600SemiBold',
   },
   inputLight: {
     backgroundColor: '#f4f4f5',
@@ -1491,7 +1491,7 @@ const styles = StyleSheet.create({
   },
   modalBtnSecondaryText: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   modalBtnPrimary: {
     flex: 1.5,
@@ -1504,7 +1504,7 @@ const styles = StyleSheet.create({
   modalBtnPrimaryText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   selectTickCircle: {
     position: 'absolute',
@@ -1543,7 +1543,7 @@ const styles = StyleSheet.create({
   },
   floatingDeleteText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   deleteModalOverlay: {
     flex: 1,
@@ -1607,7 +1607,7 @@ const styles = StyleSheet.create({
   },
   deleteModalCancelText: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   deleteModalConfirmBtn: {
     flex: 1,
@@ -1625,7 +1625,7 @@ const styles = StyleSheet.create({
   deleteModalConfirmText: {
     color: '#ffffff',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
   },
 });
 
