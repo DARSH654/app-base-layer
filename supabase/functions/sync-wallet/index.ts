@@ -32,6 +32,17 @@ serve(async (req: Request) => {
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const admin = createClient(supabaseUrl, serviceRoleKey);
 
+    if (action === 'delete_wallet') {
+      const { error } = await admin
+        .from('subscription_wallets')
+        .delete()
+        .eq('store_transaction_id', transactionId.trim());
+      if (error) {
+        return jsonResponse({ error: error.message }, 500);
+      }
+      return jsonResponse({ deleted: true }, 200);
+    }
+
     if (action === 'add_credits') {
       const creditAmount = typeof amount === 'number' ? Math.floor(amount) : 0;
       if (creditAmount <= 0) {

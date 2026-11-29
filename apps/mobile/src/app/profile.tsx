@@ -735,7 +735,7 @@ export default function ProfileScreen() {
                     </View>
                     {isExpanded && (
                       <View style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(150,150,150,0.12)' }}>
-                        <Text style={{ fontSize: 14, fontWeight: '500', lineHeight: 20, color: isDark ? '#a1a1aa' : '#4b5563' }}>
+                        <Text style={{ fontSize: 13, fontWeight: '500', lineHeight: 20, color: isDark ? '#a1a1aa' : '#4b5563' }}>
                           {faq.a}
                         </Text>
                       </View>

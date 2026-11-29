@@ -908,6 +908,25 @@ export const useScanStore = create<ScanState>()(
       clearImage: () => set({ imageUri: null, scanResult: null, error: null, isLoading: false }),
 
       resetAccountData: async () => {
+        const txId = (get().storeTransactionId || '').trim();
+        if (txId.length >= 4) {
+          try {
+            await fetch(getSyncWalletUrl(), {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: getSupabaseAnonKey(),
+                Authorization: `Bearer ${getSupabaseAnonKey()}`,
+              },
+              body: JSON.stringify({
+                transactionId: txId,
+                action: 'delete_wallet',
+              }),
+            });
+          } catch {
+            // Best-effort cloud wipe; still proceed with local wipe
+          }
+        }
         set({
           imageUri: null,
           scanResult: null,
@@ -921,6 +940,7 @@ export const useScanStore = create<ScanState>()(
           isGenerating: false,
           isPro: false,
           activePlan: null,
+          storeTransactionId: null,
           userTokens: 0,
           weeklyAllowance: 0,
           purchasedCredits: 0,
