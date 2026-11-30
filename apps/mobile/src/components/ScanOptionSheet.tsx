@@ -40,7 +40,7 @@ export interface ScanOptionSheetProps {
 const H_PAD = 20;
 
 export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetProps>(
-  ({ isDark, onOpen, onClose }, ref) => {
+  function ScanOptionSheet({ isDark, onOpen, onClose }, ref) {
     const sheetRef = useRef<ActionSheetRef>(null);
     const router = useRouter();
     const { width: SCREEN_WIDTH } = useWindowDimensions();

@@ -141,7 +141,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
   const checkOnboardingStatus = useOnboardingStore((s) => s.checkOnboardingStatus);
-  const blurTargetRef = React.useRef<View>(null);
+  const blurTargetRef = React.useRef<any>(null);
 
   // Single app-wide font family: Montserrat. Every weight comes from the package so
   // all Android devices render identical weights (no local files to go missing).

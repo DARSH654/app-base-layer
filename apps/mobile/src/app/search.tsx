@@ -181,7 +181,7 @@ export default function SearchScreen() {
     Keyboard.dismiss();
   }, [isPro, router, addHistory]);
 
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<any>(null);
 
   const handleSelectHistory = useCallback(
     (term: string) => {

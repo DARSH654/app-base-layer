@@ -145,7 +145,7 @@ function ToggleSwitch({
 }
 
 // Memoized modal action button that owns its disabled state so typing never re-renders the parent modal
-const MemoizedModalSubmitButton = React.memo(({
+const MemoizedModalSubmitButton = React.memo(function MemoizedModalSubmitButton({
   primaryColor,
   isDark,
   label,
@@ -159,7 +159,7 @@ const MemoizedModalSubmitButton = React.memo(({
   onPress: () => void;
   registerFieldMutated: (cb: () => void) => void;
   checkFormValid: () => boolean;
-}) => {
+}) {
   const [isDisabled, setIsDisabled] = React.useState(true);
 
   const handleFieldMutated = React.useCallback(() => {
@@ -1662,7 +1662,7 @@ export default function ProfileScreen() {
                 </Text>
 
                 <Text style={[styles.modalDescTwoLines, { textAlign: 'center', marginBottom: 18 }, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-                  We'd love to know what you think of Glamly and how we can make your experience even better!
+                  We&apos;d love to know what you think of Glamly and how we can make your experience even better!
                 </Text>
               </View>
 

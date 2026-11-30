@@ -25,6 +25,6 @@ export const useThemeStore = create<ThemeState>((set) => ({
 // Listen for system-level theme changes when in system mode
 Appearance.addChangeListener(({ colorScheme }) => {
   if (useThemeStore.getState().selectedOption === 'system') {
-    useThemeStore.setState({ colorScheme });
+    useThemeStore.setState({ colorScheme: colorScheme ?? 'light' });
   }
 });

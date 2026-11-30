@@ -44,7 +44,7 @@ const MAX_CARD_H = 560;
 const DEFAULT_CARD_H = 560;
 
 export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
-  ({ isDark, onOpen, onClose }, ref) => {
+  function CompareSheet({ isDark, onOpen, onClose }, ref) {
     const sheetRef = useRef<ActionSheetRef>(null);
     const router = useRouter();
     const insets = useSafeAreaInsets();
@@ -114,7 +114,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
     const [containerWidth, setContainerWidth] = useState(Math.min(SCREEN_WIDTH, 600) - 60);
     const containerWidthRef = useRef(Math.min(SCREEN_WIDTH, 600) - 60);
     const containerPageXRef = useRef(30);
-    const sliderBoxRef = useRef<View>(null);
+    const sliderBoxRef = useRef<any>(null);
     const [isSlidingCompare, setIsSlidingCompare] = useState(false);
 
     const [compareCardHeight, setCompareCardHeight] = useState(DEFAULT_CARD_H);
@@ -189,7 +189,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
           if (typeof x === 'number' && Number.isFinite(x)) {
             setSliderPercentage(Math.max(0, Math.min(100, (x / w) * 100)));
           }
-          sliderBoxRef.current?.measureInWindow((winX) => {
+          sliderBoxRef.current?.measureInWindow((winX: number) => {
             if (typeof winX === 'number' && Number.isFinite(winX)) {
               containerPageXRef.current = winX;
             }
@@ -327,7 +327,7 @@ export const CompareSheet = forwardRef<CompareSheetRef, CompareSheetProps>(
                   const w = e.nativeEvent.layout.width;
                   containerWidthRef.current = w;
                   setContainerWidth(w);
-                  sliderBoxRef.current?.measureInWindow((winX) => {
+                  sliderBoxRef.current?.measureInWindow((winX: number) => {
                     if (typeof winX === 'number' && Number.isFinite(winX)) {
                       containerPageXRef.current = winX;
                     }
