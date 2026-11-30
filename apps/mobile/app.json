@@ -43,6 +43,10 @@
           "android": {
             "image": "./assets/images/app_logo.png",
             "imageWidth": 120
+          },
+          "dark": {
+            "backgroundColor": "#09090b",
+            "image": "./assets/images/app_logo.png"
           }
         }
       ],

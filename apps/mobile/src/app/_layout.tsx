@@ -93,6 +93,7 @@ function SubscriptionSync() {
 
 function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: boolean }) {
   const insets = useSafeAreaInsets();
+  console.log('[DebugLog][NavTiming] RootStack render', { ts: Date.now(), isCompleted, isDark });
 
   return (
     <>
