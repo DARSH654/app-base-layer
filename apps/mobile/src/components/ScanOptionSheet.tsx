@@ -352,10 +352,13 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
                   <Pressable
                     onPress={handleRetake}
                     hitSlop={12}
-                    style={styles.retakeBtn}
+                    style={[
+                      styles.retakeBtn,
+                      { backgroundColor: isDark ? '#27272a' : '#ffffff' },
+                    ]}
                   >
-                    <RotateCcw size={16} color="#000000" strokeWidth={2.5} />
-                    <Text style={styles.retakeBtnText}>Retake</Text>
+                    <RotateCcw size={16} color={isDark ? '#ffffff' : '#000000'} strokeWidth={2.5} />
+                    <Text style={[styles.retakeBtnText, { color: isDark ? '#ffffff' : '#000000' }]}>Retake</Text>
                   </Pressable>
                 </View>
 
@@ -563,15 +566,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 999,
-    // Always white, uplifted pill
-    backgroundColor: '#ffffff',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
     elevation: 4,
   },
-  retakeBtnText: { fontSize: 14, fontWeight: '800', color: '#000000' },
+  retakeBtnText: { fontSize: 14, fontWeight: '800' },
   previewBox: {
     borderRadius: 20,
     overflow: 'hidden',

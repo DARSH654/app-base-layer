@@ -2,8 +2,8 @@ import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const RESOLUTION_COSTS: Record<string, number> = {
-  'High Quality': 1,
-  'Full HD Quality': 3,
+  'High Quality': 2,
+  'Full HD Quality': 4,
   'Cinema 4K Ultra': 8,
 };
 

@@ -20,7 +20,7 @@ import Animated, {
   cancelAnimation,
 } from 'react-native-reanimated';
 import { BlurView } from 'expo-blur';
-import { ChevronDown, ArrowUpRight } from 'lucide-react-native';
+import { ChevronDown, ArrowUpRight, AlertTriangle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useScanStore } from '@/store/scanStore';
 import { InsufficientCreditsModal } from './InsufficientCreditsModal';
@@ -72,6 +72,10 @@ export function GenerationSettingsModal({
   const [internalSkinTone, setInternalSkinTone] = useState(true);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [insufficientCreditsModalVisible, setInsufficientCreditsModalVisible] = useState(false);
+  const [errorModal, setErrorModal] = useState<{ visible: boolean; message: string }>({
+    visible: false,
+    message: '',
+  });
   const [isGenerating, setIsGenerating] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
 
@@ -122,6 +126,7 @@ export function GenerationSettingsModal({
     if (!visible) {
       isSubmittingRef.current = false;
       setIsGenerating(false);
+      setErrorModal({ visible: false, message: '' });
     }
   }, [visible]);
 
@@ -202,10 +207,12 @@ export function GenerationSettingsModal({
         if (!genResult.success) {
           // If generation failed to produce output, automatically refund tokens to wallet!
           refundTokens(requiredCredits);
-          Alert.alert(
-            'Generation Interrupted',
-            'Could not complete generation. Your credits have been returned to your wallet.',
-          );
+          setErrorModal({
+            visible: true,
+            message:
+              genResult.message ||
+              'Could not complete generation. Your credits have been returned to your wallet.',
+          });
           return;
         }
 
@@ -215,10 +222,10 @@ export function GenerationSettingsModal({
       } catch {
         // Interrupted by network crash or app error: auto refund immediately
         refundTokens(requiredCredits);
-        Alert.alert(
-          'Connection Error',
-          'Generation was interrupted. Your credits have been returned to your wallet.',
-        );
+        setErrorModal({
+          visible: true,
+          message: 'Connection error. Your credits have been returned to your wallet.',
+        });
       } finally {
         setIsGenerating(false);
       }
@@ -399,6 +406,127 @@ export function GenerationSettingsModal({
         selectedResolution={resolution}
         onClose={() => setInsufficientCreditsModalVisible(false)}
       />
+
+      {/* Generation Failed Modal (matching Restore Purchases Modal UI) */}
+      <Modal
+        visible={errorModal.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setErrorModal({ visible: false, message: '' })}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setErrorModal({ visible: false, message: '' })}
+        >
+          <Pressable
+            style={[styles.modalCard, isDark ? styles.modalCardDark : styles.modalCardLight]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View
+              style={{
+                width: 68,
+                height: 68,
+                borderRadius: 34,
+                backgroundColor: isDark ? '#450a0a' : '#fee2e2',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 16,
+              }}
+            >
+              <AlertTriangle size={32} color="#dc2626" strokeWidth={2} />
+            </View>
+
+            <Text
+              style={{
+                fontSize: 21,
+                fontWeight: '800',
+                letterSpacing: -0.3,
+                textAlign: 'center',
+                marginBottom: 8,
+                color: isDark ? '#ffffff' : '#111827',
+              }}
+            >
+              Generation Failed
+            </Text>
+            <Text
+              style={{
+                fontSize: 13.5,
+                fontWeight: '600',
+                textAlign: 'center',
+                lineHeight: 20,
+                marginBottom: 20,
+                color: isDark ? '#a1a1aa' : '#6b7280',
+              }}
+            >
+              {errorModal.message}
+            </Text>
+
+            <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
+              <Pressable
+                onPress={() => setErrorModal({ visible: false, message: '' })}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  paddingVertical: 15,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: isDark ? '#27272a' : '#ffffff',
+                  borderWidth: 1,
+                  borderColor: isDark ? '#3f3f46' : '#e5e7eb',
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.08,
+                  shadowRadius: 4,
+                  elevation: 3,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '800',
+                    color: isDark ? '#ffffff' : '#111827',
+                  }}
+                >
+                  Cancel
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  setErrorModal({ visible: false, message: '' });
+                  handleContinue();
+                }}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  paddingVertical: 15,
+                  borderRadius: 999,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: primaryColor,
+                  shadowColor: '#000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.16,
+                  shadowRadius: 5,
+                  elevation: 3,
+                  opacity: pressed ? 0.85 : 1,
+                })}
+              >
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '800',
+                    color: '#ffffff',
+                  }}
+                >
+                  Try Again
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Modal>
   );
 }

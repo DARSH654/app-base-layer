@@ -203,6 +203,29 @@ const getGeminiEndpoint = () =>
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
 const GEMINI_TIMEOUT_MS = 35_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
+const MIN_GENERATION_DISPLAY_MS = 3_000;
+const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
+
+let cachedDeviceId: string | null = null;
+async function getOrCreateDeviceId(): Promise<string> {
+  if (cachedDeviceId) return cachedDeviceId;
+  try {
+    const existing = await fastStateStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing && existing.trim().length >= 8) {
+      cachedDeviceId = existing.trim();
+      return cachedDeviceId;
+    }
+    const generated = `glamly_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    await fastStateStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
+    cachedDeviceId = generated;
+    return generated;
+  } catch {
+    if (!cachedDeviceId) {
+      cachedDeviceId = `glamly_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+    return cachedDeviceId;
+  }
+}
 
 let isGenerationInFlight = false;
 let lastGenerationCompletedAt = 0;
@@ -736,7 +759,7 @@ export const useScanStore = create<ScanState>()(
           return { success: false, message: 'Please wait a moment before generating again.' };
         }
 
-        const { selectedPhotoForHome, selectedStyle, selectedStyleImage, isPro, lastReservedBreakdown } = get();
+        const { selectedPhotoForHome, selectedStyle, isPro, lastReservedBreakdown } = get();
         if (!selectedPhotoForHome || !selectedStyle) {
           set({ isGenerating: false });
           return { success: false, message: 'No photo or style selected.' };
@@ -748,10 +771,12 @@ export const useScanStore = create<ScanState>()(
         }
 
         isGenerationInFlight = true;
+        const genStartedAt = Date.now();
         set({ isGenerating: true, error: null });
         try {
           const proxyUrl = getGeminiProxyUrl();
           const apiKey = getGeminiApiKey();
+          const deviceId = await getOrCreateDeviceId();
 
           // Read input selfie as base64
           let base64: string;
@@ -790,7 +815,7 @@ export const useScanStore = create<ScanState>()(
                 headers: {
                   'Content-Type': 'application/json',
                   apikey: getSupabaseAnonKey(),
-                  'x-device-id': 'glamly-android-client',
+                  'x-device-id': deviceId,
                 },
                 body: JSON.stringify({
                   style: selectedStyle,
@@ -859,45 +884,34 @@ export const useScanStore = create<ScanState>()(
             if (optimizedPath !== tempPath && optimizedPath !== permanentPath) {
               FileSystem.deleteAsync(optimizedPath, { idempotent: true }).catch(() => {});
             }
+
+            // Ensure loading overlay stays visible for at least 3s on fast responses;
+            // if Gemini took >= 3s, show result immediately without extra delay.
+            const elapsed = Date.now() - genStartedAt;
+            if (elapsed < MIN_GENERATION_DISPLAY_MS) {
+              await new Promise((r) => setTimeout(r, MIN_GENERATION_DISPLAY_MS - elapsed));
+            }
+
             set({ generatedPhotoUri: permanentPath, isGenerating: false, lastReservedBreakdown: null });
             await get().addSavedPhoto(permanentPath, 'generated');
             lastGenerationCompletedAt = Date.now();
             return { success: true };
           }
 
-          // ── Temporary Placeholder Generation Logic (429 / Free Plan / Unconfigured) ──
-          await new Promise((r) => setTimeout(r, 1200));
-          const fallback = selectedStyleImage || selectedPhotoForHome;
-          if (fallback) {
-            await get().setGeneratedPhotoUri(fallback);
-            set({ isGenerating: false, lastReservedBreakdown: null });
-            lastGenerationCompletedAt = Date.now();
-            return {
-              success: true,
-              rateLimited429: wasRateLimited,
-              message: wasRateLimited
-                ? '429 Error: API rate/quota limit reached on free plan. Loaded placeholder preview.'
-                : 'API preview unavailable. Loaded placeholder preview.',
-            };
-          }
           set({ isGenerating: false });
-          return { success: false };
+          return {
+            success: false,
+            rateLimited429: wasRateLimited,
+            message: wasRateLimited
+              ? 'Server is busy right now. Please try again in a moment.'
+              : 'Could not generate your photo. Please try again.',
+          };
         } catch {
-          // ── Graceful Fallback On Network / 429 Rate Limit Errors ──
-          await new Promise((r) => setTimeout(r, 1000));
-          const fallback = selectedStyleImage || selectedPhotoForHome;
-          if (fallback) {
-            await get().setGeneratedPhotoUri(fallback);
-            set({ isGenerating: false, lastReservedBreakdown: null });
-            lastGenerationCompletedAt = Date.now();
-            return {
-              success: true,
-              rateLimited429: true,
-              message: '429 / Network fallback: Loaded placeholder preview.',
-            };
-          }
           set({ isGenerating: false });
-          return { success: false };
+          return {
+            success: false,
+            message: 'Connection error. Please check your internet and try again.',
+          };
         } finally {
           isGenerationInFlight = false;
         }
