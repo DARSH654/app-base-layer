@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -40,7 +40,7 @@ export default function SelectScansScreen() {
 
   const params = useLocalSearchParams<{ selectedIds?: string }>();
 
-  // Default: nothing selected — user picks both themselves
+  // Default: nothing selected â€” user picks both themselves
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Timeline filter state
@@ -237,7 +237,7 @@ export default function SelectScansScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: isDark ? '#121212' : '#f5f5f7', paddingTop: insets.top }]}>
-      {/* ── Scan List ScrollView (Header inline inside content so it scrolls UPWARDS) ── */}
+      {/* â”€â”€ Scan List ScrollView (Header inline inside content so it scrolls UPWARDS) â”€â”€ */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -318,7 +318,7 @@ export default function SelectScansScreen() {
           </View>
         </View>
 
-        {/* Grid View — 2 columns or Empty State */}
+        {/* Grid View â€” 2 columns or Empty State */}
         {filteredScans.length > 0 ? (
           <View style={styles.grid}>
             {filteredScans.map((scan) => {
@@ -352,7 +352,7 @@ export default function SelectScansScreen() {
                       )}
                     </View>
 
-                    {/* Date Pill at bottom left — dark translucent background (rgba(0,0,0,0.55)) */}
+                    {/* Date Pill at bottom left â€” dark translucent background (rgba(0,0,0,0.55)) */}
                     <View style={styles.datePillBottomLeft}>
                       <Text style={styles.datePillText}>{scan.date}</Text>
                     </View>
@@ -366,7 +366,7 @@ export default function SelectScansScreen() {
         )}
       </ScrollView>
 
-      {/* ── Custom Date Range Selection Modal ── */}
+      {/* â”€â”€ Custom Date Range Selection Modal â”€â”€ */}
       <Modal
         visible={isCustomModalOpen}
         transparent={true}
@@ -430,13 +430,13 @@ export default function SelectScansScreen() {
               {(startDate.trim().length >= 6 && !isStartDateValid) || (endDate.trim().length >= 6 && !isEndDateValid) ? (
                 <View style={styles.validationBox}>
                   <Text style={{ fontSize: 12, color: '#ef4444', fontWeight: '500' }}>
-                    ❌ Please enter dates in valid format (e.g. 2026-07-01 or 2026-7-1).
+                    âŒ Please enter dates in valid format (e.g. 2026-07-01 or 2026-7-1).
                   </Text>
                 </View>
               ) : isStartDateValid && isEndDateValid && new Date(normalizedStart!).getTime() > new Date(normalizedEnd!).getTime() ? (
                 <View style={styles.validationBox}>
                   <Text style={{ fontSize: 12, color: '#ef4444', fontWeight: '500' }}>
-                    ❌ Start date cannot be after End date.
+                    âŒ Start date cannot be after End date.
                   </Text>
                 </View>
               ) : null}
@@ -478,7 +478,7 @@ export default function SelectScansScreen() {
         </TouchableOpacity>
       </Modal>
 
-      {/* ── Collapsible Bottom Panel (Stuck at the bottom) ── */}
+      {/* â”€â”€ Collapsible Bottom Panel (Stuck at the bottom) â”€â”€ */}
       <View
         style={[
           styles.bottomPanel,
@@ -808,6 +808,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 14,
     fontSize: 14,
+    fontWeight: '600',
     fontFamily: 'Montserrat_600SemiBold',
   },
   inputLight: {
@@ -1005,6 +1006,7 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 17,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 22,
     width: '100%',

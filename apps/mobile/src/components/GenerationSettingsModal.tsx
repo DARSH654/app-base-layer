@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -126,7 +126,7 @@ export function GenerationSettingsModal({
   }, [visible]);
 
   const handleContinue = async () => {
-    // ── PERMANENT ANTI-EXPLOIT 3: Synchronous double-tap thread lock ──
+    // â”€â”€ PERMANENT ANTI-EXPLOIT 3: Synchronous double-tap thread lock â”€â”€
     // Immediately blocks any subsequent tap before async microtask queue can process
     if (isSubmittingRef.current || isGenerating) {
       Alert.alert('Please Wait', 'Too many requests, try after a minute.');
@@ -154,7 +154,7 @@ export function GenerationSettingsModal({
         Alert.alert('Missing Selection', 'Please select a photo and a makeup style first.');
         return;
       }
-      // ── ANTI-EXPLOIT 9: Strict Resolution Whitelist Gate ──
+      // â”€â”€ ANTI-EXPLOIT 9: Strict Resolution Whitelist Gate â”€â”€
       // Strictly enforces known resolution tiers and prevents tampering or cheap fallback undercharging
       if (!(resolution in RESOLUTION_COSTS)) {
         Alert.alert('Invalid Selection', 'Please select a valid generation resolution.');
@@ -183,7 +183,7 @@ export function GenerationSettingsModal({
         return;
       }
 
-      // ── PERMANENT ANTI-EXPLOIT 4: Atomic Upfront Reservation & Auto-Refund Engine ──
+      // â”€â”€ PERMANENT ANTI-EXPLOIT 4: Atomic Upfront Reservation & Auto-Refund Engine â”€â”€
       // Tokens are reserved and deducted upfront. If the user kills the app or drops offline mid-flight,
       // they cannot steal free generations without paying!
       const reserved = reserveTokens(requiredCredits);
@@ -384,7 +384,7 @@ export function GenerationSettingsModal({
                 onPress={onTestInsufficientCredits}
                 style={styles.debugBtn}
               >
-                <Text style={styles.debugBtnText}>⚡ Insufficient Credits</Text>
+                <Text style={styles.debugBtnText}>âš¡ Insufficient Credits</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -465,6 +465,7 @@ const styles = StyleSheet.create({
   },
   modalDescription: {
     fontSize: 13,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { View, StyleSheet, Pressable, Appearance, Image } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -85,6 +85,7 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontSize: 18,
+    fontWeight: '600',
     color: '#937abd',
     letterSpacing: 0.5,
     fontFamily: 'Montserrat_700Bold'

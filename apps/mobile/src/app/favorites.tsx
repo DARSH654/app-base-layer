@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -182,7 +182,7 @@ export default function FavoritesScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: isDark ? '#121212' : '#f8fafc', paddingTop: insets.top }]}>
-      {/* ── Header ── */}
+      {/* â”€â”€ Header â”€â”€ */}
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -203,7 +203,7 @@ export default function FavoritesScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      {/* ── Content ── */}
+      {/* â”€â”€ Content â”€â”€ */}
       {favorites.length === 0 ? (
         <EmptyStateView Icon={Star} title="No favorites yet" />
       ) : (
@@ -225,7 +225,7 @@ export default function FavoritesScreen() {
         />
       )}
 
-      {/* ── Floating Continue Button ── */}
+      {/* â”€â”€ Floating Continue Button â”€â”€ */}
       <Animated.View
         pointerEvents={selectedStyleId ? 'auto' : 'none'}
         style={[
@@ -327,6 +327,7 @@ const styles = StyleSheet.create({
   },
   emptySubtitle: {
     fontSize: 14,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 20,
   },

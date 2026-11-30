@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+﻿import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -306,7 +306,7 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: isDark ? '#121212' : '#f8fafc', paddingTop: insets.top }]}>
-      {/* ── Top Search Bar Header ── */}
+      {/* â”€â”€ Top Search Bar Header â”€â”€ */}
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -372,7 +372,7 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {/* ── Search History (when input empty) or Results ── */}
+      {/* â”€â”€ Search History (when input empty) or Results â”€â”€ */}
       {!activeQuery.trim() ? (
         history.length === 0 ? (
           <EmptyStateView Icon={Search} title="No recent searches yet" />
@@ -439,7 +439,7 @@ export default function SearchScreen() {
         />
       )}
 
-      {/* ── Floating Continue Button ── */}
+      {/* â”€â”€ Floating Continue Button â”€â”€ */}
       <Animated.View
         pointerEvents={selectedStyleId ? 'auto' : 'none'}
         style={[
@@ -541,6 +541,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 16,
+    fontWeight: '600',
     fontFamily: 'Montserrat_500Medium',
     includeFontPadding: false,
     paddingVertical: 0,
@@ -613,6 +614,7 @@ const styles = StyleSheet.create({
   },
   emptyResultsSubtitle: {
     fontSize: 15,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 22,
     width: '100%',

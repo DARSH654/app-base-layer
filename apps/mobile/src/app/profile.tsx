@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import {
   View,
   StyleSheet,
@@ -325,7 +325,7 @@ export default function ProfileScreen() {
             PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
           );
           if (!isGranted) {
-            // Android OS has not granted it yet — triggers Android's native system prompt dialog
+            // Android OS has not granted it yet â€” triggers Android's native system prompt dialog
             const result = await PermissionsAndroid.request(
               PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
             );
@@ -367,7 +367,7 @@ export default function ProfileScreen() {
   const handleNameChange = (text: string) => {
     const limited = text.slice(0, 24);
     nameRef.current = limited;
-    // Save immediately on each keystroke — simple and reliable
+    // Save immediately on each keystroke â€” simple and reliable
     saveProfileData(limited, avatarUri);
   };
 
@@ -472,7 +472,7 @@ export default function ProfileScreen() {
       style={[styles.root, isDark ? styles.bgDark : styles.bgLight]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* ── Top Nav Bar ── */}
+      {/* â”€â”€ Top Nav Bar â”€â”€ */}
       <View style={[styles.navBar, { paddingTop: insets.top + 4 }]}>
         <TouchableOpacity
           activeOpacity={0.7}
@@ -489,7 +489,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{ paddingTop: 0, paddingBottom: insets.bottom + 14, paddingHorizontal: 24 }}
       >
 
-        {/* ── Avatar ── */}
+        {/* â”€â”€ Avatar â”€â”€ */}
         <View style={styles.avatarSection}>
           <View style={styles.avatarWrap}>
             <Pressable
@@ -521,7 +521,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* ── Fields ── */}
+        {/* â”€â”€ Fields â”€â”€ */}
         <View style={styles.content}>
 
           {/* Name */}
@@ -549,7 +549,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Free Account Upgrade Card (Free Users Only) ── */}
+          {/* â”€â”€ Free Account Upgrade Card (Free Users Only) â”€â”€ */}
           {!isPro && (
             <View style={styles.section}>
               <View
@@ -651,13 +651,13 @@ export default function ProfileScreen() {
             </View>
           )}
 
-          {/* ── Permissions ── */}
+          {/* â”€â”€ Permissions â”€â”€ */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               Permissions
             </Text>
             <View style={[styles.card, isDark ? styles.cardDark : styles.cardLight]}>
-              {/* Allow Notifications — plain bell, muted color, no circle */}
+              {/* Allow Notifications â€” plain bell, muted color, no circle */}
               <View style={styles.row}>
                 <Bell size={22} color={isDark ? '#a1a1aa' : '#6b7280'} strokeWidth={2} />
                 <Text style={[styles.rowText, { flex: 1 }, isDark ? styles.textDark : styles.textLight]}>
@@ -673,7 +673,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Appearance ── */}
+          {/* â”€â”€ Appearance â”€â”€ */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               Appearance
@@ -705,7 +705,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Frequently Asked Questions ── */}
+          {/* â”€â”€ Frequently Asked Questions â”€â”€ */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               Frequently Asked Questions
@@ -746,7 +746,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Support & Feedback ── */}
+          {/* â”€â”€ Support & Feedback â”€â”€ */}
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               Support &amp; Feedback
@@ -792,7 +792,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Search & Data ── */}
+          {/* â”€â”€ Search & Data â”€â”€ */}
           <View style={[styles.section, { marginBottom: 20 }]}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               Search &amp; Data
@@ -829,7 +829,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── About & Legal ── */}
+          {/* â”€â”€ About & Legal â”€â”€ */}
           <View style={[styles.section, { marginBottom: 20 }]}>
             <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
               About &amp; Legal
@@ -943,7 +943,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {/* ── Bottom Account Action Buttons (Delete Account only) ── */}
+          {/* â”€â”€ Bottom Account Action Buttons (Delete Account only) â”€â”€ */}
           <View style={styles.accountActionRow}>
             <Pressable
               style={[styles.accountBtn, styles.deleteBtn]}
@@ -960,7 +960,7 @@ export default function ProfileScreen() {
             </Pressable>
           </View>
 
-          {/* ── App Version Footer ── */}
+          {/* â”€â”€ App Version Footer â”€â”€ */}
           <Text style={[styles.versionText, isDark ? styles.versionDark : styles.versionLight]}>
             {(() => {
               const version = Constants.expoConfig?.version ?? '1.0.0';
@@ -969,15 +969,15 @@ export default function ProfileScreen() {
                   ? Constants.expoConfig?.ios?.buildNumber
                   : Constants.expoConfig?.android?.versionCode;
               return build
-                ? `Glamly · Version ${version} (Build ${build})`
-                : `Glamly · Version ${version}`;
+                ? `Glamly Â· Version ${version} (Build ${build})`
+                : `Glamly Â· Version ${version}`;
             })()}
           </Text>
 
         </View>
       </ScrollView>
 
-      {/* ── Restore Purchases Modal ── */}
+      {/* â”€â”€ Restore Purchases Modal â”€â”€ */}
       <Modal
         visible={restoreModal.visible}
         transparent
@@ -1048,7 +1048,7 @@ export default function ProfileScreen() {
             <Text style={{ fontSize: 21, fontWeight: '800', letterSpacing: -0.3, textAlign: 'center', marginBottom: 8, color: isDark ? '#ffffff' : '#111827' }}>
               {restoreModal.title}
             </Text>
-            <Text style={{ fontSize: 14, textAlign: 'center', lineHeight: 20, marginBottom: 24, color: isDark ? '#a1a1aa' : '#6b7280' }}>
+            <Text style={{ fontSize: 13.5, fontWeight: '600', textAlign: 'center', lineHeight: 20, marginBottom: 8, color: isDark ? '#a1a1aa' : '#6b7280' }}>
               {restoreModal.message}
             </Text>
 
@@ -1087,7 +1087,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Clear Search History Modal (matching Restore Purchases Modal UI) ── */}
+      {/* â”€â”€ Clear Search History Modal (matching Restore Purchases Modal UI) â”€â”€ */}
       <Modal
         visible={showClearSearchModal}
         transparent
@@ -1158,6 +1158,7 @@ export default function ProfileScreen() {
                 width: '100%',
                 flexShrink: 1,
                 fontSize: 14,
+                fontWeight: '600',
                 textAlign: 'center',
                 lineHeight: 21,
                 marginBottom: 24,
@@ -1237,7 +1238,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Allow Notification Modal (matches Purchase Restored UI) ── */}
+      {/* â”€â”€ Allow Notification Modal (matches Purchase Restored UI) â”€â”€ */}
       <Modal
         visible={showNotificationModal}
         transparent
@@ -1306,6 +1307,7 @@ export default function ProfileScreen() {
               style={{
                 width: '100%',
                 fontSize: 14,
+                fontWeight: '600',
                 textAlign: 'center',
                 lineHeight: 20,
                 marginBottom: 24,
@@ -1387,7 +1389,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Delete Account Modal (with Warning & 'delete' input) ── */}
+      {/* â”€â”€ Delete Account Modal (with Warning & 'delete' input) â”€â”€ */}
       <Modal
         visible={showDeleteModal}
         transparent
@@ -1411,7 +1413,7 @@ export default function ProfileScreen() {
             </Text>
 
             <Text style={[styles.modalDescription, isDark ? styles.modalDescDark : styles.modalDescLight]}>
-              Are you sure you want to delete? You will lose all your data and your current plan will also be terminated.
+              Delete your account? All data and purchased credits will be lost, while your active plan remains until it expires.
             </Text>
 
             <Text style={[styles.deleteInstruction, isDark ? styles.deleteInstructionDark : styles.deleteInstructionLight]}>
@@ -1507,7 +1509,7 @@ export default function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-      {/* ── Support Form Modal (Large Centered Modal with ScrollView) ── */}
+      {/* â”€â”€ Support Form Modal (Large Centered Modal with ScrollView) â”€â”€ */}
       <Modal
         visible={showSupportModal}
         transparent
@@ -1636,7 +1638,7 @@ export default function ProfileScreen() {
         </Pressable>
       </Modal>
 
-      {/* ── Give Feedback Modal (Larger size with two-line subtitle & bigger textarea) ── */}
+      {/* â”€â”€ Give Feedback Modal (Larger size with two-line subtitle & bigger textarea) â”€â”€ */}
       <Modal
         visible={showFeedbackModal}
         transparent
@@ -1771,7 +1773,7 @@ const styles = StyleSheet.create({
   /* Content */
   content: { paddingTop: 16 },
 
-  /* Section container — matches credits page layout logic */
+  /* Section container â€” matches credits page layout logic */
   section: {
     marginBottom: 20,
   },
@@ -1783,7 +1785,7 @@ const styles = StyleSheet.create({
   textLight: { color: '#09090b' },
   textDark: { color: '#ffffff' },
 
-  /* Card — uplifted like credits page calcCard */
+  /* Card â€” uplifted like credits page calcCard */
   card: {
     borderRadius: 20,
     overflow: 'hidden',
@@ -1806,7 +1808,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
 
-  /* FAQ List and Cards — exactly matches credits page faqCard */
+  /* FAQ List and Cards â€” exactly matches credits page faqCard */
   faqList: {
     gap: 12,
   },
@@ -1838,7 +1840,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
 
-  /* Text input container & box — clean native typography matching profile */
+  /* Text input container & box â€” clean native typography matching profile */
   inputContainer: {
     borderRadius: 999,
     borderWidth: 1,
@@ -1861,6 +1863,7 @@ const styles = StyleSheet.create({
   },
   inputBox: {
     fontSize: 16,
+    fontWeight: '600',
     fontFamily: 'Montserrat_500Medium',
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -1896,7 +1899,7 @@ const styles = StyleSheet.create({
   },
   rowText: { fontSize: 16, fontWeight: '800' },
 
-  /* Divider — inset on both sides so it doesn't touch card edges */
+  /* Divider â€” inset on both sides so it doesn't touch card edges */
   divider: { height: 1, marginHorizontal: 16 },
   dividerLight: { backgroundColor: '#f3f4f6' },
   dividerDark: { backgroundColor: '#27272a' },
@@ -1989,6 +1992,7 @@ const styles = StyleSheet.create({
   },
   modalDescription: {
     fontSize: 14,
+    fontWeight: '600',
     lineHeight: 21,
     textAlign: 'center',
     marginBottom: 22,
@@ -2141,6 +2145,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999,
     fontSize: 16,
+    fontWeight: '600',
     fontFamily: 'Montserrat_500Medium',
     height: 48,
     includeFontPadding: false,
@@ -2213,13 +2218,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  /* Support & Feedback Form Modal Inputs (legacy — kept for feedback modal) */
+  /* Support & Feedback Form Modal Inputs (legacy â€” kept for feedback modal) */
   formInput: {
     width: '100%',
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 12,
     fontSize: 15,
+    fontWeight: '600',
     marginBottom: 12,
   },
   formTextArea: {
@@ -2228,6 +2234,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     fontSize: 15,
+    fontWeight: '600',
     minHeight: 90,
     textAlignVertical: 'top',
     marginBottom: 18,
@@ -2257,6 +2264,7 @@ const styles = StyleSheet.create({
   },
   modalDescTwoLines: {
     fontSize: 13,
+    fontWeight: '600',
     lineHeight: 19,
     flexWrap: 'wrap',
   },

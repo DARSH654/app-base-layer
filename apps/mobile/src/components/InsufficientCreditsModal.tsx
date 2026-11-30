@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -175,6 +175,7 @@ const styles = StyleSheet.create({
   },
   modalDescription: {
     fontSize: 13,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,

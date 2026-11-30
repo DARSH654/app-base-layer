@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { 
   View, 
   StyleSheet, 
@@ -446,12 +446,12 @@ export default function ScanLandingScreen() {
                           </View>
                         )}
 
-                        {/* Date Pill at bottom left — clean pill shape */}
+                        {/* Date Pill at bottom left â€” clean pill shape */}
                         <View style={styles.datePillBottomLeft}>
                           <Text style={styles.datePillText}>{scan.date}</Text>
                         </View>
 
-                        {/* Crisp flush border overlay — zero gap between image and border */}
+                        {/* Crisp flush border overlay â€” zero gap between image and border */}
                         <View
                           pointerEvents="none"
                           style={[
@@ -557,13 +557,13 @@ export default function ScanLandingScreen() {
               {(startDate.trim().length >= 6 && !isStartDateValid) || (endDate.trim().length >= 6 && !isEndDateValid) ? (
                 <View style={styles.validationBox}>
                   <Text style={{ fontSize: 12, color: '#ef4444', fontWeight: '500' }}>
-                    ❌ Please enter dates in valid format (e.g. 2026-07-01 or 2026-7-1).
+                    âŒ Please enter dates in valid format (e.g. 2026-07-01 or 2026-7-1).
                   </Text>
                 </View>
               ) : isStartDateValid && isEndDateValid && new Date(normalizedStart!).getTime() > new Date(normalizedEnd!).getTime() ? (
                 <View style={styles.validationBox}>
                   <Text style={{ fontSize: 12, color: '#ef4444', fontWeight: '500' }}>
-                    ❌ Start date cannot be after End date.
+                    âŒ Start date cannot be after End date.
                   </Text>
                 </View>
               ) : null}
@@ -931,6 +931,7 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 13,
+    fontWeight: '600',
     lineHeight: 18,
   },
   // Concern rows
@@ -961,6 +962,7 @@ const styles = StyleSheet.create({
   recText: {
     flex: 1,
     fontSize: 14,
+    fontWeight: '600',
     lineHeight: 20,
   },
   card: {
@@ -1019,6 +1021,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
+    fontWeight: '600',
     color: '#6b7280',
     marginBottom: 4,
   },
@@ -1075,7 +1078,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
 
-  // View Toggle Group — Pill Shape
+  // View Toggle Group â€” Pill Shape
   viewToggleGroupPill: {
     flexDirection: 'row',
     padding: 3,
@@ -1340,6 +1343,7 @@ const styles = StyleSheet.create({
   },
   scanBoxStatus: {
     fontSize: 11,
+    fontWeight: '600',
   },
 
   // Empty Scans View
@@ -1361,6 +1365,7 @@ const styles = StyleSheet.create({
   },
   emptyScansSubtitle: {
     fontSize: 16,
+    fontWeight: '600',
     textAlign: 'center',
     lineHeight: 22,
     width: '100%',
@@ -1412,6 +1417,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitleText: {
     fontSize: 13,
+    fontWeight: '600',
     lineHeight: 18,
     marginTop: -8,
   },
@@ -1453,6 +1459,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     paddingHorizontal: 14,
     fontSize: 14,
+    fontWeight: '600',
     fontFamily: 'Montserrat_600SemiBold',
   },
   inputLight: {
@@ -1582,6 +1589,7 @@ const styles = StyleSheet.create({
   },
   deleteModalSubtitle: {
     fontSize: 14,
+    fontWeight: '600',
     lineHeight: 20,
     textAlign: 'center',
     width: '100%',

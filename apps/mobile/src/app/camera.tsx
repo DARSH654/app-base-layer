@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+﻿import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -281,7 +281,7 @@ export default function CameraScreen() {
     ],
   };
 
-  // Permission denied state — canAskAgain is false, must open Settings
+  // Permission denied state â€” canAskAgain is false, must open Settings
   if (permission && !permission.granted && !permission.canAskAgain) {
     return (
       <View style={[styles.errorContainer, { backgroundColor: isDark ? '#121212' : '#f5f5f7' }]}>
@@ -642,6 +642,7 @@ const styles = StyleSheet.create({
   },
   errorSubtitle: {
     fontSize: 15,
+    fontWeight: '600',
     textAlign: 'center',
     marginBottom: 32,
     lineHeight: 22,

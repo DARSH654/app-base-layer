@@ -1,4 +1,4 @@
-import React, { useRef, useState, useCallback } from 'react';
+﻿import React, { useRef, useState, useCallback } from 'react';
 import { StyleSheet, View, Pressable, Image, useWindowDimensions, BackHandler } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,6 +14,7 @@ import ConnectingDots from '@/components/ConnectingDots';
 import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
 import { LinearGradient } from 'expo-linear-gradient';
 import MasonryMarquee from '@/components/MasonryMarquee';
+import { useTheme } from '@/hooks/use-theme';
 
 // Branding colors:
 const primaryColor = '#937abd';
@@ -28,6 +29,10 @@ const SPRING_CONFIG = {
 export default function OnboardingFlow() {
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { isDark } = useTheme();
+  const bgColor = isDark ? '#09090b' : '#f8fafc';
+  const titleColor = isDark ? '#ffffff' : '#1a1a1a';
+  const subtitleColor = isDark ? '#a1a1aa' : '#6b6b6b';
   const completeOnboarding = useOnboardingStore((s) => s.completeOnboarding);
   const isCompletingRef = useRef(false);
 
@@ -132,7 +137,7 @@ export default function OnboardingFlow() {
 
   return (
     <View style={styles.container}>
-      {/* 1. Progress Indicator — animated ConnectingDots */}
+      {/* 1. Progress Indicator â€” animated ConnectingDots */}
       <View style={[styles.topHeader, { paddingTop: insets.top + verticalScale(14) }]}>
         <ConnectingDots
           count={3}
@@ -158,23 +163,27 @@ export default function OnboardingFlow() {
             {slides.map((item) => (
               <View
                 key={item.id}
-                style={{ width: SCREEN_WIDTH, height: '100%', backgroundColor: '#f8fafc', overflow: 'hidden' }}
+                style={{ width: SCREEN_WIDTH, height: '100%', backgroundColor: bgColor, overflow: 'hidden' }}
               >
                 {item.hasMarquee ? (
-                  // Slide 2 — masonry marquee background + light fade overlay
+                  // Slide 2 — masonry marquee background + theme fade overlay
                   <View style={StyleSheet.absoluteFill}>
                     <MasonryMarquee />
                     <LinearGradient
-                      colors={['transparent', 'rgba(245,245,247,0.7)', 'rgba(245,245,247,0.95)', '#f8fafc']}
+                      colors={
+                        isDark
+                          ? ['transparent', 'rgba(9,9,11,0.7)', 'rgba(9,9,11,0.95)', '#09090b']
+                          : ['transparent', 'rgba(245,245,247,0.7)', 'rgba(245,245,247,0.95)', '#f8fafc']
+                      }
                       locations={[0, 0.45, 0.72, 1]}
                       style={styles.imageOverlay}
                     >
-                      <Text style={styles.imageSlideTitleText}>{item.title}</Text>
-                      <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                      <Text style={[styles.imageSlideTitleText, { color: titleColor }]}>{item.title}</Text>
+                      <Text textBreakStrategy="highQuality" style={[styles.imageSlideSubtitleText, { color: subtitleColor }]}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
                 ) : item.image ? (
-                  // Slide with bottom-anchored portrait + light background blend
+                  // Slide with bottom-anchored portrait + theme background blend
                   <View style={StyleSheet.absoluteFill}>
                     <View style={styles.imageWrap}>
                       <Image
@@ -184,19 +193,23 @@ export default function OnboardingFlow() {
                       />
                     </View>
                     <LinearGradient
-                      colors={['transparent', 'rgba(245,245,247,0.6)', 'rgba(245,245,247,0.96)', '#f8fafc']}
+                      colors={
+                        isDark
+                          ? ['transparent', 'rgba(9,9,11,0.6)', 'rgba(9,9,11,0.96)', '#09090b']
+                          : ['transparent', 'rgba(245,245,247,0.6)', 'rgba(245,245,247,0.96)', '#f8fafc']
+                      }
                       locations={[0, 0.35, 0.68, 1]}
                       style={styles.imageOverlay}
                     >
-                      <Text style={styles.imageSlideTitleText}>{item.title}</Text>
-                      <Text textBreakStrategy="highQuality" style={styles.imageSlideSubtitleText}>{item.subtitle}</Text>
+                      <Text style={[styles.imageSlideTitleText, { color: titleColor }]}>{item.title}</Text>
+                      <Text textBreakStrategy="highQuality" style={[styles.imageSlideSubtitleText, { color: subtitleColor }]}>{item.subtitle}</Text>
                     </LinearGradient>
                   </View>
                 ) : (
                   // Plain text slide
                   <View style={styles.content}>
-                    <Text style={styles.slideTitle}>{item.title}</Text>
-                    <Text style={styles.slideSubtitle}>{item.subtitle}</Text>
+                    <Text style={[styles.slideTitle, { color: titleColor }]}>{item.title}</Text>
+                    <Text style={[styles.slideSubtitle, { color: subtitleColor }]}>{item.subtitle}</Text>
                   </View>
                 )}
               </View>
@@ -242,6 +255,7 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     fontFamily: 'Montserrat_700Bold',
     fontSize: moderateScale(28, 0.4),
+    fontWeight: '600',
     lineHeight: moderateScale(36, 0.4),
     textAlign: 'center',
     marginBottom: verticalScale(12),
@@ -249,6 +263,7 @@ const styles = StyleSheet.create({
   slideSubtitle: {
     color: '#6b6b6b',
     fontSize: moderateScale(16, 0.4),
+    fontWeight: '600',
     lineHeight: moderateScale(24, 0.4),
     textAlign: 'center',
   },
@@ -288,6 +303,7 @@ const styles = StyleSheet.create({
     color: '#1a1a1a',
     fontFamily: 'Montserrat_700Bold',
     fontSize: moderateScale(28, 0.4),
+    fontWeight: '600',
     lineHeight: moderateScale(36, 0.4),
     textAlign: 'center',
     marginBottom: verticalScale(8),
@@ -295,6 +311,7 @@ const styles = StyleSheet.create({
   imageSlideSubtitleText: {
     color: '#6b6b6b',
     fontSize: moderateScale(14.5, 0.4),
+    fontWeight: '600',
     textAlign: 'center',
     paddingBottom: 2,
   },

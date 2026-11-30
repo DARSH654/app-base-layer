@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+﻿import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   StyleSheet,
@@ -169,7 +169,7 @@ export default function CreditsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: isDark ? '#121212' : '#f8fafc', paddingTop: insets.top }]}>
-      {/* ── Top Nav Bar (Exact same layout as Home Page) ── */}
+      {/* â”€â”€ Top Nav Bar (Exact same layout as Home Page) â”€â”€ */}
       <View style={styles.navBar}>
         <View style={styles.brandRow}>
           <TouchableOpacity
@@ -214,12 +214,12 @@ export default function CreditsScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Section Title for Plan ── */}
+        {/* â”€â”€ Section Title for Plan â”€â”€ */}
         <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
           Your Current Plan
         </Text>
 
-        {/* ── Weekly Credit Pool Card ── */}
+        {/* â”€â”€ Weekly Credit Pool Card â”€â”€ */}
         <View
           style={[
             styles.poolCard,
@@ -331,7 +331,7 @@ export default function CreditsScreen() {
           </View>
         </View>
 
-        {/* ── Buy Extra Credits Section (Active Pro Only) ── */}
+        {/* â”€â”€ Buy Extra Credits Section (Active Pro Only) â”€â”€ */}
         {isPro && (
           <View style={styles.buyCreditsSection}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
@@ -389,7 +389,7 @@ export default function CreditsScreen() {
                         },
                       ]}
                     >
-                      /∞
+                      /âˆž
                     </Text>
                   </View>
 
@@ -459,7 +459,7 @@ export default function CreditsScreen() {
                         },
                       ]}
                     >
-                      /∞
+                      /âˆž
                     </Text>
                   </View>
 
@@ -478,7 +478,7 @@ export default function CreditsScreen() {
           </View>
         )}
 
-        {/* ── Credit Rate Calculator Section ── */}
+        {/* â”€â”€ Credit Rate Calculator Section â”€â”€ */}
         <View style={styles.calculatorSection}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
             Credit Rate Calculator
@@ -556,7 +556,7 @@ export default function CreditsScreen() {
           </View>
         </View>
 
-        {/* ── FAQ Section ── */}
+        {/* â”€â”€ FAQ Section â”€â”€ */}
         <View style={styles.faqSection}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#ffffff' : '#09090b', marginBottom: 12 }]}>
             Frequently Asked Questions
@@ -609,7 +609,7 @@ export default function CreditsScreen() {
           </View>
         </View>
 
-        {/* ── Plan Upgrade / Change Plan Button at Bottom ── */}
+        {/* â”€â”€ Plan Upgrade / Change Plan Button at Bottom â”€â”€ */}
         <TouchableOpacity
           activeOpacity={0.85}
           onPress={() => router.push('/paywall')}
@@ -643,7 +643,7 @@ export default function CreditsScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      {/* ── Sticky Floating Buy Button at Bottom (Shows only when Pro and a pack is selected) ── */}
+      {/* â”€â”€ Sticky Floating Buy Button at Bottom (Shows only when Pro and a pack is selected) â”€â”€ */}
       {isPro && selectedPack && (
         <View
           style={[
@@ -675,7 +675,7 @@ export default function CreditsScreen() {
         </View>
       )}
 
-      {/* ── Temporary Credit Pack Sheet Test Modal ── */}
+      {/* â”€â”€ Temporary Credit Pack Sheet Test Modal â”€â”€ */}
       <CreditPackSheet
         visible={showCreditSheet}
         isDark={isDark}
@@ -788,6 +788,7 @@ const styles = StyleSheet.create({
   },
   poolBadgeSubtitle: {
     fontSize: 12,
+    fontWeight: '600',
     marginTop: 2,
     flexShrink: 1,
   },
@@ -875,6 +876,7 @@ const styles = StyleSheet.create({
   },
   poolFooterText: {
     fontSize: 11,
+    fontWeight: '600',
     lineHeight: 15,
     flex: 1,
   },
@@ -1013,6 +1015,7 @@ const styles = StyleSheet.create({
   },
   priceSub: {
     fontSize: 11,
+    fontWeight: '600',
     marginTop: 2,
   },
   floatingBarContainer: {
@@ -1046,7 +1049,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  // ── Credit Rate Calculator Section ──
+  // â”€â”€ Credit Rate Calculator Section â”€â”€
   calculatorSection: {
     marginBottom: 20,
   },
@@ -1140,7 +1143,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
 
-  // ── FAQs Section ──
+  // â”€â”€ FAQs Section â”€â”€
   faqSection: {
     marginBottom: 10,
   },
@@ -1221,6 +1224,7 @@ const styles = StyleSheet.create({
   },
   faqAnswerText: {
     fontSize: 13,
+    fontWeight: '600',
     lineHeight: 20,
     flexWrap: 'wrap',
   },
