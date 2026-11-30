@@ -136,14 +136,14 @@ export default function OnboardingFlow() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* 1. Progress Indicator â€” animated ConnectingDots */}
+    <View style={[styles.container, { backgroundColor: bgColor }]}>
+      {/* 1. Progress Indicator — animated ConnectingDots */}
       <View style={[styles.topHeader, { paddingTop: insets.top + verticalScale(14) }]}>
         <ConnectingDots
           count={3}
           scrollX={scrollX}
           itemWidth={SCREEN_WIDTH}
-          isDark={false}
+          isDark={isDark}
         />
       </View>
 

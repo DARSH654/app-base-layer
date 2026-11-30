@@ -54,6 +54,7 @@ import { detectActivePlanFromCustomerInfo } from '@/utils/purchaseCredits';
 import { useScanStore } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useSearchStore } from '@/store/searchStore';
+import { useFavoritesStore } from '@/store/favoritesStore';
 import { FavoriteToast } from '@/components/FavoriteToast';
 import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 
@@ -1471,35 +1472,27 @@ export default function ProfileScreen() {
                     deleteInputRef.current = '';
                     setCanDelete(false);
                     setShowDeleteModal(false);
-                    Alert.alert(
-                      'Account Deleted',
-                      'Your account and stored data have been completely deleted.',
-                      [
-                        {
-                          text: 'OK',
-                          onPress: async () => {
-                            try {
-                              await AsyncStorage.multiRemove([
-                                'user_profile',
-                                'notifications_enabled',
-                                'user_onboarding_answers',
-                                'cached_scans',
-                              ]);
-                              setName('');
-                              nameRef.current = '';
-                              setAvatarUri(null);
-                              setNotificationsOn(false);
-                              await useScanStore.getState().resetAccountData();
-                              // Stack.Protected in _layout.tsx atomically purges (tabs)/profile
-                              // and transitions once to onboarding with slide_from_left
-                              await useOnboardingStore.getState().resetOnboarding();
-                            } catch (e) {
-                              console.error('Error clearing user data:', e);
-                            }
-                          },
-                        },
-                      ]
-                    );
+                    try {
+                      await AsyncStorage.multiRemove([
+                        'user_profile',
+                        'notifications_enabled',
+                        'user_onboarding_answers',
+                        'cached_scans',
+                      ]);
+                      setName('');
+                      nameRef.current = '';
+                      setAvatarUri(null);
+                      setNotificationsOn(false);
+                      await useFavoritesStore.getState().clearFavorites();
+                      await useSearchStore.getState().clearHistory();
+                      await useScanStore.getState().resetAccountData();
+                      // Stack.Protected in _layout.tsx atomically purges (tabs)/profile
+                      // and transitions once to onboarding with slide_from_left
+                      await useOnboardingStore.getState().resetOnboarding();
+                    } catch (e) {
+                      console.error('Error clearing user data:', e);
+                      await useOnboardingStore.getState().resetOnboarding();
+                    }
                   }
                 }}
               >

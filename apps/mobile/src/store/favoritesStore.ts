@@ -9,6 +9,7 @@ interface FavoritesState {
   isLoaded: boolean;
   loadFavorites: () => Promise<void>;
   toggleFavorite: (item: MakeupStyleItem) => boolean;
+  clearFavorites: () => Promise<void>;
 }
 
 export const useFavoritesStore = create<FavoritesState>((set, get) => ({
@@ -42,5 +43,10 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
     set({ favorites: next });
     AsyncStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
     return !exists;
+  },
+
+  clearFavorites: async () => {
+    set({ favorites: [], isLoaded: true });
+    await AsyncStorage.removeItem(FAVORITES_STORAGE_KEY).catch(() => {});
   },
 }));

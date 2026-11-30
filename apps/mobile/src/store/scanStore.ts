@@ -924,22 +924,24 @@ export const useScanStore = create<ScanState>()(
       resetAccountData: async () => {
         const txId = (get().storeTransactionId || '').trim();
         if (txId.length >= 4) {
-          try {
-            await fetch(getSyncWalletUrl(), {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                apikey: getSupabaseAnonKey(),
-                Authorization: `Bearer ${getSupabaseAnonKey()}`,
-              },
-              body: JSON.stringify({
-                transactionId: txId,
-                action: 'delete_wallet',
-              }),
-            });
-          } catch {
-            // Best-effort cloud wipe; still proceed with local wipe
-          }
+          // Best-effort cloud wipe with timeout; never block local reset & redirect
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 4000);
+          void fetch(getSyncWalletUrl(), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              apikey: getSupabaseAnonKey(),
+              Authorization: `Bearer ${getSupabaseAnonKey()}`,
+            },
+            body: JSON.stringify({
+              transactionId: txId,
+              action: 'delete_wallet',
+            }),
+            signal: controller.signal,
+          })
+            .catch(() => {})
+            .finally(() => clearTimeout(timeoutId));
         }
         set({
           imageUri: null,
@@ -960,8 +962,9 @@ export const useScanStore = create<ScanState>()(
           purchasedCredits: 0,
           lastRefillTimestamp: null,
           hasGrantedInitialProAllowance: false,
+          lastReservedBreakdown: null,
         });
-        await AsyncStorage.removeItem('skinstory_scan_store_v1');
+        await fastStateStorage.removeItem('skinstory_scan_store_v1');
         FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true }).catch(() => {});
       },
 
