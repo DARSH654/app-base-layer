@@ -54,7 +54,7 @@
             "enableProguardInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "-keep class androidx.work.** { *; }\n-keep class androidx.work.impl.** { *; }\n-keep class * extends androidx.work.Worker\n-keep class * extends androidx.work.ListenableWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }\n-dontwarn androidx.work.**\n-keep class androidx.startup.** { *; }\n-dontwarn androidx.startup.**"
+            "extraProguardRules": "-keep class androidx.work.** { *; }\n-keep class androidx.work.impl.** { *; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class * extends androidx.work.Worker\n-keep class * extends androidx.work.ListenableWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }\n-dontwarn androidx.work.**\n-keep class androidx.startup.** { *; }\n-dontwarn androidx.startup.**\n-keep class com.superwall.** { *; }\n-dontwarn com.superwall.**\n-keep class com.glamup.mediapipescanner.** { *; }\n-keep class com.google.mediapipe.** { *; }\n-dontwarn com.google.mediapipe.**"
           }
         }
       ],
