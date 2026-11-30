@@ -203,9 +203,6 @@ const StyleCard = React.memo(function StyleCard({
 });
 
 export default function HomeScreen() {
-  React.useEffect(() => {
-    console.log('[DebugLog][NavTiming] HomeScreen mounted', { ts: Date.now() });
-  }, []);
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const navigation = useNavigation();

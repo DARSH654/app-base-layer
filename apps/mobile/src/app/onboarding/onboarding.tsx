@@ -186,31 +186,19 @@ export default function OnboardingFlow() {
                   // Slide with bottom-anchored portrait + theme background blend
                   <View style={StyleSheet.absoluteFill}>
                     <View style={styles.imageWrap}>
-                      {(() => {
-                        const imgKey = isDark
-                          ? item.id === 1
-                            ? 'onboarding-1-dark'
-                            : item.id === 3
-                              ? 'onboarding-3-dark'
-                              : 'light-default'
-                          : 'light-default';
-                        console.log('[DebugLog][OnboardingImage]', { slideId: item.id, isDark, imgKey });
-                        return (
-                          <Image
-                            source={
-                              isDark
-                                ? item.id === 1
-                                  ? require('../../../assets/images/onboarding-1-dark.png')
-                                  : item.id === 3
-                                    ? require('../../../assets/images/onboarding-3-dark.png')
-                                    : item.image
+                      <Image
+                        source={
+                          isDark
+                            ? item.id === '1'
+                              ? require('../../../assets/images/onboarding-1-dark.png')
+                              : item.id === '3'
+                                ? require('../../../assets/images/onboarding-3-dark.png')
                                 : item.image
-                            }
-                            style={styles.portraitImage}
-                            resizeMode="contain"
-                          />
-                        );
-                      })()}
+                            : item.image
+                        }
+                        style={styles.portraitImage}
+                        resizeMode="contain"
+                      />
                     </View>
                     <LinearGradient
                       colors={
@@ -254,7 +242,6 @@ export default function OnboardingFlow() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8fafc',
   },
   topHeader: {
     position: 'absolute',

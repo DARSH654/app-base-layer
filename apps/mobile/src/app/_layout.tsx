@@ -93,7 +93,6 @@ function SubscriptionSync() {
 
 function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: boolean }) {
   const insets = useSafeAreaInsets();
-  console.log('[DebugLog][NavTiming] RootStack render', { ts: Date.now(), isCompleted, isDark });
 
   return (
     <>
@@ -104,7 +103,7 @@ function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: bool
           contentStyle: {
             paddingLeft: insets.left,
             paddingRight: insets.right,
-            backgroundColor: isDark ? '#121212' : '#F5F5F7',
+            backgroundColor: isDark ? '#09090b' : '#f8fafc',
           },
         }}
       >
@@ -113,7 +112,7 @@ function RootStack({ isDark, isCompleted }: { isDark: boolean; isCompleted: bool
         </Stack.Protected>
 
         <Stack.Protected guard={isCompleted}>
-          <Stack.Screen name="(tabs)" options={{ contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
+          <Stack.Screen name="(tabs)" options={{ animation: 'none', contentStyle: { paddingLeft: 0, paddingRight: 0 } }} />
           <Stack.Screen name="profile" />
           <Stack.Screen name="favorites" />
           <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
