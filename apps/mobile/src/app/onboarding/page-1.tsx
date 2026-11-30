@@ -14,7 +14,7 @@ import ConnectingDots from '@/components/ConnectingDots';
 import { scale, verticalScale, moderateScale } from 'react-native-size-matters';
 import { LinearGradient } from 'expo-linear-gradient';
 import MasonryMarquee from '@/components/MasonryMarquee';
-import { useTheme } from '@/hooks/use-theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 
 // Branding colors:
 const primaryColor = '#937abd';
@@ -29,7 +29,7 @@ const SPRING_CONFIG = {
 export default function OnboardingFlow() {
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { isDark } = useTheme();
+  const isDark = useColorScheme() === 'dark';
   const bgColor = isDark ? '#09090b' : '#f8fafc';
   const titleColor = isDark ? '#ffffff' : '#1a1a1a';
   const subtitleColor = isDark ? '#a1a1aa' : '#6b6b6b';
@@ -187,7 +187,15 @@ export default function OnboardingFlow() {
                   <View style={StyleSheet.absoluteFill}>
                     <View style={styles.imageWrap}>
                       <Image
-                        source={item.image}
+                        source={
+                          isDark
+                            ? item.id === 1
+                              ? require('../../../assets/images/onboarding-1-dark.png')
+                              : item.id === 3
+                                ? require('../../../assets/images/onboarding-3-dark.png')
+                                : item.image
+                            : item.image
+                        }
                         style={styles.portraitImage}
                         resizeMode="contain"
                       />
