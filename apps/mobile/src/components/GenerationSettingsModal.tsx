@@ -413,18 +413,13 @@ export function GenerationSettingsModal({
         onClose={() => setInsufficientCreditsModalVisible(false)}
       />
 
-      {/* Generation Failed Modal (matching Restore Purchases Modal UI) */}
-      <Modal
-        visible={errorModal.visible}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setErrorModal({ visible: false, message: '' })}
-      >
-        <Pressable
-          style={styles.modalBackdrop}
-          onPress={() => setErrorModal({ visible: false, message: '' })}
-        >
+      {/* Generation Failed Overlay (in-tree View to avoid Android nested Modal collision) */}
+      {errorModal.visible && (
+        <View style={[StyleSheet.absoluteFill, { zIndex: 9999, elevation: 20 }]}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={() => setErrorModal({ visible: false, message: '' })}
+          >
           <Pressable
             style={[styles.modalCard, isDark ? styles.modalCardDark : styles.modalCardLight]}
             onPress={(e) => e.stopPropagation()}
@@ -532,7 +527,8 @@ export function GenerationSettingsModal({
             </View>
           </Pressable>
         </Pressable>
-      </Modal>
+        </View>
+      )}
     </Modal>
   );
 }
