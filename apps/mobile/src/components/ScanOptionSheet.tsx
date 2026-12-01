@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import ActionSheet, { ActionSheetRef } from 'react-native-actions-sheet';
-import { Upload, Camera, Sparkles, X, RotateCcw } from 'lucide-react-native';
+import { Upload, Camera, Sparkles, X, RotateCcw, AlertTriangle } from 'lucide-react-native';
 import { Colors } from '@/constants/theme';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -53,6 +53,10 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
     const [lightboxVisible, setLightboxVisible] = useState(false);
 
     const [settingsModalVisible, setSettingsModalVisible] = useState(false);
+    const [genErrorModal, setGenErrorModal] = useState<{ visible: boolean; message: string }>({
+      visible: false,
+      message: '',
+    });
     const [sizeToast, setSizeToast] = useState<{ visible: boolean; key: number }>({
       visible: false,
       key: 0,
@@ -417,7 +421,133 @@ export const ScanOptionSheet = forwardRef<ScanOptionSheetRef, ScanOptionSheetPro
           onClose={() => setSettingsModalVisible(false)}
           onSuccess={handleGenerationSuccess}
           onRequirePaywall={handleRequirePaywall}
+          onError={(message) => setGenErrorModal({ visible: true, message })}
         />
+
+        <Modal
+          visible={genErrorModal.visible}
+          transparent
+          animationType="fade"
+          statusBarTranslucent
+          onRequestClose={() => setGenErrorModal({ visible: false, message: '' })}
+        >
+          <Pressable
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(0, 0, 0, 0.55)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 28,
+            }}
+            onPress={() => setGenErrorModal({ visible: false, message: '' })}
+          >
+            <Pressable
+              style={{
+                width: '100%',
+                maxWidth: 340,
+                borderRadius: 24,
+                padding: 24,
+                alignItems: 'center',
+                backgroundColor: isDark ? '#18181b' : '#FAF8F6',
+                borderWidth: 1,
+                borderColor: isDark ? '#27272a' : '#e5e7eb',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 8 },
+                shadowOpacity: 0.25,
+                shadowRadius: 16,
+                elevation: 10,
+              }}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <View
+                style={{
+                  width: 68,
+                  height: 68,
+                  borderRadius: 34,
+                  backgroundColor: isDark ? '#450a0a' : '#fee2e2',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 16,
+                }}
+              >
+                <AlertTriangle size={32} color="#dc2626" strokeWidth={2} />
+              </View>
+              <Text
+                style={{
+                  fontSize: 21,
+                  fontWeight: '800',
+                  letterSpacing: -0.3,
+                  textAlign: 'center',
+                  marginBottom: 8,
+                  color: isDark ? '#ffffff' : '#111827',
+                }}
+              >
+                Generation Failed
+              </Text>
+              <Text
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: '600',
+                  textAlign: 'center',
+                  lineHeight: 20,
+                  marginBottom: 20,
+                  color: isDark ? '#a1a1aa' : '#6b7280',
+                }}
+              >
+                {genErrorModal.message}
+              </Text>
+              <View style={{ flexDirection: 'row', width: '100%', gap: 12 }}>
+                <Pressable
+                  onPress={() => setGenErrorModal({ visible: false, message: '' })}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    paddingVertical: 15,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isDark ? '#27272a' : '#ffffff',
+                    borderWidth: 1,
+                    borderColor: isDark ? '#3f3f46' : '#e5e7eb',
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.08,
+                    shadowRadius: 4,
+                    elevation: 3,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <Text style={{ fontSize: 15, fontWeight: '700', color: isDark ? '#e4e4e7' : '#374151' }}>
+                    Cancel
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setGenErrorModal({ visible: false, message: '' });
+                    setSettingsModalVisible(true);
+                  }}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    paddingVertical: 15,
+                    borderRadius: 999,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: primaryColor,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.16,
+                    shadowRadius: 5,
+                    elevation: 3,
+                    opacity: pressed ? 0.85 : 1,
+                  })}
+                >
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: '#ffffff' }}>
+                    Try Again
+                  </Text>
+                </Pressable>
+              </View>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <FavoriteToast
           visible={sizeToast.visible}

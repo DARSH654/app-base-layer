@@ -40,6 +40,7 @@ export interface GenerationSettingsModalProps {
   onClose: () => void;
   onSuccess?: () => void;
   onRequirePaywall?: () => void;
+  onError?: (message: string) => void;
   selectedResolution?: string;
   onSelectResolution?: (res: string) => void;
   selectedIntensity?: 'Low' | 'Normal' | 'High';
@@ -57,6 +58,7 @@ export function GenerationSettingsModal({
   onClose,
   onSuccess,
   onRequirePaywall,
+  onError,
   selectedResolution,
   onSelectResolution,
   selectedIntensity,
@@ -201,6 +203,7 @@ export function GenerationSettingsModal({
       }
 
       setIsGenerating(true);
+      onClose();
       console.log('[GEN_DEBUG][Modal] Calling generateMakeupImage', { elapsedMs: Date.now() - t0, resolution, requiredCredits });
       try {
         const genResult = await generateMakeupImage({
@@ -212,13 +215,14 @@ export function GenerationSettingsModal({
         if (!genResult.success) {
           // If generation failed to produce output, automatically refund tokens to wallet!
           refundTokens(requiredCredits);
-          console.log('[GEN_DEBUG][Modal] Setting errorModal visible=true', { elapsedMs: Date.now() - t0, message: genResult.message });
-          setErrorModal({
-            visible: true,
-            message:
-              genResult.message ||
-              'Could not complete generation. Your credits have been returned to your wallet.',
-          });
+          const errMsg =
+            genResult.message ||
+            'Could not complete generation. Your credits have been returned to your wallet.';
+          if (onError) {
+            onError(errMsg);
+          } else {
+            setErrorModal({ visible: true, message: errMsg });
+          }
           return;
         }
 
