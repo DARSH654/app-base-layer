@@ -44,30 +44,23 @@ function buildServerMakeupPrompt(
   preserveSkinTone: boolean
 ): string {
   const intensityInstruction =
-    intensity === 'Low'
-      ? 'Apply a soft, sheer, subtle makeup intensity.'
+    'Apply Image 2 makeup style at the selected strength: ' +
+    (intensity === 'Low'
+      ? 'Low — soft, light makeup that is clearly visible and well-defined, not heavy.'
       : intensity === 'High'
-      ? 'Apply a bold, high-impact, heavily pigmented editorial makeup intensity.'
-      : 'Apply a balanced, natural editorial makeup intensity.';
+      ? 'High — bold, heavy, heavily pigmented makeup.'
+      : 'Normal — balanced, natural editorial makeup.');
 
   const skinInstruction = preserveSkinTone
-    ? 'Strictly preserve the exact natural skin tone, undertone, facial structure, and lighting of the uploaded person.'
-    : 'Adapt and harmonize the skin tone to match the reference makeup aesthetic and lighting while preserving facial identity.';
-
-  const detailHint =
-    resolution === 'Cinema 4K Ultra'
-      ? 'Render at ultra-sharp 4K studio detail with hyper-realistic skin texture and fine cosmetic finish.'
-      : resolution === 'Full HD Quality'
-      ? 'Render at sharp 2K Full HD portrait quality with refined cosmetic detail.'
-      : 'Render at crisp 1K high quality with clean realistic detail.';
+    ? 'Keep Image 1 exact natural skin color, undertone, and texture.'
+    : 'Match Image 2 skin color and undertone onto Image 1.';
 
   return [
-    `Edit this exact photo by applying "${style}" makeup (eyes, lips, cheeks, brows, colors), allowing subtle heroine-style hair/expression polish only if it naturally complements the look.`,
+    `Image 1 is the user photo to edit. Image 2 is the "${style}" makeup style reference. Apply full-face makeup from Image 2 (complexion, eyes, brows, cheeks, contour, highlight, lips) onto Image 1.`,
     intensityInstruction,
-    'Keep the exact same person, face, body pose/position, clothing, lighting, and background completely unchanged—do not crop or replace the background or person.',
+    'Keep exact Image 1 face, eye color/shape, nose, lip/cheek size, pose, hair, clothes, lighting, background.',
     skinInstruction,
-    detailHint,
-    'Photorealistic editorial beauty photography, no artifacts.',
+    `Output ${resolution === 'Cinema 4K Ultra' ? '4K' : resolution === 'Full HD Quality' ? '2K' : '1K'} photorealistic.`,
   ].join(' ');
 }
 
@@ -117,6 +110,10 @@ serve(async (req: Request) => {
     }
 
     const style = typeof payload?.style === 'string' ? sanitizeStyleName(payload.style) : '';
+    const styleImageUrl =
+      typeof payload?.styleImageUrl === 'string' && /^https?:\/\//i.test(payload.styleImageUrl.trim())
+        ? payload.styleImageUrl.trim()
+        : '';
     const resolution = typeof payload?.resolution === 'string' ? payload.resolution : '';
     const intensity = typeof payload?.intensity === 'string' ? payload.intensity : '';
     const preserveSkinTone = typeof payload?.preserveSkinTone === 'boolean' ? payload.preserveSkinTone : true;
@@ -189,7 +186,34 @@ serve(async (req: Request) => {
     };
 
     const prompt = buildServerMakeupPrompt(style, resolution, intensity, preserveSkinTone);
+    const imageSize =
+      resolution === 'Cinema 4K Ultra'
+        ? '4K'
+        : resolution === 'Full HD Quality'
+        ? '2K'
+        : '1K';
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent?key=${geminiApiKey}`;
+
+    // Optionally fetch the style reference image so Gemini sees the exact makeup look
+    let styleRefPart: { inline_data: { mime_type: string; data: string } } | null = null;
+    if (styleImageUrl) {
+      try {
+        const refRes = await fetch(styleImageUrl);
+        if (refRes.ok) {
+          const refBuf = new Uint8Array(await refRes.arrayBuffer());
+          let bin = '';
+          for (let i = 0; i < refBuf.length; i++) bin += String.fromCharCode(refBuf[i]);
+          styleRefPart = {
+            inline_data: {
+              mime_type: refRes.headers.get('content-type') || 'image/jpeg',
+              data: btoa(bin),
+            },
+          };
+        }
+      } catch {
+        // Non-fatal: fall back to text-only style name if reference fetch fails
+      }
+    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
@@ -205,11 +229,15 @@ serve(async (req: Request) => {
               parts: [
                 { text: prompt },
                 { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } },
+                ...(styleRefPart ? [styleRefPart] : []),
               ],
             },
           ],
           generationConfig: {
             responseModalities: ['IMAGE'],
+            imageConfig: {
+              imageSize,
+            },
           },
         }),
         signal: controller.signal,

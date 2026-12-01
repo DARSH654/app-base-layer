@@ -280,7 +280,7 @@ export function buildOptimizedMakeupPrompt(
   const style = styleName || 'Natural Glam';
   const intensity = options?.intensity ?? 'Normal';
   const intensityMap = {
-    Low: 'soft, sheer, subtle makeup intensity',
+    Low: 'a light, natural, clearly visible makeup look—softer and less heavy than full glam, but with unmistakable, well-defined eye, lip, and cheek color so the makeup is clearly noticeable',
     Normal: 'balanced, natural editorial makeup intensity',
     High: 'bold, high-impact, heavily pigmented makeup intensity',
   } as const;
@@ -819,6 +819,9 @@ export const useScanStore = create<ScanState>()(
                 },
                 body: JSON.stringify({
                   style: selectedStyle,
+                  ...(get().selectedStyleImage && /^https?:\/\//i.test(get().selectedStyleImage!)
+                    ? { styleImageUrl: get().selectedStyleImage }
+                    : {}),
                   resolution: options?.resolution || 'High Quality',
                   intensity: options?.intensity || 'Normal',
                   preserveSkinTone: options?.preserveSkinTone ?? true,
