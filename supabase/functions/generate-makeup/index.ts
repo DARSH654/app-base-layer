@@ -139,6 +139,16 @@ serve(async (req: Request) => {
 
     const geminiApiKey = Deno.env.get('GEMINI_API_KEY') || '';
     const geminiModel = Deno.env.get('GEMINI_MODEL') || 'gemini-nano-banana-2.1';
+    console.log('[GEN_DEBUG][Edge] Request validated', {
+      style,
+      hasStyleImageUrl: Boolean(styleImageUrl),
+      resolution,
+      intensity,
+      preserveSkinTone,
+      hasTxId: Boolean(transactionId),
+      hasGeminiKey: Boolean(geminiApiKey),
+      geminiModel,
+    });
     if (!geminiApiKey) {
       return jsonResponse({ error: 'GEMINI_NOT_CONFIGURED', placeholder: true }, 503);
     }
@@ -248,6 +258,8 @@ serve(async (req: Request) => {
     }
 
     if (!geminiRes.ok) {
+      const errBody = await geminiRes.text().catch(() => '');
+      console.log('[GEN_DEBUG][Edge] Gemini error', { status: geminiRes.status, errBody: errBody.slice(0, 500) });
       await refundOnFailure();
       return jsonResponse(
         { error: geminiRes.status === 429 ? 'UPSTREAM_RATE_LIMITED' : 'UPSTREAM_ERROR' },

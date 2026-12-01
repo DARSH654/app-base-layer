@@ -870,6 +870,11 @@ export const useScanStore = create<ScanState>()(
                 wasRateLimited = response.status === 429;
               }
             }
+          } catch (fetchErr: any) {
+            console.log('[GEN_DEBUG][Store] fetch threw error', {
+              name: fetchErr?.name,
+              message: fetchErr?.message,
+            });
           } finally {
             clearTimeout(timeoutId);
           }
