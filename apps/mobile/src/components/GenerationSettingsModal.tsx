@@ -131,9 +131,12 @@ export function GenerationSettingsModal({
   }, [visible]);
 
   const handleContinue = async () => {
+    const t0 = Date.now();
+    console.log('[GEN_DEBUG][Modal] handleContinue pressed', { t0, isGenerating, isSubmitting: isSubmittingRef.current });
     // â”€â”€ PERMANENT ANTI-EXPLOIT 3: Synchronous double-tap thread lock â”€â”€
     // Immediately blocks any subsequent tap before async microtask queue can process
     if (isSubmittingRef.current || isGenerating) {
+      console.log('[GEN_DEBUG][Modal] Blocked by double-tap lock');
       Alert.alert('Please Wait', 'Too many requests, try after a minute.');
       return;
     }
@@ -198,15 +201,18 @@ export function GenerationSettingsModal({
       }
 
       setIsGenerating(true);
+      console.log('[GEN_DEBUG][Modal] Calling generateMakeupImage', { elapsedMs: Date.now() - t0, resolution, requiredCredits });
       try {
         const genResult = await generateMakeupImage({
           resolution,
           intensity,
           preserveSkinTone: isSkinTonePreserved,
         });
+        console.log('[GEN_DEBUG][Modal] generateMakeupImage returned', { elapsedMs: Date.now() - t0, genResult });
         if (!genResult.success) {
           // If generation failed to produce output, automatically refund tokens to wallet!
           refundTokens(requiredCredits);
+          console.log('[GEN_DEBUG][Modal] Setting errorModal visible=true', { elapsedMs: Date.now() - t0, message: genResult.message });
           setErrorModal({
             visible: true,
             message:

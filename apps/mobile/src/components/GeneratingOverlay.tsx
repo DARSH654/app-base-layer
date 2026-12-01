@@ -20,14 +20,21 @@ export function GeneratingOverlay({ blurTarget }: { blurTarget?: React.RefObject
 
   const [loadingStep, setLoadingStep] = useState(0);
   const spinAnim = useRef(new Animated.Value(0)).current;
+  const shownAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isGenerating) {
+      if (shownAtRef.current !== null) {
+        console.log('[GEN_DEBUG][Overlay] Hidden', { totalLoaderMs: Date.now() - shownAtRef.current });
+        shownAtRef.current = null;
+      }
       setLoadingStep(0);
       spinAnim.stopAnimation();
       spinAnim.setValue(0);
       return;
     }
+    shownAtRef.current = Date.now();
+    console.log('[GEN_DEBUG][Overlay] Shown', { t: shownAtRef.current });
 
     const loop = Animated.loop(
       Animated.timing(spinAnim, {

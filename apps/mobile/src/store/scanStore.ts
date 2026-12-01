@@ -829,6 +829,7 @@ export const useScanStore = create<ScanState>()(
               });
               if (proxyRes.ok) {
                 const proxyData = await proxyRes.json();
+                console.log('[GEN_DEBUG][Store] proxyRes OK', { status: proxyRes.status, hasImage: !!proxyData?.imageBase64 });
                 outBase64 = proxyData?.imageBase64 || null;
                 if (proxyData?.wallet) {
                   set({
@@ -838,6 +839,8 @@ export const useScanStore = create<ScanState>()(
                   });
                 }
               } else {
+                const errText = await proxyRes.text().catch(() => '');
+                console.log('[GEN_DEBUG][Store] proxyRes ERROR', { status: proxyRes.status, errText });
                 wasRateLimited = proxyRes.status === 429 || proxyRes.status === 503;
               }
             } else if (apiKey) {
