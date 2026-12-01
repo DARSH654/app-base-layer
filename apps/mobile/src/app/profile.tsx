@@ -970,8 +970,8 @@ export default function ProfileScreen() {
                   ? Constants.expoConfig?.ios?.buildNumber
                   : Constants.expoConfig?.android?.versionCode;
               return build
-                ? `Glamly Â· Version ${version} (Build ${build})`
-                : `Glamly Â· Version ${version}`;
+                ? `Glamly \u00B7 Version ${version} (Build ${build})`
+                : `Glamly \u00B7 Version ${version}`;
             })()}
           </Text>
 

@@ -389,7 +389,7 @@ export default function CreditsScreen() {
                         },
                       ]}
                     >
-                      /âˆž
+                      {'/\u221E'}
                     </Text>
                   </View>
 
@@ -459,7 +459,7 @@ export default function CreditsScreen() {
                         },
                       ]}
                     >
-                      /âˆž
+                      {'/\u221E'}
                     </Text>
                   </View>
 

@@ -153,7 +153,7 @@ export function CreditPackSheet({
                       },
                     ]}
                   >
-                    /∞
+                    {'/\u221E'}
                   </Text>
                 </View>
 
@@ -224,7 +224,7 @@ export function CreditPackSheet({
                       },
                     ]}
                   >
-                    /∞
+                    {'/\u221E'}
                   </Text>
                 </View>
 
