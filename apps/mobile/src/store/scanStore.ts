@@ -55,7 +55,7 @@ const fastStateStorage: StateStorage = {
  * Downscales & compresses local images to max 1440px width (0.85 JPEG)
  * so 4-8 MB camera photos shrink to ~200-350 KB with no visible quality loss.
  */
-async function optimizeLocalImage(uri: string, maxWidth = 1440, compress = 0.85): Promise<string> {
+async function optimizeLocalImage(uri: string, maxWidth = 1024, compress = 0.75): Promise<string> {
   if (!uri || uri.startsWith('http://') || uri.startsWith('https://')) return uri;
   try {
     const result = await ImageManipulator.manipulateAsync(
@@ -201,7 +201,7 @@ const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
-const GEMINI_TIMEOUT_MS = 35_000;
+const GEMINI_TIMEOUT_MS = 50_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 const MIN_GENERATION_DISPLAY_MS = 3_000;
 const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
