@@ -5,6 +5,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { formatSmartDate } from '@/utils/dateUtils';
 import { getTrustedNetworkTime } from '@/utils/trustedTime';
+import { glamlySupabase } from '@/lib/glamlySupabase';
 
 // ── Fast MMKV Storage (with AsyncStorage fallback) ───────────────────────────
 let mmkvInstance: { getString: (k: string) => string | undefined; set: (k: string, v: string) => void; delete?: (k: string) => void; remove?: (k: string) => void } | null = null;
@@ -201,7 +202,7 @@ const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
-const GEMINI_TIMEOUT_MS = 60_000;
+const GEMINI_TIMEOUT_MS = 30_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 const MIN_GENERATION_DISPLAY_MS = 3_000;
 const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
@@ -809,32 +810,38 @@ export const useScanStore = create<ScanState>()(
 
           try {
             if (proxyUrl) {
-              // Primary path: secure Supabase Edge Function proxy (multipart/form-data binary upload)
+              // Primary path: upload compressed selfie to temp-selfies bucket, then send tiny JSON POST
               const optimizedUri = await optimizeLocalImage(selectedPhotoForHome);
-              const formData = new FormData();
-              formData.append('image', {
-                uri: optimizedUri,
-                name: 'selfie.jpg',
-                type: 'image/jpeg',
-              } as any);
-              formData.append('style', selectedStyle);
-              if (get().selectedStyleImage && /^https?:\/\//i.test(get().selectedStyleImage!)) {
-                formData.append('styleImageUrl', get().selectedStyleImage!);
-              }
-              formData.append('resolution', options?.resolution || 'High Quality');
-              formData.append('intensity', options?.intensity || 'Normal');
-              formData.append('preserveSkinTone', String(options?.preserveSkinTone ?? true));
-              if (get().storeTransactionId) {
-                formData.append('transactionId', get().storeTransactionId!);
+              const selfieStoragePath = `${deviceId}/${Date.now()}.jpg`;
+              const selfieBytes = await (await fetch(optimizedUri)).arrayBuffer();
+              const { error: uploadErr } = await glamlySupabase.storage
+                .from('temp-selfies')
+                .upload(selfieStoragePath, selfieBytes, {
+                  contentType: 'image/jpeg',
+                  upsert: true,
+                });
+              if (uploadErr) {
+                console.log('[GEN_DEBUG][Store] temp-selfies upload ERROR', uploadErr.message);
+                throw new Error(`Storage upload failed: ${uploadErr.message}`);
               }
 
+              const styleImg = get().selectedStyleImage;
               const proxyRes = await fetch(proxyUrl, {
                 method: 'POST',
                 headers: {
+                  'Content-Type': 'application/json',
                   apikey: getSupabaseAnonKey(),
                   'x-device-id': deviceId,
                 },
-                body: formData,
+                body: JSON.stringify({
+                  selfieStoragePath,
+                  style: selectedStyle,
+                  ...(styleImg && /^https?:\/\//i.test(styleImg) ? { styleImageUrl: styleImg } : {}),
+                  resolution: options?.resolution || 'High Quality',
+                  intensity: options?.intensity || 'Normal',
+                  preserveSkinTone: options?.preserveSkinTone ?? true,
+                  ...(get().storeTransactionId ? { transactionId: get().storeTransactionId } : {}),
+                }),
                 signal: controller.signal,
               });
               if (proxyRes.ok) {

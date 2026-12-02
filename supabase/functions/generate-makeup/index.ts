@@ -99,6 +99,8 @@ serve(async (req: Request) => {
   }
 
   inFlightClients.add(clientKey);
+  let selfieStoragePath = '';
+  let adminForCleanup: ReturnType<typeof createClient> | null = null;
   try {
     let payload: any = {};
     if (isMultipart) {
@@ -140,7 +142,27 @@ serve(async (req: Request) => {
     const resolution = typeof payload?.resolution === 'string' ? payload.resolution : '';
     const intensity = typeof payload?.intensity === 'string' ? payload.intensity : '';
     const preserveSkinTone = typeof payload?.preserveSkinTone === 'boolean' ? payload.preserveSkinTone : true;
-    const imageBase64 = typeof payload?.imageBase64 === 'string' ? payload.imageBase64.trim() : '';
+    let imageBase64 = typeof payload?.imageBase64 === 'string' ? payload.imageBase64.trim() : '';
+    const rawStoragePath = typeof payload?.selfieStoragePath === 'string' ? payload.selfieStoragePath.trim() : '';
+    if (!imageBase64 && rawStoragePath && !rawStoragePath.includes('..') && !rawStoragePath.startsWith('/')) {
+      const sbUrl = Deno.env.get('SUPABASE_URL') || '';
+      const sbKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+      if (sbUrl && sbKey) {
+        selfieStoragePath = rawStoragePath;
+        adminForCleanup = createClient(sbUrl, sbKey);
+        const { data: fileBlob, error: dlErr } = await adminForCleanup.storage
+          .from('temp-selfies')
+          .download(selfieStoragePath);
+        if (dlErr || !fileBlob) {
+          console.log('[GEN_DEBUG][Edge] Failed to download temp selfie', { selfieStoragePath, dlErr: dlErr?.message });
+          return jsonResponse({ error: 'SELFIE_DOWNLOAD_FAILED' }, 400);
+        }
+        const buf = new Uint8Array(await fileBlob.arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+        imageBase64 = btoa(bin);
+      }
+    }
     const transactionId = typeof payload?.transactionId === 'string' ? payload.transactionId.trim() : '';
 
     if (!style) {
@@ -306,6 +328,9 @@ serve(async (req: Request) => {
       ...(walletAfter ? { wallet: walletAfter } : {}),
     }, 200);
   } finally {
+    if (adminForCleanup && selfieStoragePath) {
+      await adminForCleanup.storage.from('temp-selfies').remove([selfieStoragePath]).catch(() => {});
+    }
     inFlightClients.delete(clientKey);
   }
 });
