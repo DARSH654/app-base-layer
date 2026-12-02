@@ -201,7 +201,7 @@ const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
-const GEMINI_TIMEOUT_MS = 500_000;
+const GEMINI_TIMEOUT_MS = 60_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 const MIN_GENERATION_DISPLAY_MS = 3_000;
 const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
@@ -809,25 +809,32 @@ export const useScanStore = create<ScanState>()(
 
           try {
             if (proxyUrl) {
-              // Primary path: secure Supabase Edge Function proxy (keeps GEMINI_API_KEY off APK)
+              // Primary path: secure Supabase Edge Function proxy (multipart/form-data binary upload)
+              const optimizedUri = await optimizeLocalImage(selectedPhotoForHome);
+              const formData = new FormData();
+              formData.append('image', {
+                uri: optimizedUri,
+                name: 'selfie.jpg',
+                type: 'image/jpeg',
+              } as any);
+              formData.append('style', selectedStyle);
+              if (get().selectedStyleImage && /^https?:\/\//i.test(get().selectedStyleImage!)) {
+                formData.append('styleImageUrl', get().selectedStyleImage!);
+              }
+              formData.append('resolution', options?.resolution || 'High Quality');
+              formData.append('intensity', options?.intensity || 'Normal');
+              formData.append('preserveSkinTone', String(options?.preserveSkinTone ?? true));
+              if (get().storeTransactionId) {
+                formData.append('transactionId', get().storeTransactionId!);
+              }
+
               const proxyRes = await fetch(proxyUrl, {
                 method: 'POST',
                 headers: {
-                  'Content-Type': 'application/json',
                   apikey: getSupabaseAnonKey(),
                   'x-device-id': deviceId,
                 },
-                body: JSON.stringify({
-                  style: selectedStyle,
-                  ...(get().selectedStyleImage && /^https?:\/\//i.test(get().selectedStyleImage!)
-                    ? { styleImageUrl: get().selectedStyleImage }
-                    : {}),
-                  resolution: options?.resolution || 'High Quality',
-                  intensity: options?.intensity || 'Normal',
-                  preserveSkinTone: options?.preserveSkinTone ?? true,
-                  imageBase64: base64,
-                  ...(get().storeTransactionId ? { transactionId: get().storeTransactionId } : {}),
-                }),
+                body: formData,
                 signal: controller.signal,
               });
               if (proxyRes.ok) {

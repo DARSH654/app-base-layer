@@ -73,8 +73,10 @@ serve(async (req: Request) => {
     return jsonResponse({ error: 'METHOD_NOT_ALLOWED' }, 405);
   }
 
-  const contentType = req.headers.get('content-type') || '';
-  if (!contentType.toLowerCase().includes('application/json')) {
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+  const isMultipart = contentType.includes('multipart/form-data');
+  const isJson = contentType.includes('application/json');
+  if (!isMultipart && !isJson) {
     return jsonResponse({ error: 'UNSUPPORTED_MEDIA_TYPE' }, 415);
   }
 
@@ -98,16 +100,36 @@ serve(async (req: Request) => {
 
   inFlightClients.add(clientKey);
   try {
-    const rawBody = await req.text();
-    if (rawBody.length > MAX_RAW_BODY_BYTES) {
-      return jsonResponse({ error: 'PAYLOAD_TOO_LARGE' }, 413);
-    }
-
-    let payload: any;
-    try {
-      payload = JSON.parse(rawBody);
-    } catch {
-      return jsonResponse({ error: 'INVALID_JSON' }, 400);
+    let payload: any = {};
+    if (isMultipart) {
+      const form = await req.formData();
+      const imageFile = form.get('image');
+      let imageBase64FromForm = '';
+      if (imageFile && typeof imageFile !== 'string') {
+        const buf = new Uint8Array(await imageFile.arrayBuffer());
+        let bin = '';
+        for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+        imageBase64FromForm = btoa(bin);
+      }
+      payload = {
+        style: form.get('style'),
+        styleImageUrl: form.get('styleImageUrl'),
+        resolution: form.get('resolution'),
+        intensity: form.get('intensity'),
+        preserveSkinTone: form.get('preserveSkinTone') === 'false' ? false : true,
+        imageBase64: imageBase64FromForm,
+        transactionId: form.get('transactionId'),
+      };
+    } else {
+      const rawBody = await req.text();
+      if (rawBody.length > MAX_RAW_BODY_BYTES) {
+        return jsonResponse({ error: 'PAYLOAD_TOO_LARGE' }, 413);
+      }
+      try {
+        payload = JSON.parse(rawBody);
+      } catch {
+        return jsonResponse({ error: 'INVALID_JSON' }, 400);
+      }
     }
 
     const style = typeof payload?.style === 'string' ? sanitizeStyleName(payload.style) : '';
