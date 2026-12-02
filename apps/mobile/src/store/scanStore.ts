@@ -201,7 +201,7 @@ const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
-const GEMINI_TIMEOUT_MS = 500;
+const GEMINI_TIMEOUT_MS = 500_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 const MIN_GENERATION_DISPLAY_MS = 3_000;
 const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
