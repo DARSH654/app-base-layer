@@ -191,10 +191,10 @@ export interface UserPhotoRecord {
 const getGeminiApiKey = () => process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
 const getGeminiProxyUrl = () =>
   process.env.EXPO_PUBLIC_GEMINI_PROXY_URL ||
-  'https://gentle-bird-8780.darshjain654.workers.dev/functions/v1/generate-makeup';
+  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/generate-makeup';
 const getSyncWalletUrl = () =>
   process.env.EXPO_PUBLIC_SYNC_WALLET_URL ||
-  'https://gentle-bird-8780.darshjain654.workers.dev/functions/v1/smart-processor';
+  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/smart-processor';
 const getSupabaseAnonKey = () =>
   process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_KEY ||
   'sb_publishable_V3gaveAM52MVmkEB2dtnIA_gSxbhpnH';
@@ -230,6 +230,9 @@ async function getOrCreateDeviceId(): Promise<string> {
 
 let isGenerationInFlight = false;
 let lastGenerationCompletedAt = 0;
+let isWalletSyncInFlight = false;
+let lastWalletSyncAt = 0;
+const WALLET_SYNC_COOLDOWN_MS = 10_000;
 
 const SKIN_ANALYSIS_PROMPT = `You are an expert dermatologist and skin analysis AI. Analyze this face photo and provide a structured JSON skin analysis report.
 
@@ -383,6 +386,9 @@ export const useScanStore = create<ScanState>()(
       syncWalletFromCloud: async (txId, plan) => {
         const id = (txId || get().storeTransactionId || '').trim();
         if (!id) return;
+        const now = Date.now();
+        if (isWalletSyncInFlight || now - lastWalletSyncAt < WALLET_SYNC_COOLDOWN_MS) return;
+        isWalletSyncInFlight = true;
         try {
           const res = await fetch(getSyncWalletUrl(), {
             method: 'POST',
@@ -408,6 +414,9 @@ export const useScanStore = create<ScanState>()(
           }
         } catch {
           // Non-fatal: keep cached balance if offline
+        } finally {
+          isWalletSyncInFlight = false;
+          lastWalletSyncAt = Date.now();
         }
       },
       addPurchasedCreditsToCloud: async (amount) => {
