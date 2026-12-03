@@ -33,7 +33,7 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { detectActivePlanFromCustomerInfo } from '@/utils/purchaseCredits';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider, initialWindowMetrics, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useScanStore } from '@/store/scanStore';
+import { useScanStore, cleanupTempCacheFiles } from '@/store/scanStore';
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { GeneratingOverlay } from '@/components/GeneratingOverlay';
 import { BlurTargetView } from 'expo-blur';
@@ -55,6 +55,7 @@ function SubscriptionSync() {
   useEffect(() => {
     // Automatically check for 7-day weekly allowance refill on app startup
     checkAndRefillWeeklyPool();
+    void cleanupTempCacheFiles();
   }, [checkAndRefillWeeklyPool]);
 
   useEffect(() => {

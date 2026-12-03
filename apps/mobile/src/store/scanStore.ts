@@ -179,6 +179,25 @@ async function copyToDocumentStorage(
 }
 
 // ── User Photo Record ──────────────────────────────────────────────────────
+export async function cleanupTempCacheFiles(): Promise<void> {
+  try {
+    const cacheDir = FileSystem.cacheDirectory;
+    if (!cacheDir) return;
+    const entries = await FileSystem.readDirectoryAsync(cacheDir);
+    const targets = entries.filter(
+      (name) =>
+        name === 'gemini_makeup_input.jpg' ||
+        name === 'gemini_face.jpg' ||
+        name.startsWith('temp_gen_') ||
+        name.startsWith('opt_')
+    );
+    await Promise.all(
+      targets.map((name) => FileSystem.deleteAsync(`${cacheDir}${name}`, { idempotent: true }).catch(() => {}))
+    );
+  } catch {
+    // Ignore cache cleanup errors
+  }
+}
 export interface UserPhotoRecord {
   id: string;
   uri: string;
