@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 const GLAMLY_SUPABASE_URL =
-  process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_URL ?? 'https://gentle-bird-8780.darshjain654.workers.dev';
+  process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_URL ?? 'https://jsqrnbgmbtstokluaeup.supabase.co';
 const GLAMLY_SUPABASE_KEY =
   process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_KEY ?? 'sb_publishable_V3gaveAM52MVmkEB2dtnIA_gSxbhpnH';
 
