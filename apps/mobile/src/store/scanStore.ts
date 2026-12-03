@@ -191,10 +191,10 @@ export interface UserPhotoRecord {
 const getGeminiApiKey = () => process.env.EXPO_PUBLIC_GEMINI_API_KEY || '';
 const getGeminiProxyUrl = () =>
   process.env.EXPO_PUBLIC_GEMINI_PROXY_URL ||
-  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/generate-makeup';
+  'https://gentle-bird-8780.darshjain654.workers.dev/functions/v1/generate-makeup';
 const getSyncWalletUrl = () =>
   process.env.EXPO_PUBLIC_SYNC_WALLET_URL ||
-  'https://jsqrnbgmbtstokluaeup.supabase.co/functions/v1/smart-processor';
+  'https://gentle-bird-8780.darshjain654.workers.dev/functions/v1/smart-processor';
 const getSupabaseAnonKey = () =>
   process.env.EXPO_PUBLIC_GLAMLY_SUPABASE_KEY ||
   'sb_publishable_V3gaveAM52MVmkEB2dtnIA_gSxbhpnH';
@@ -814,12 +814,16 @@ export const useScanStore = create<ScanState>()(
               const optimizedUri = await optimizeLocalImage(selectedPhotoForHome);
               const selfieStoragePath = `${deviceId}/${Date.now()}.jpg`;
               const selfieBytes = await (await fetch(optimizedUri)).arrayBuffer();
-              const { error: uploadErr } = await glamlySupabase.storage
+              const uploadPromise = glamlySupabase.storage
                 .from('temp-selfies')
                 .upload(selfieStoragePath, selfieBytes, {
                   contentType: 'image/jpeg',
                   upsert: true,
                 });
+              const uploadTimeoutPromise = new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('Storage upload timed out after 30s')), GEMINI_TIMEOUT_MS)
+              );
+              const { error: uploadErr } = await Promise.race([uploadPromise, uploadTimeoutPromise]);
               if (uploadErr) {
                 console.log('[GEN_DEBUG][Store] temp-selfies upload ERROR', uploadErr.message);
                 throw new Error(`Storage upload failed: ${uploadErr.message}`);
