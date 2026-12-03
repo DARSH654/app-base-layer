@@ -136,7 +136,7 @@ export function CreditPackSheet({
               <View style={styles.packGridBody}>
                 <View style={styles.priceRow}>
                   <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
-                    $4.99
+                    $5.99
                   </Text>
                   <Text
                     style={[
@@ -163,7 +163,7 @@ export function CreditPackSheet({
                     { color: isDark ? '#71717a' : '#9ca3af' },
                   ]}
                 >
-                  30 credits
+                  15 credits
                 </Text>
               </View>
             </View>
@@ -234,7 +234,7 @@ export function CreditPackSheet({
                     { color: isDark ? '#71717a' : '#9ca3af' },
                   ]}
                 >
-                  90 credits
+                  45 credits
                 </Text>
               </View>
             </View>

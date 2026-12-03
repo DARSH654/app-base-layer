@@ -494,13 +494,13 @@ export const useScanStore = create<ScanState>()(
             }
 
             // Genuine brand-new purchase, re-subscription after expiry, or plan upgrade/switch:
-            const initialAllowance = 20;
+            const initialAllowance = selectedPlan === 'yearly' ? 150 : 10;
             return {
               isPro: true,
               activePlan: selectedPlan,
               hasGrantedInitialProAllowance: true,
               weeklyAllowance: initialAllowance,
-              maxWeeklyPool: 20,
+              maxWeeklyPool: initialAllowance,
               lastRefillTimestamp: safeInitialTs || effectiveTimestamp,
               userTokens: initialAllowance + (state.purchasedCredits || 0),
             };

@@ -371,7 +371,7 @@ export default function PaywallScreen() {
                       { color: isDark ? '#ffffff' : '#111827' },
                     ]}
                   >
-                    $6.99
+                    $9.99
                   </Text>
                   <Text
                     style={[
@@ -439,7 +439,7 @@ export default function PaywallScreen() {
               },
             ]}
           >
-            {/* Floating Top Badge: SAVE 92% */}
+            {/* Floating Top Badge: SAVE 93% */}
             <View
               style={[
                 styles.saveBadge,
@@ -453,7 +453,7 @@ export default function PaywallScreen() {
                 },
               ]}
             >
-              <Text style={styles.saveBadgeText}>SAVE 92%</Text>
+              <Text style={styles.saveBadgeText}>SAVE 93%</Text>
             </View>
 
             <View style={[styles.planCardInner, isPro && activePlan === 'yearly' && { opacity: 0.45 }]}>
@@ -486,7 +486,7 @@ export default function PaywallScreen() {
                       { color: isDark ? '#ffffff' : '#111827' },
                     ]}
                   >
-                    $0.57
+                    $0.67
                   </Text>
                   <Text
                     style={[
@@ -514,7 +514,7 @@ export default function PaywallScreen() {
                       { color: isDark ? '#71717a' : '#9ca3af' },
                     ]}
                   >
-                    $363
+                    $519
                   </Text>
                   <Text
                     style={[
@@ -531,7 +531,7 @@ export default function PaywallScreen() {
                       },
                     ]}
                   >
-                    $29.99
+                    $34.99
                   </Text>
                   <Text
                     style={[

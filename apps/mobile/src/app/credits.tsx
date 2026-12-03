@@ -326,7 +326,7 @@ export default function CreditsScreen() {
                   : `Standard pool: ${weeklyAllowance}/${maxWeeklyPool} credits left this week. Extra purchased credits never expire.`
                 : purchasedCredits > 0
                 ? `${purchasedCredits} purchased credits available in your wallet. Top-up credits never expire.`
-                : 'Subscribe to a plan to unlock a guaranteed 20 credits weekly pool.'}
+                : 'Subscribe to a plan to unlock all premium makeup styles.'}
             </Text>
           </View>
         </View>
@@ -372,7 +372,7 @@ export default function CreditsScreen() {
                 <View style={styles.packGridBody}>
                   <View style={styles.priceRow}>
                     <Text style={[styles.priceBig, { color: isDark ? '#ffffff' : '#111827' }]}>
-                      $4.99
+                      $5.99
                     </Text>
                     <Text
                       style={[
@@ -399,7 +399,7 @@ export default function CreditsScreen() {
                       { color: isDark ? '#71717a' : '#9ca3af' },
                     ]}
                   >
-                    30 credits
+                    15 credits
                   </Text>
                 </View>
               </View>
@@ -469,7 +469,7 @@ export default function CreditsScreen() {
                       { color: isDark ? '#71717a' : '#9ca3af' },
                     ]}
                   >
-                    90 credits
+                    45 credits
                   </Text>
                 </View>
               </View>

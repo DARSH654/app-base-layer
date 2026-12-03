@@ -48,12 +48,12 @@ const PACK_CONFIG: Record<
   pack_pro: {
     primaryId: 'glamly_credits_150:sw-auto:sw-auto',
     fallbackId: 'glamly_credits_150',
-    credits: 90,
+    credits: 45,
   },
   pack_starter: {
     primaryId: 'glamly_credits_50:sw-auto:sw-auto',
     fallbackId: 'glamly_credits_50',
-    credits: 30,
+    credits: 15,
   },
 };
 
