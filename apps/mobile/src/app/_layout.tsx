@@ -50,6 +50,7 @@ function SubscriptionSync() {
   const { user, update } = useUser();
   const setIsPro = useScanStore((s) => s.setIsPro);
   const checkAndRefillWeeklyPool = useScanStore((s) => s.checkAndRefillWeeklyPool);
+  const lastSyncedTxIdRef = React.useRef<string | null>(null);
 
   useEffect(() => {
     // Automatically check for 7-day weekly allowance refill on app startup
@@ -74,7 +75,10 @@ function SubscriptionSync() {
         null;
       if (hasPro && txId) {
         useScanStore.getState().setStoreTransactionId(txId);
-        useScanStore.getState().syncWalletFromCloud(txId, detectedPlan || 'yearly');
+        if (lastSyncedTxIdRef.current !== txId) {
+          lastSyncedTxIdRef.current = txId;
+          useScanStore.getState().syncWalletFromCloud(txId, detectedPlan || 'yearly');
+        }
       }
       checkAndRefillWeeklyPool();
 
