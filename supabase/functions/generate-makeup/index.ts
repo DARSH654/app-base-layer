@@ -219,8 +219,22 @@ serve(async (req: Request) => {
       });
       const row = Array.isArray(deductData) ? deductData[0] : deductData;
       if (deductErr || !row?.success) {
+        console.log('[GEN_DEBUG][Edge] deduct_wallet_credits FAILED', {
+          transactionId,
+          cost,
+          deductErr: deductErr?.message || null,
+          row: row ?? null,
+        });
         return jsonResponse({ error: 'INSUFFICIENT_CREDITS' }, 402);
       }
+      console.log('[GEN_DEBUG][Edge] deduct_wallet_credits OK', {
+        transactionId,
+        cost,
+        weeklyDeducted: row.weekly_deducted ?? 0,
+        purchasedDeducted: row.purchased_deducted ?? 0,
+        weeklyAllowance: row.weekly_allowance ?? 0,
+        purchasedCredits: row.purchased_credits ?? 0,
+      });
       weeklyDeducted = row.weekly_deducted ?? 0;
       purchasedDeducted = row.purchased_deducted ?? 0;
       walletAfter = {
@@ -232,6 +246,11 @@ serve(async (req: Request) => {
 
     const refundOnFailure = async () => {
       if (admin && transactionId && (weeklyDeducted > 0 || purchasedDeducted > 0)) {
+        console.log('[GEN_DEBUG][Edge] refunding credits', {
+          transactionId,
+          weeklyDeducted,
+          purchasedDeducted,
+        });
         await admin.rpc('refund_wallet_credits', {
           p_tx_id: transactionId,
           p_weekly_amount: weeklyDeducted,

@@ -202,7 +202,8 @@ const getGeminiEndpoint = () =>
   `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-2.1:generateContent?key=${getGeminiApiKey()}`;
 
 const MAX_BASE64_IMAGE_CHARS = 7_000_000; // ~5 MB raw input selfie cap (does NOT limit 4K output)
-const GEMINI_TIMEOUT_MS = 30_000;
+const GEMINI_TIMEOUT_MS = 50_000;
+const STORAGE_UPLOAD_TIMEOUT_MS = 10_000;
 const MIN_GENERATION_COOLDOWN_MS = 2_500;
 const MIN_GENERATION_DISPLAY_MS = 3_000;
 const DEVICE_ID_STORAGE_KEY = 'glamly_unique_device_id_v1';
@@ -820,22 +821,29 @@ export const useScanStore = create<ScanState>()(
           try {
             if (proxyUrl) {
               // Primary path: upload compressed selfie to temp-selfies bucket, then send tiny JSON POST
-              const optimizedUri = await optimizeLocalImage(selectedPhotoForHome);
-              const selfieStoragePath = `${deviceId}/${Date.now()}.jpg`;
-              const selfieBytes = await (await fetch(optimizedUri)).arrayBuffer();
-              const uploadPromise = glamlySupabase.storage
-                .from('temp-selfies')
-                .upload(selfieStoragePath, selfieBytes, {
-                  contentType: 'image/jpeg',
-                  upsert: true,
-                });
-              const uploadTimeoutPromise = new Promise<never>((_, reject) =>
-                setTimeout(() => reject(new Error('Storage upload timed out after 30s')), GEMINI_TIMEOUT_MS)
-              );
-              const { error: uploadErr } = await Promise.race([uploadPromise, uploadTimeoutPromise]);
-              if (uploadErr) {
-                console.log('[GEN_DEBUG][Store] temp-selfies upload ERROR', uploadErr.message);
-                throw new Error(`Storage upload failed: ${uploadErr.message}`);
+              // Fallback: if storage upload fails/times out, send the compressed selfie as imageBase64 directly
+              let uploadedPath: string | null = null;
+              try {
+                const optimizedUri = await optimizeLocalImage(selectedPhotoForHome);
+                const selfieStoragePath = `${deviceId}/${Date.now()}.jpg`;
+                const selfieBytes = await (await fetch(optimizedUri)).arrayBuffer();
+                const uploadPromise = glamlySupabase.storage
+                  .from('temp-selfies')
+                  .upload(selfieStoragePath, selfieBytes, {
+                    contentType: 'image/jpeg',
+                    upsert: true,
+                  });
+                const uploadTimeoutPromise = new Promise<never>((_, reject) =>
+                  setTimeout(() => reject(new Error('Storage upload timed out')), STORAGE_UPLOAD_TIMEOUT_MS)
+                );
+                const { error: uploadErr } = await Promise.race([uploadPromise, uploadTimeoutPromise]);
+                if (!uploadErr) {
+                  uploadedPath = selfieStoragePath;
+                } else {
+                  console.log('[GEN_DEBUG][Store] temp-selfies upload failed, using base64 fallback:', uploadErr.message);
+                }
+              } catch (uploadEx: any) {
+                console.log('[GEN_DEBUG][Store] temp-selfies upload exception, using base64 fallback:', uploadEx?.message);
               }
 
               const styleImg = get().selectedStyleImage;
@@ -844,10 +852,11 @@ export const useScanStore = create<ScanState>()(
                 headers: {
                   'Content-Type': 'application/json',
                   apikey: getSupabaseAnonKey(),
+                  Authorization: `Bearer ${getSupabaseAnonKey()}`,
                   'x-device-id': deviceId,
                 },
                 body: JSON.stringify({
-                  selfieStoragePath,
+                  ...(uploadedPath ? { selfieStoragePath: uploadedPath } : { imageBase64: base64 }),
                   style: selectedStyle,
                   ...(styleImg && /^https?:\/\//i.test(styleImg) ? { styleImageUrl: styleImg } : {}),
                   resolution: options?.resolution || 'High Quality',
