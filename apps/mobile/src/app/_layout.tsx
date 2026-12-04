@@ -77,8 +77,11 @@ function SubscriptionSync() {
       if (hasPro && txId) {
         useScanStore.getState().setStoreTransactionId(txId);
         if (lastSyncedTxIdRef.current !== txId) {
-          lastSyncedTxIdRef.current = txId;
-          useScanStore.getState().syncWalletFromCloud(txId, detectedPlan || 'yearly');
+          const resolvedPlan = detectedPlan || useScanStore.getState().activePlan;
+          if (resolvedPlan) {
+            lastSyncedTxIdRef.current = txId;
+            useScanStore.getState().syncWalletFromCloud(txId, resolvedPlan);
+          }
         }
       }
       checkAndRefillWeeklyPool();

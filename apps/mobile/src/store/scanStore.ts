@@ -405,7 +405,8 @@ export const useScanStore = create<ScanState>()(
       setStoreTransactionId: (txId) => set({ storeTransactionId: txId }),
       syncWalletFromCloud: async (txId, plan) => {
         const id = (txId || get().storeTransactionId || '').trim();
-        if (!id) return;
+        const resolvedPlan = plan || get().activePlan;
+        if (!id || !resolvedPlan) return;
         const now = Date.now();
         if (isWalletSyncInFlight || now - lastWalletSyncAt < WALLET_SYNC_COOLDOWN_MS) return;
         isWalletSyncInFlight = true;
@@ -419,7 +420,7 @@ export const useScanStore = create<ScanState>()(
             },
             body: JSON.stringify({
               transactionId: id,
-              plan: plan || get().activePlan || 'yearly',
+              plan: resolvedPlan,
             }),
           });
           if (!res.ok) return;
@@ -473,7 +474,7 @@ export const useScanStore = create<ScanState>()(
       setIsPro: (val, plan, cloudTimestamp, trustedServerNow, isFreshPurchase) => {
         set((state) => {
           if (val) {
-            const selectedPlan = plan || state.activePlan || 'yearly';
+            const selectedPlan = plan || state.activePlan || null;
             const validCloudTs =
               typeof cloudTimestamp === 'number' &&
               Number.isFinite(cloudTimestamp) &&
@@ -1135,7 +1136,9 @@ export const useScanStore = create<ScanState>()(
           ]);
         }
         if (state?.storeTransactionId) {
-          state.syncWalletFromCloud(state.storeTransactionId, state.activePlan || 'yearly');
+          if (state.storeTransactionId && state.activePlan) {
+          state.syncWalletFromCloud(state.storeTransactionId, state.activePlan);
+        }
         }
       },
     },
