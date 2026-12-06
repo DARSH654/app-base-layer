@@ -679,7 +679,11 @@ export default function HomeScreen() {
                 resizeMode="cover"
               />
             ) : (
-              <User size={19} strokeWidth={2.2} color={isDark ? '#c4b5fd' : '#7c5cbf'} />
+              <RNImage
+                source={require('@/assets/images/default-avatar.jpg')}
+                style={styles.navAvatarImg}
+                resizeMode="cover"
+              />
             )}
             <View
               pointerEvents="none"

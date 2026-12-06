@@ -62,25 +62,18 @@ import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } fr
 const AVATAR_SIZE = 148;
 const EDIT_SIZE = 36;
 
-// Clean, centered, fixed-size user icon placeholder
-function AvatarPlaceholder({ size, isDark }: { size: number; isDark: boolean; primaryColor: string }) {
+// Full-bleed, fixed-size female beauty avatar image in brand primary color (#937abd)
+function AvatarPlaceholder({ size }: { size: number; isDark: boolean; primaryColor: string }) {
   return (
-    <View
+    <Image
+      source={require('@/assets/images/default-avatar.jpg')}
       style={{
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: isDark ? '#251e38' : '#f3eefc',
-        alignItems: 'center',
-        justifyContent: 'center',
       }}
-    >
-      <User
-        size={Math.round(size * 0.44)}
-        strokeWidth={1.8}
-        color={isDark ? '#c4b5fd' : '#7c5cbf'}
-      />
-    </View>
+      resizeMode="cover"
+    />
   );
 }
 

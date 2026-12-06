@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     paddingTop: 56,
   },
   mainTitle: {
-    fontSize: 26,
+    fontSize: 32,
     fontWeight: '800',
     letterSpacing: -0.5,
     marginBottom: 8,
