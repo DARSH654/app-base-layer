@@ -37,12 +37,12 @@ const NORMALIZE_WEIGHT: Record<string, string> = {
   '900': '700',
 };
 
-// ── Visual weight → Montserrat file ─────────────────────────────────────────
+// ── Visual weight → Roboto file ─────────────────────────────────────────────
 const FONT_BY_WEIGHT: Record<string, string> = {
-  '400': 'Montserrat_400Regular',
-  '500': 'Montserrat_500Medium',
-  '600': 'Montserrat_600SemiBold',
-  '700': 'Montserrat_700Bold',
+  '400': 'Roboto_400Regular',
+  '500': 'Roboto_500Medium',
+  '600': 'Roboto_700Bold',
+  '700': 'Roboto_700Bold',
 };
 
 const BASE = StyleSheet.create({

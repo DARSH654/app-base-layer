@@ -43,6 +43,7 @@ import {
   Check,
   CreditCard,
   Search,
+  User,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -61,23 +62,25 @@ import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } fr
 const AVATAR_SIZE = 148;
 const EDIT_SIZE = 36;
 
-// Clean vector avatar placeholder matching Home page aesthetic, fitting 100% of the ring
-function AvatarPlaceholder({ size, isDark, primaryColor }: { size: number; isDark: boolean; primaryColor: string }) {
+// Clean, centered, fixed-size user icon placeholder
+function AvatarPlaceholder({ size, isDark }: { size: number; isDark: boolean; primaryColor: string }) {
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 100 100" style={{ width: '100%', height: '100%' }}>
-      <Defs>
-        <SvgLinearGradient id="profileAvatarBg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor={isDark ? '#2e2545' : '#ede7f6'} />
-          <Stop offset="100%" stopColor={isDark ? '#1c1826' : '#f7f5fc'} />
-        </SvgLinearGradient>
-      </Defs>
-      <Circle cx="50" cy="50" r="52" fill="url(#profileAvatarBg)" />
-      <Circle cx="50" cy="39" r="17" fill={isDark ? '#b79fe0' : '#937abd'} />
-      <Path
-        d="M 14 102 C 14 70, 30 63, 50 63 C 70 63, 86 70, 86 102 Z"
-        fill={isDark ? '#b79fe0' : '#937abd'}
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: isDark ? '#251e38' : '#f3eefc',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <User
+        size={Math.round(size * 0.44)}
+        strokeWidth={1.8}
+        color={isDark ? '#c4b5fd' : '#7c5cbf'}
       />
-    </Svg>
+    </View>
   );
 }
 

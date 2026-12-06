@@ -17,7 +17,7 @@ import { FlashList } from '@shopify/flash-list';
 import { FavoriteToast } from '@/components/FavoriteToast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Check, ArrowRight, Zap, Star, Search } from 'lucide-react-native';
+import { Check, ArrowRight, Zap, Star, Search, User } from 'lucide-react-native';
 import Svg, { Circle, Path, Defs, LinearGradient as SvgLinearGradient, Stop } from 'react-native-svg';
 import { Colors } from '@/constants/theme';
 import { useScanStore } from '@/store/scanStore';
@@ -679,20 +679,7 @@ export default function HomeScreen() {
                 resizeMode="cover"
               />
             ) : (
-              <Svg width="100%" height="100%" viewBox="0 0 100 100">
-                <Defs>
-                  <SvgLinearGradient id="homeAvatarBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <Stop offset="0%" stopColor={isDark ? '#2e2545' : '#ede7f6'} />
-                    <Stop offset="100%" stopColor={isDark ? '#1c1826' : '#f7f5fc'} />
-                  </SvgLinearGradient>
-                </Defs>
-                <Circle cx="50" cy="50" r="52" fill="url(#homeAvatarBg)" />
-                <Circle cx="50" cy="39" r="17" fill={isDark ? '#b79fe0' : '#937abd'} />
-                <Path
-                  d="M 14 102 C 14 70, 30 63, 50 63 C 70 63, 86 70, 86 102 Z"
-                  fill={isDark ? '#b79fe0' : '#937abd'}
-                />
-              </Svg>
+              <User size={19} strokeWidth={2.2} color={isDark ? '#c4b5fd' : '#7c5cbf'} />
             )}
             <View
               pointerEvents="none"

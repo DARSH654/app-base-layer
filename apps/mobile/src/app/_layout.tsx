@@ -2,7 +2,7 @@ import '@/lib/globalNavigationGuard';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { View } from 'react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useFonts, Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold, Montserrat_700Bold, Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
+import { useFonts, Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from '@expo-google-fonts/roboto';
 import { Stack } from 'expo-router';
 
 const CustomLightTheme = {
@@ -151,14 +151,12 @@ export default function RootLayout() {
   const checkOnboardingStatus = useOnboardingStore((s) => s.checkOnboardingStatus);
   const blurTargetRef = React.useRef<any>(null);
 
-  // Single app-wide font family: Montserrat. Every weight comes from the package so
+  // Single app-wide font family: Roboto. Every weight comes from the package so
   // all Android devices render identical weights (no local files to go missing).
   const [fontsLoaded] = useFonts({
-    Montserrat_400Regular,
-    Montserrat_500Medium,
-    Montserrat_600SemiBold,
-    Montserrat_700Bold,
-    Montserrat_800ExtraBold,
+    Roboto_400Regular,
+    Roboto_500Medium,
+    Roboto_700Bold,
   });
 
   useEffect(() => {
