@@ -41,3 +41,29 @@ export {
   type UniversalBottomTabBarProps,
   type UniversalTabItem,
 } from './components/BottomTabBar';
+
+export {
+  DeleteModal,
+  type DeleteModalProps,
+} from './components/DeleteModal';
+
+export {
+  RestorePurchaseModal,
+  type RestorePurchaseModalProps,
+} from './components/RestorePurchaseModal';
+
+export {
+  UniversalProfileScreen,
+  type UniversalProfileScreenProps,
+} from './screens/ProfileScreen';
+
+export {
+  LegalPageLayout,
+  type LegalPageLayoutProps,
+  type LegalSection,
+} from './screens/legal/LegalPageLayout';
+
+export { UniversalPrivacyPolicyScreen } from './screens/legal/PrivacyPolicyScreen';
+export { UniversalTermsOfServiceScreen } from './screens/legal/TermsOfServiceScreen';
+export { UniversalRefundCancellationScreen } from './screens/legal/RefundCancellationScreen';
+export { UniversalDataDeletionScreen } from './screens/legal/DataDeletionScreen';
