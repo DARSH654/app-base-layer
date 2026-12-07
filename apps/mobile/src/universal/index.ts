@@ -19,6 +19,11 @@ export {
 export { SystemNavBar } from './ui/SystemNavBar';
 
 export {
+  UniversalAppShell,
+  type UniversalAppShellProps,
+} from './ui/AppShell';
+
+export {
   AppText,
   TitleText,
   BodyText,
