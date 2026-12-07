@@ -19,9 +19,7 @@
       "package": "com.skinstory.app",
       "versionCode": 2,
       "permissions": [
-        "com.android.vending.BILLING",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "com.android.vending.BILLING"
       ],
       "blockedPermissions": [
         "android.permission.READ_MEDIA_AUDIO",
@@ -65,15 +63,6 @@
         }
       ],
       "expo-sharing",
-      [
-        "expo-media-library",
-        {
-          "granularPermissions": [
-            "photo"
-          ],
-          "isAccessMediaLocationEnabled": false
-        }
-      ],
       [
         "expo-navigation-bar",
         {
